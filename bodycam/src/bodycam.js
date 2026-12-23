@@ -213,6 +213,9 @@ uniform float uFisheye;
 uniform float uHurt;
 uniform float uGlitch;
 uniform float uFlash;
+uniform float uSmudge; // dust and grease on the glass
+uniform vec4 uDrops[12]; uniform float uWetLens; // blood on the glass, far too close to be in focus
+uniform vec3 uCover; // which edge still lets light in, and how much the floor covers the lens
 uniform sampler2D tPrev;
 uniform vec3 uBand; // rows lit by a muzzle flash while the sensor was reading out
 float gBand = 1.0;
@@ -246,6 +249,9 @@ vec3 src(vec2 uv) {
   return gBand < 0.999 ? mix(texture2D(tPrev, uv).rgb, now, gBand) : now;
 }
 
+// Soft value noise, for what sits on the lens.
+float blot(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+
 // Filmic curve with a hard-ish shoulder: small sensors clip highlights early.
 vec3 tone(vec3 x) {
   x *= 0.78;
@@ -278,7 +284,27 @@ void main() {
   col = max(col * (1.0 + sharp * 0.42), 0.0);
 
   vec3 bloom = texture2D(tBloom, uvG).rgb;
-  col = mix(col, bloom, 0.075);
+  float haze = 0.075;
+  if (uSmudge > 0.01) {
+    vec2 sp = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+    float a1 = blot(sp * 3.1 + 4.0), a2 = blot(sp * vec2(5.0, 9.0) + sp.yx * 3.0), a3 = blot(sp * 26.0);
+    float film = smoothstep(0.38, 0.86, a1 * 0.62 + a2 * 0.38) * (0.75 + 0.25 * a3) + smoothstep(0.80, 0.93, a3) * 0.35;
+    haze += uSmudge * film * 0.42;
+  }
+  col = mix(col, bloom, haze);
+
+  if (uWetLens > 0.5) {
+    vec2 sp = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0); float soak = 0.0;
+    for (int i = 0; i < 12; i++) { vec4 d = uDrops[i]; if (d.w < 0.02) continue; vec2 e = sp - d.xy; if (dot(e, e) > d.z * d.z * 4.0) continue; if (e.y > 0.0) e.y *= 0.72; float r = length(e) * (0.78 + 0.44 * blot(sp * 24.0 + d.xy * 40.0)); soak = max(soak, d.w * smoothstep(d.z * 1.3, d.z * 0.5, r) * (0.72 + 0.28 * smoothstep(0.0, d.z, r))); }
+    col = mix(col, mix(col, bloom, 0.88) * vec3(0.30, 0.030, 0.024), soak * 0.94);
+  }
+
+  // Face down on the floor: out of focus, and dark apart from the lifted edge.
+  if (uCover.z > 0.001) {
+    float open = smoothstep(0.12, 0.62, dot(c * vec2(uRes.x / uRes.y, 1.0), uCover.xy));
+    float shut = uCover.z * (1.0 - 0.72 * open);
+    col = mix(col, bloom, uCover.z * 0.9) * mix(1.0, 0.02, shut);
+  }
 
   float ev = texture2D(tExposure, vec2(0.5)).r;
   // Under-correct in the dark so unlit rooms still feel dark.
@@ -349,7 +375,7 @@ export class BodycamPipeline {
     this.sun = null;      // DirectionalLight whose shadow map lights the dust
     this.haze = 0.05;
     this.frame = 0;
-    this.faces = Array.from({ length: 8 }, () => new THREE.Vector4());
+    this.cover = new THREE.Vector3(); this.smudge = 0.22; this.drops = Array.from({ length: 12 }, () => new THREE.Vector4()); this.faces = Array.from({ length: 8 }, () => new THREE.Vector4());
     this._reset = true;
     this._prevViewProj = new THREE.Matrix4();
     this._viewProj = new THREE.Matrix4();
@@ -371,7 +397,7 @@ export class BodycamPipeline {
     this.mAdapt = mat(ADAPT_FRAG, { tLum: U(null), tPrev: U(null), uDt: U(0), uReset: U(1) });
     this.mLens = mat(LENS_FRAG, {
       tSrc: U(null), tBloom: U(null), tExposure: U(null), uRes: U(new THREE.Vector2()), uTime: U(0),
-      uFisheye: U(0), uHurt: U(0), uGlitch: U(0), uFlash: U(0), uFaces: U(this.faces), tPrev: U(null), uBand: U(new THREE.Vector3()),
+      uFisheye: U(0), uHurt: U(0), uGlitch: U(0), uFlash: U(0), uFaces: U(this.faces), uCover: U(this.cover), uSmudge: U(0), uDrops: U(null), uWetLens: U(0), tPrev: U(null), uBand: U(new THREE.Vector3()),
     });
 
     this.rtLum = target(64, 64, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -490,7 +516,7 @@ export class BodycamPipeline {
     u.uFisheye.value = this.fisheye;
     u.uHurt.value = this.hurt;
     u.uGlitch.value = this.glitch;
-    u.uFlash.value = this.flash;
+    u.uFlash.value = this.flash; u.uSmudge.value = this.smudge; u.uDrops.value = this.drops; u.uWetLens.value = this.drops.some((d) => d.w > 0.02) ? 1 : 0;
     u.tPrev.value = this.rtOld.texture;
     u.uBand.value.copy(this.band); this.band.z = 0;
     this._pass(this.mLens, null);

@@ -47,7 +47,7 @@ export class Ragdoll {
     if (kind === 'cut') { const t = rand(0.02, 0.07); a1 = t + rand(0, 0.06); a2 = t + rand(0, 0.06); this.T = t + 0.02; this.fade = 0.10; this.str = 0.7; this.steps = 0; }
     else if (kind === 'legs') { a1 = rand(0.10, 0.38); a2 = a1 + rand(0.05, 0.42); this.T = a2 + rand(0.35, 1.0); this.fade = 0.55; this.steps = Math.random() < 0.4 ? 1 : 0; }
     else { this.T = rand(0.9, 2.0); a1 = this.T - rand(0.15, 0.45); a2 = this.T - rand(0, 0.10); this.fade = 0.45; this.steps = 2 + ((Math.random() * 3) | 0); }
-    this.T += n0; this.legT = (Math.random() < 0.5 ? [a1, a2] : [a2, a1]).map((t) => t + n0); this.still = 0; this.done = false;
+    this.twist = Math.random() < 0.4 ? rand(-0.35, 0.35) : rand(0.55, 1) * (Math.random() < 0.5 ? -1 : 1); this.T += n0; this.legT = (Math.random() < 0.5 ? [a1, a2] : [a2, a1]).map((t) => t + n0); this.still = 0; this.done = false;
   }
   /** Shot but still in it: knocked off balance, half a beat of nothing, then the reflexes arrive. */
   brace(hit) {
@@ -57,6 +57,10 @@ export class Ragdoll {
   /** True once he has his feet under him again. */
   get steady() { const p = this.p; return this.live && this.t > this.hold && this.foot.every((f) => f.down) && this.off < 0.13 && p[PEL].y > 0.76 && p[CH].y - p[PEL].y > 0.26; }
   push(i, dir, k) { this.o[i].addScaledVector(dir, -k); }
+  /** A body in a plate carrier is not a flat board: an arm or a full pouch is under it, so it stays partly rolled the way it came down. */
+  settleOn() {
+    const p = this.p; if (this.live || this.wedge || p[CH].y > 0.34 || p[PEL].y > 0.36) return; const l = p[SL].y > p[SR].y, d = Math.abs(p[SL].y - p[SR].y); this.wedge = { up: l ? SL : SR, hip: l ? HL : HR, h: clamp(d * rand(0.94, 1), 0.02, this.L[6] * 0.985) };
+  }
   /** Later bullets still move the body. */
   impulse(point, dir, power) { this.legT = this.legT.map((t) => Math.min(t, this.t + rand(0, 0.12))); let bi = 0, bd = 9; this.p.forEach((v, i) => { const x = v.distanceTo(point); if (x < bd) { bd = x; bi = i; } }); this.push(bi, dir, power / 90 * 1.5); this.still = 0; this.done = false; this.T = Math.min(this.T, this.t + 0.15); }
 
@@ -65,11 +69,13 @@ export class Ragdoll {
   }
 
   step(h) {
-    const p = this.p, o = this.o; this.t += h; const live = clamp((this.T - this.t) / this.fade + 1, 0, 1), S = this.str * smooth(live), F = P.map(() => V(0, -9.8, 0));
+    const p = this.p, o = this.o; this.t += h; this.settleOn(); const live = clamp((this.T - this.t) / this.fade + 1, 0, 1), S = this.str * smooth(live), F = P.map(() => V(0, -9.8, 0));
     if (this.live) { this.str = lerp(0.42, 1, clamp((this.t - this.jolted - 0.06) / 0.20, 0, 1)); this.sag = Math.max(0.03, this.sag - h * 0.16); if (this.t - this.jolted > 3.2) { this.lost = true; this.fate('legs'); } }
     const du = clamp((this.t - (this.dipT || 0)) / (this.dipL || 1), 0, 2), buck = this.live ? smooth(clamp(du * 7, 0, 1)) * (1 - smooth(clamp((du - 0.6) / 0.6, 0, 1))) : 0;
     for (const k of [0, 1]) this.leg[k] = this.live ? 1 - this.dip[k] * buck : Math.min(live, clamp(1 - (this.t - this.legT[k]) / 0.15, 0, 1)); // a leg does not fade, it goes
     if (S > 0.01) this.fight(h, S, F); this.buckle(F);
+    // Hardly anyone comes down square: one shoulder leads, and the body turns about its own length on the way.
+    if (!this.live && !this.wedge && this.t > this.T - 0.1 && p[CH].y < 1.12) { const w = this.L[6], cur = (p[SL].y - p[SR].y) / w, vr = ((p[SL].y - o[SL].y) - (p[SR].y - o[SR].y)) / h / w, k = clamp((this.twist - cur) * 62 - vr * 7, -30, 30) * clamp((1.12 - p[CH].y) * 2.4, 0, 1); F[SL].y += k; F[SR].y -= k; F[HL].y += k * 0.4; F[HR].y -= k * 0.4; }
     const limp = Math.max(...this.leg) < 0.4; // nothing left that could lift the body again
     let mv = 0; for (const [i, j, k] of SOFT) { a.copy(p[j]).sub(p[i]); const l = a.length() || 1e-5; a.divideScalar(l); const v = (b.copy(p[j]).sub(o[j]).dot(a) - c.copy(p[i]).sub(o[i]).dot(a)) * (limp && j >= AL ? 0.13 : k) * 0.5; o[j].addScaledVector(a, v); o[i].addScaledVector(a, -v); }
     for (let i = 0; i < p.length; i++) { // integrate
@@ -81,7 +87,7 @@ export class Ragdoll {
       for (let k = 0; k < MINS.length; k++) { const [i, j] = MINS[k]; if (p[i].distanceToSquared(p[j]) < this.M[k] ** 2) this.dist(i, j, this.M[k], 0.6); }
       this.apart(KL, KR, 0.13); this.apart(AL, AR, 0.13); this.apart(WL, WR, 0.10); this.apart(EL, CH, 0.17); this.apart(ER, CH, 0.17); this.apart(WL, PEL, 0.16); this.apart(WR, PEL, 0.16); this.apart(WL, CH, 0.16); this.apart(WR, CH, 0.16); this.apart(HD, PEL, 0.50); this.apart(KL, CH, 0.36); this.apart(KR, CH, 0.36);
       this.hinges();
-      for (let i = 0; i < p.length; i++) if (p[i].y < RAD[i]) p[i].y = RAD[i];
+      for (let i = 0; i < p.length; i++) { const W = this.wedge, f = RAD[i] + (W ? (W.up === i ? W.h : W.hip === i ? W.h * 0.42 : 0) : 0); if (p[i].y < f) p[i].y = f; }
       if (it % 3 === 2) for (let i = 0; i < p.length; i++) { e.copy(p[i]); this.w.resolve(p[i], RAD[i] * 0.8, Math.max(0.02, p[i].y - RAD[i] * 0.6), p[i].y + RAD[i] * 0.6); e.subVectors(p[i], e); o[i].x += e.x * 0.96; o[i].z += e.z * 0.96; } // walls stop a body, they do not throw it
     }
     for (let i = 0; i < p.length; i++) if (p[i].y <= RAD[i] + 0.002) { // ground friction and impact sound

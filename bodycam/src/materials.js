@@ -17,10 +17,14 @@ ${LIGHT_DECODE}
 #endif
 #ifdef PROBE_LIT
   uniform vec3 uProbe[6]; uniform vec4 uBody;
-  #ifdef CLOTH
-  uniform sampler2D tNoise;
-  #endif
 #endif
+#if defined( CLOTH ) || defined( DUSTY ) || defined( KIT )
+  uniform sampler2D tNoise;
+#endif
+#ifdef KIT
+  varying vec3 vBind; uniform int uWounds; uniform vec4 uWound[6], uFall[6]; float gWetK;
+#endif
+float gDust;
 #ifdef LAYERED
   uniform sampler2D tB, tBn, tBr, tC, tNoise, tMask;
   uniform vec4 uScale;   // A, B, C tiles per metre, unused
@@ -118,6 +122,31 @@ const CLOTH_NORMAL = /* glsl */`
 #endif
 `;
 
+// Years in an empty factory: paint has faded and dust lies on everything that faces up or stands near the floor.
+const DUST_MAP = /* glsl */`
+gDust = 0.0;
+#ifdef DUSTY
+{ vec4 d1 = texture2D(tNoise, vWPos.xz * 0.83 + vWPos.y * 0.31), d2 = texture2D(tNoise, vWPos.xz * 4.7 + vWPos.yy * vec2(2.3, 1.7));
+  float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), sat = (hi - lo) / max(hi, 1e-3), l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, mix(0.90, 0.46, smoothstep(0.55, 0.95, sat))) * mix(0.82, 1.1, d1.b);
+  float up = smoothstep(0.30, 0.95, normalize(vWNrm).y), low = exp(-max(vWPos.y, 0.0) * 5.0);
+  gDust = clamp((up * 0.62 + low * 0.34 + 0.07) * smoothstep(0.22, 0.66, d1.g * 0.55 + d2.r * 0.45), 0.0, 0.62);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.165, 0.150, 0.130) * mix(0.8, 1.2, d2.g), gDust); }
+#endif
+#ifdef KIT
+{ // Worn, washed, and walked through all of that dust.
+  vec4 k1 = texture2D(tNoise, vMapUv * vec2(5.0, 2.5)), k2 = texture2D(tNoise, vMapUv * vec2(31.0, 15.5));
+  float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), sat = (hi - lo) / max(hi, 1e-3), l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, mix(1.0, 0.74, smoothstep(0.6, 0.95, sat)));
+  diffuseColor.rgb = diffuseColor.rgb * mix(0.92, 1.42, k1.r) + vec3(0.0075, 0.0072, 0.0068) * (0.5 + k2.g);
+  gDust = clamp(exp(-max(vWPos.y - 0.04, 0.0) * 5.5) * 0.55 + 0.16, 0.0, 0.6) * smoothstep(0.36, 0.74, k1.g * 0.55 + k2.r * 0.45);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.135, 0.115), gDust);
+  // Blood soaking outwards through the weave, further down than up.
+  gWetK = 0.0; for (int i = 0; i < 6; i++) { if (i >= uWounds) break; vec4 w = uWound[i], f = uFall[i]; vec3 q = vBind - w.xyz; float al = dot(q, f.xyz); q += f.xyz * (al > 0.0 ? -0.55 * al : 0.35 * al); float l = length(q) * (0.62 + 0.55 * k1.b + 0.35 * k2.b); gWetK = max(gWetK, smoothstep(w.w, w.w * 0.74, l)); diffuseColor.rgb *= 1.0 - 0.92 * smoothstep(0.0075, 0.0045, length(vBind - w.xyz) / f.w); }
+  gDust *= 1.0 - gWetK; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.30, 0.075, 0.065) + vec3(0.0125, 0.0008, 0.0007), gWetK * 0.95); }
+#endif
+`;
+
 const LIGHT_MAPS = /* glsl */`
 #if defined( RE_IndirectDiffuse )
   vec3 bakedIrr = vec3(0.0);
@@ -155,7 +184,7 @@ const defaults = {
 };
 
 /** Patch a MeshStandardMaterial. mode: 'lightmap' | 'vertex' | 'probe' | 'env'. */
-export function patch(mat, mode, { layers = null, zone = null, probe = null } = {}) {
+export function patch(mat, mode, { layers = null, zone = null, probe = null, noise = null, wear = null } = {}) {
   mat.defines = { ...(mat.defines || {}) };
   if (mode === 'vertex') mat.defines.BAKED_VERTEX = '';
   if (mode === 'probe') mat.defines.PROBE_LIT = '';
@@ -166,6 +195,8 @@ export function patch(mat, mode, { layers = null, zone = null, probe = null } = 
     uBoxPos: { value: zone?.pos || defaults.uBoxPos },
   };
   if (mode === 'probe') { u.uProbe = { value: probe }; u.uBody = { value: probe.body || (probe.body = new THREE.Vector4()) }; }
+  if (wear) { mat.defines[wear] = ''; u.tNoise = { value: noise }; }
+  if (wear === 'KIT') Object.assign(u, { uWounds: { value: 0 }, uWound: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uFall: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -1, 0, 1)) } });
   if (layers) Object.assign(u, layers.uniforms);
   mat.userData.u = u;
   mat.onBeforeCompile = (s) => {
@@ -173,12 +204,18 @@ export function patch(mat, mode, { layers = null, zone = null, probe = null } = 
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; varying vec3 vWNrm;
+#ifdef KIT
+varying vec3 vBind;
+#endif
 #ifdef BAKED_VERTEX
 attribute vec4 bl; varying vec3 vBaked;
 #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWNrm = mat3(modelMatrix) * objectNormal;
+#ifdef KIT
+vBind = position;
+#endif
 #ifdef BAKED_VERTEX
 vBaked = bl.rgb;
 #endif`);
@@ -192,7 +229,8 @@ vBaked = bl.rgb;
     if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction ); float dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;')
       // Highlights keep the true angle: past it the microfacet term divides by almost nothing and the outline lights up.
       .replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += saturate( dn ) * directLight.color *'));
-    if (mode === 'probe') f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + CLOTH_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + CLOTH_NORMAL)
+    if (!layers) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + DUST_MAP).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.95, gDust); metalnessFactor *= 1.0 - gDust;\n#ifdef KIT\nroughnessFactor = mix(roughnessFactor, 0.34, gWetK * 0.85);\n#endif');
+    if (mode === 'probe') f = f.replace(DUST_MAP, DUST_MAP + CLOTH_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + CLOTH_NORMAL)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef CLOTH\nroughnessFactor = mix(max(roughnessFactor, 0.92), roughnessFactor, cSkin); metalnessFactor *= cSkin;\n#endif')
       // Woven cotton has no mirror edge, however close the flash.
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef CLOTH\nreflectedLight.directSpecular *= mix(0.06, 0.5, cSkin);\n#endif');

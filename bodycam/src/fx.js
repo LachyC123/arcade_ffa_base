@@ -1,6 +1,7 @@
 // Everything short-lived: muzzle flash, smoke, impact dust, bullet holes,
 // casings, dropped magazines and the dust that hangs in the sunbeams.
 import * as THREE from 'three';
+import { Blood } from './blood.js';
 import { clamp, rand } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -81,7 +82,7 @@ export class FX {
       fragmentShader: 'varying vec3 vL; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vL * smoothstep(1.0, 0.2, d), 1.0); }',
     });
     this.motes = new THREE.Points(mg, this.moteMat); this.motes.frustumCulled = false; this.motes.renderOrder = 7; this.motes.visible = false; if (quality.name === 'low') mg.setDrawRange(0, 450); s.add(this.motes);
-    this.loose = [];
+    this.loose = []; this.blood = new Blood(this, quality);
   }
 
   pool(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; for (let i = 0; i < n; i++) m.setMatrixAt(i, tm.makeScale(0, 0, 0)); this.group.add(m); return { m, i: 0, items: Array.from({ length: n }, () => ({ on: false, p: V(), v: V(), q: new THREE.Quaternion(), w: V(), rest: 0, s: 1 })) }; }
@@ -116,7 +117,7 @@ export class FX {
   casing(pos, dir, vel) { this.spawn(this.shells, pos, V().copy(dir).multiplyScalar(rand(1.7, 2.7)).add(V(0, rand(0.9, 1.7), 0)).add(vel), 34).shell = true; }
 
   impact(hit, dir) {
-    const n = hit.face ? V().copy(hit.face.normal).transformDirection(hit.object.matrixWorld) : V().copy(dir).negate(); if (n.dot(dir) > 0) n.negate();
+    const n = hit.normal;
     const kind = hit.object.userData.surface, metal = /metal|steel|pipe|rust|beam|iron|cable|prop/.test(kind || ''), p = hit.point;
     if (kind !== 'prop') { tq.setFromUnitVectors(zz, n).multiply(new THREE.Quaternion().setFromAxisAngle(zz, rand(6.28))); this.holes.setMatrixAt(this.hi++ % HOLES, tm.compose(tv.copy(p).addScaledVector(n, 0.002), tq, ts.setScalar(rand(0.09, 0.15)))); this.holes.instanceMatrix.needsUpdate = true; ts.set(1, 1, 1); }
     const c = metal ? [0.5, 0.46, 0.42] : [0.72, 0.68, 0.61];
@@ -125,7 +126,17 @@ export class FX {
     this.audio.play(metal ? 'metal' : 'concrete', { gain: metal ? 0.5 : 0.75, pos: p, wet: 0.8 });
   }
 
-  hitPuff(p, dir) { for (let i = 0; i < 4; i++) this.puff(p, V().copy(dir).multiplyScalar(rand(-0.6, 1.4)).add(V(rand(-0.4, 0.4), rand(-0.1, 0.4), rand(-0.4, 0.4))), { size: rand(0.03, 0.07), grow: rand(0.25, 0.6), life: rand(0.3, 0.8), a: 0.4, c: i ? [0.45, 0.4, 0.38] : [0.2, 0.05, 0.04], drag: 5 }); }
+  /** Between rounds: dropped guns, magazines and blood go, bullet holes and brass stay. */
+  tidy() { for (const l of this.loose) l.o.removeFromParent(); this.loose = []; for (const p of this.puffs) p.life = 0; this.blood.clear(); }
+
+  /** A device going off: one white frame, then a room full of dust. */
+  blast(p) {
+    this.light.position.copy(p).setY(1.1); this.light.intensity = 900; this.lt = 0.05; const f = this.flashes[0]; f.t = 0.05; f.m.forEach((o, i) => { const u = o.material.uniforms; o.visible = i === 1; u.uP.value.copy(p); u.uD.value.set(0, 1, 0); u.uS.value.set(1.5, 4.5); u.uSeed.value = Math.random() * 7; u.uHeat.value = 1.6; });
+    for (let i = 0; i < 46; i++) { const an = rand(6.283), e = rand(0.05, 1), v = rand(3, 15); this.puff(tv.copy(p).add(V(rand(-0.2, 0.2), rand(0, 0.3), rand(-0.2, 0.2))), V(Math.cos(an) * v * (1 - e * 0.4), e * v * 0.6, Math.sin(an) * v * (1 - e * 0.4)), { size: rand(0.4, 1.0), grow: rand(1.4, 3.4), life: rand(2.6, 6), a: rand(0.3, 0.6), c: i % 3 ? [0.62, 0.58, 0.52] : [0.16, 0.15, 0.14], drag: 2.8, lift: 0.18 }); }
+    for (let i = 0; i < 70; i++) this.spawn(this.bits, p, V(rand(-9, 9), rand(1, 10), rand(-9, 9)), 30, rand(0.8, 2.6));
+  }
+
+  hitPuff(p, dir) { for (let i = 0; i < 4; i++) this.puff(p, V().copy(dir).multiplyScalar(rand(-0.6, 1.4)).add(V(rand(-0.4, 0.4), rand(-0.1, 0.4), rand(-0.4, 0.4))), { size: rand(0.03, 0.07), grow: rand(0.25, 0.6), life: rand(0.3, 0.8), a: 0.4, c: [0.45, 0.4, 0.38], drag: 5 }); }
 
   scuff(p) { for (let i = 0; i < 2; i++) this.puff(tv.copy(p).add(V(rand(-0.05, 0.05), 0.03, rand(-0.05, 0.05))), V(rand(-0.3, 0.3), rand(0.05, 0.25), rand(-0.3, 0.3)), { size: 0.08, grow: 0.5, life: rand(0.6, 1.3), a: 0.12, drag: 3 }); }
 
@@ -134,7 +145,7 @@ export class FX {
 
   update(dt, camera, sun, torch) {
     this.world.probeAt(camera.position, this.probe); const zn = this.world.zoneAt(camera.position, this.zone); if (zn !== this.zone) { this.zone = zn; for (const m of this.solidMats) this.world.setZone(m, zn); }
-    let q = 0;
+    this.blood.update(dt, camera); let q = 0;
     for (const o of this.puffs) {
       const i = q++;
       if (o.life > 0) { o.life -= dt; const k = Math.min(1, 1 - o.life / o.max); o.v.multiplyScalar(Math.exp(-o.drag * dt)); o.v.y += o.lift * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < 0.03) o.p.y = 0.03; o.rot += o.rv * dt; this.pPos.setXYZW(i, o.p.x, o.p.y, o.p.z, o.size + o.grow * (1 - (1 - k) ** 3)); this.pCol.setXYZW(i, o.c.x, o.c.y, o.c.z, o.a * (1 - k) ** 1.6 * Math.min(1, k * 14)); this.pRot.setXY(i, o.rot, o.seed); } else this.pPos.setW(i, 0);

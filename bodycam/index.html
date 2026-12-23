@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Halden Works bodycam</title>
-<meta name="claude:search" content="A photorealistic first-person bodycam shooter that runs in the browser with three.js. You clear an abandoned factory as seen through a chest-mounted police camera: wide lens, sensor noise, blown-out windows, free-aim pistol, stress-driven reloads and self-balancing ragdolls. Similar in spirit to Bodycam and Unrecord. Works with mouse and keyboard or touch. On a phone it has touch buttons and a gyro setting that makes the phone itself the camera.">
+<meta name="claude:search" content="A photorealistic bodycam team shooter that runs in the browser with three.js. Round-based matches from 1v1 to 5v5 against bots, elimination or bomb, in an abandoned factory seen through a chest-mounted camera, plus a solo mode where you clear the building alone. One shot to the head always ends it. It has a wide lens, sensor noise, blown-out windows, free-aim pistol, stress-driven reloads, soldiers in full kit and self-balancing ragdolls. Similar in spirit to Bodycam and Unrecord. Works with mouse and keyboard or touch. On a phone it has touch buttons and a gyro setting that makes the phone itself the camera.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0b0b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -19,6 +19,15 @@
 </div>
 <div id="say" aria-live="polite"></div>
 <div id="hint"></div>
+<div id="work" hidden><span></span><b><i></i></b></div>
+<div id="match" hidden><p class="blue"><span class="pips"></span><b>0</b></p><p class="mid"><time></time><small></small></p><p class="red"><b>0</b><span class="pips"></span></p></div>
+<ol id="feed"></ol>
+<button id="peek" type="button" aria-label="Show the score"></button>
+<div id="tag" hidden></div>
+<div id="card" hidden aria-live="polite"><p class="k"></p><h2></h2><p class="d"></p></div>
+<div id="spec" hidden></div>
+<section id="board" hidden><h2>Scores</h2><p></p><div></div></section>
+<div id="cut"></div>
 
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
@@ -34,23 +43,41 @@
   <claude-share></claude-share>
   <header>
     <h1>Halden Works</h1>
-    <p id="brief">Armed men inside a closed factory. Clear every room, detain who you can. Your camera is recording.</p>
+    <p id="brief">Two teams, one closed factory. Your camera is recording.</p>
   </header>
   <div id="load"><b><i></i></b><span>Reading footage</span></div>
   <form id="setup" hidden>
-    <button id="go" type="button"><i></i><span>Start recording</span></button>
-    <div class="row">
-      <label>Suspects <select id="o-count"><option value="4">4, light</option><option value="7" selected>7, standard</option><option value="11">11, heavy</option></select></label>
-      <label>Picture <select id="o-q"><option value="auto">Automatic</option><option value="low">Phone</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
-      <label>Look speed <input id="o-sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
-      <label>Volume <input id="o-vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
-      <label id="gyro" hidden>Phone is the camera <input id="o-gyro" type="checkbox" role="switch"></label>
+    <fieldset id="modes">
+      <legend>Mode</legend>
+      <label><input type="radio" name="mode" value="elim" checked><b>Elimination</b><span>Last side standing takes the round.</span></label>
+      <label><input type="radio" name="mode" value="bomb"><b>Bomb</b><span>Plant it or stop it. Two sites.</span></label>
+      <label><input type="radio" name="mode" value="solo"><b>On your own</b><span>Clear the building, detain who you can.</span></label>
+    </fieldset>
+    <div class="row" id="team-row">
+      <label>Teams <select id="o-size"><option value="1">1 v 1</option><option value="2">2 v 2</option><option value="3" selected>3 v 3</option><option value="4">4 v 4</option><option value="5">5 v 5</option></select></label>
+      <label>Rounds to win <select id="o-target"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="6">6</option></select></label>
+      <label>Bots <select id="o-level"><option value="easy">Slow to react</option><option value="normal" selected>Trained</option><option value="hard">Sharp</option></select></label>
     </div>
-    <p id="gyro-note" role="status"></p>
-    <dl id="keys"></dl>
+    <div class="row" id="solo-row" hidden>
+      <label>Suspects <select id="o-count"><option value="4">4, light</option><option value="7" selected>7, standard</option><option value="11">11, heavy</option></select></label>
+    </div>
+    <div id="act"><button id="go" type="button"><i></i><span>Start recording</span></button><button id="quit" type="button">Leave</button></div>
+    <details id="more">
+      <summary>Picture, sound and controls</summary>
+      <div class="row">
+        <label>Picture <select id="o-q"><option value="auto">Automatic</option><option value="low">Phone</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+        <label>Score and names <select id="o-hud"><option value="ask">When I ask</option><option value="on">Always shown</option></select></label>
+        <label>Blood <select id="o-blood"><option value="on">On</option><option value="off">Off</option></select></label>
+        <label>Look speed <input id="o-sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+        <label>Volume <input id="o-vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
+        <label id="gyro" hidden>Phone is the camera <input id="o-gyro" type="checkbox" role="switch"></label>
+      </div>
+      <p id="gyro-note" role="status"></p>
+      <dl id="keys"></dl>
+    </details>
   </form>
   <section id="report" hidden>
-    <h2 id="r-title"></h2><p id="r-text"></p><dl id="r-list"></dl>
+    <h2 id="r-title"></h2><p id="r-text"></p><div id="r-list"></div>
   </section>
 </main>
 <script type="module" src="src/main.js"></script>

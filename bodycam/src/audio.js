@@ -91,6 +91,10 @@ export class Audio {
     S.drip = many(4, () => { const n = N(0.12), f = rand(900, 1900), y = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * f * (1 + t * 7) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.018) * 0.4; } return y; });
     S.zip = many(1, () => { const n = N(0.55), y = grains(n, 0, 1, 1); for (let k = 0; k < 26; k++) { const at = N(0.03 + k * 0.016); for (let i = 0; i < 260; i++) y[at + i] += (Math.random() * 2 - 1) * Math.exp(-i / 34) * 0.7; } return biquad(y, sr, 'hp', 1500); });
     S.beep = many(1, () => { const n = N(0.42), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr, on = (t < 0.12) || (t > 0.2 && t < 0.32); y[i] = on ? Math.sin(6.2832 * 2350 * t) * 0.32 + Math.sin(6.2832 * 4700 * t) * 0.07 : 0; } return y; });
+    S.sniff = many(3, () => { const n = N(0.34), y = biquad(biquad(white(n), sr, 'hp', 900), sr, 'lp', rand(3200, 4600)); for (let i = 0; i < n; i++) { const t = i / sr; y[i] *= (Math.exp(-(((t - 0.09) / 0.045) ** 2)) + 0.7 * Math.exp(-(((t - 0.23) / 0.035) ** 2))) * 0.6; } return y; });
+    S.blip = many(1, () => { const n = N(0.09), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr; y[i] = (Math.sin(6.2832 * 3120 * t) * 0.5 + Math.sin(6.2832 * 6240 * t) * 0.12) * Math.min(1, t * 900, (0.09 - t) * 400); } return y; });
+    S.sting = many(1, () => { const n = N(0.9), y = new Float32Array(n); for (const [f, at] of [[620, 0], [930, 0.16]]) for (let i = N(at); i < n; i++) { const t = i / sr - at; y[i] += Math.sin(6.2832 * f * t) * Math.exp(-t / 0.2) * Math.min(1, t * 300) * 0.34; } return y; });
+    S.boom = many(1, () => { const n = N(2.6), y = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * (30 + 90 * Math.exp(-t / 0.05)) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.45); } return drive(mix(n, [y, 2.4], [env(white(n), sr, (t) => Math.exp(-t / 0.02)), 2.6], [env(biquad(white(n), sr, 'lp', 520), sr, (t) => Math.exp(-t / 0.5)), 5], [env(biquad(white(n), sr, 'lp', 2400), sr, (t) => Math.exp(-t / 0.16)), 1.6], [grains(n, 240, 500, 5200, 0.003), 0.4]), 2.2, 0.95); });
     // Breath in / out: noise through a throat-like set of formants.
     S.breath = many(6, (i) => { const inn = i % 2 === 0, L = inn ? 0.62 : 0.78, n = N(L), w = white(n); return env(mix(n, [biquad(w, sr, 'bp', inn ? 1650 : 780, 1.3), 1], [biquad(w, sr, 'bp', inn ? 2900 : 1500, 1.6), 0.6], [biquad(w, sr, 'hp', 4200), 0.1]), sr, (t) => Math.sin(Math.min(1, t / L) ** (inn ? 1.3 : 0.6) * 3.14159) * 0.55); });
     S.grunt = many(5, () => this.voice(rand(0.2, 0.36), rand(105, 140), [[640, 1040, 2450]], 0.5));
@@ -137,6 +141,7 @@ export class Audio {
     this.play(near > 0.35 && !blocked ? 'shot' : 'shotFar', { gain: 1.3 + near * 1.3, pos, wet: 1.6, lp: blocked ? 1500 : 0 });
     this.duck(0.65 - near * 0.25);
   }
+  blast(pos, d) { this.play('boom', { gain: 3.4, pos, wet: 2 }); this.duck(0.12); if (d < 26) this.ring(1.5 - d / 26); }
   duck(k) { this.agcHit = Math.max(this.agcHit, 1 - k); }
 
   /** 0..1 how deafened the wearer is: low-passes the world and adds a faint ring. */

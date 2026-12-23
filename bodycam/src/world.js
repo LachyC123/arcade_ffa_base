@@ -1,11 +1,16 @@
 // Loads the baked level and answers spatial questions about it.
 // Map space is (x, y) with y north; three.js space is (x, up, -y).
 import * as THREE from 'three';
+import { Rays } from './rays.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patch, noiseTexture, SURFACES, DETAILS } from './materials.js';
 
 export const ASSETS = new URL('../assets/', import.meta.url).href;
 const HEIGHT = { hall: 8, bay: 5 };
+// Largest surface error, in metres, of each lighter index list written by the asset step.
+// Door and shutter openings: x0, y0, x1, y1 of the strip of floor under the wall.
+const SILLS = [[-2.25, -0.27, -0.8, 0.02], [2.6, -0.27, 4.3, 0.02], [-7.45, 15.98, -5.8, 16.27], [-5.2, 24.98, -4, 25.27], [-2.05, 33.98, -0.85, 34.27], [4.3, 33.98, 5.65, 34.27], [15.85, 33.98, 20.1, 34.27], [-3.02, 3.4, -2.73, 4.55], [-3.02, 11.45, -2.73, 12.6], [-3.02, 19.9, -2.73, 21.1], [-3.02, 28.4, -2.73, 29.55], [-0.27, 5.35, 0.02, 6.7], [-0.27, 18.4, 0.02, 19.65], [-0.27, 28.25, 0.02, 30.25], [9.98, 38.2, 10.27, 39.55]];
+const PROP_ERR = [0, 0.0024, 0.010, 0.035], BODY_ERR = [0, 0.0028, 0.012];
 const cubeOrder = [0, 1, 4, 5, 3, 2]; // baked +x,-x,+n,-n,+up,-up -> three +x,-x,+y,-y,+z,-z
 
 export class World {
@@ -18,7 +23,6 @@ export class World {
     this.gltf = new GLTFLoader();
     this.tl = new THREE.TextureLoader();
     this.texCache = new Map();
-    this._ray = new THREE.Raycaster();
   }
 
   tex(name, srgb = false, repeat = true) {
@@ -61,6 +65,39 @@ export class World {
     await this.buildMeshes(meta.meshes);
     progress(0.55, 'SURFACES');
     await this.buildProps(meta.props, (k) => progress(0.55 + 0.25 * k, 'PROPS'));
+    this.shadowCasters(); this.sills(); this.rays = new Rays(this.solids);
+  }
+
+  // ---------------------------------------------------------------- detail levels
+  /** Reads the lighter index lists made for a folder of models: name -> unit -> [Uint16Array]. */
+  async lods(dir) {
+    const [head, bin] = await Promise.all([fetch(`${ASSETS}${dir}/lod.json`).then((r) => r.json()), fetch(`${ASSETS}${dir}/lod.bin`).then((r) => r.arrayBuffer())]); let off = 0;
+    return Object.fromEntries(Object.entries(head).map(([n, units]) => [n, units.map((l) => l.map((c) => { const a = new Uint16Array(bin, off, c); off += c * 2; return a; }))]));
+  }
+  /** Puts every detail level behind the full one in a single index buffer. Returns [[start, count], ...]. */
+  stack(geometry, levels) {
+    const full = geometry.index.array, all = [full, ...levels], total = all.reduce((n, a) => n + a.length, 0), big = geometry.attributes.position.count > 65535 ? new Uint32Array(total) : new Uint16Array(total), out = []; let off = 0;
+    for (const a of all) { big.set(a, off); out.push([off, a.length]); off += a.length; }
+    for (let i = 1; i < out.length; i++) if (!out[i][1]) out[i] = out[i - 1]; geometry.setIndex(new THREE.BufferAttribute(big, 1)); geometry.setDrawRange(...out[0]); return out;
+  }
+  /** Coarsest level whose error stays under about a pixel from here. */
+  level(ranges, errs, camera, centre, radius, scale = 1) {
+    const e = camera.matrixWorld.elements, d = Math.max(0.2, Math.hypot(e[12] - centre.x, e[13] - centre.y, e[14] - centre.z) - radius), ok = d / ((this.pxHeight || 720) * 0.5 * camera.projectionMatrix.elements[5]) * (this.q.lod || 1); let k = ranges.length - 1;
+    while (k > 0 && errs[k] * scale > ok) k--; return ranges[k];
+  }
+  /** One plain caster per room replaces hundreds of separate shadow draws. */
+  shadowCasters() {
+    const by = new Map(), v = new THREE.Vector3();
+    for (const m of this.solids) {
+      if (!m.castShadow || m.material.alphaTest > 0) continue; m.castShadow = false; const z = m.userData.zone || 'ext', g = m.geometry, P = g.attributes.position, L = m.userData.lod, [s, n] = L ? L[Math.min(2, L.length - 1)] : [0, g.index.count]; if (!by.has(z)) by.set(z, { p: [], i: [], n: 0 });
+      const o = by.get(z), map = new Map(), idx = g.index.array; m.updateMatrix && m.matrixAutoUpdate && m.updateMatrix();
+      for (let k = s; k < s + n; k++) { let t = map.get(idx[k]); if (t === undefined) { t = o.n++; map.set(idx[k], t); v.fromBufferAttribute(P, idx[k]).applyMatrix4(m.matrix); o.p.push(v.x, v.y, v.z); } o.i.push(t); }
+    }
+    const mat = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide, colorWrite: false, depthWrite: false }); this.casters = [];
+    for (const [z, o] of by) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(o.i), 1)); g.computeBoundingSphere(); g.setDrawRange(0, 0);
+      const c = new THREE.Mesh(g, mat); c.name = 'shadow/' + z; c.matrixAutoUpdate = false; c.castShadow = true; c.onBeforeShadow = () => g.setDrawRange(0, Infinity); c.onAfterShadow = () => g.setDrawRange(0, 0); this.scene.add(c); this.casters.push(c);
+    }
   }
 
   // ---------------------------------------------------------------- lighting
@@ -144,8 +181,24 @@ export class World {
     return last || this.zones.hall;
   }
 
+  /** Detail levels for a skinned character. Clones share geometry, so the level is set right before each draw. */
+  bodyLod(mesh, ranges, at) { const g = mesh.geometry, lo = ranges[ranges.length - 1]; mesh.onBeforeRender = (r, s, cam) => g.setDrawRange(...this.level(ranges, BODY_ERR, cam, at, 1.1)); mesh.onBeforeShadow = () => g.setDrawRange(...lo); }
+
   /** Material for something that moves: lit by the probe grid. */
-  dynamic(mat, probe) { return patch(mat, 'probe', { probe }); }
+  dynamic(mat, probe, wear = null) { return patch(mat, 'probe', { probe, wear, noise: this.noise }); }
+
+  /** Worn steel plates in the doorways, where the floors of two rooms meet under the wall. */
+  sills() {
+    // Under the floors it is dark, so no daylight comes up through the joints.
+    const R = Object.values(this.zones).filter((z) => z.name !== 'ext' && z.boxMin.x > -100), under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x040404 }), R.length), M4 = new THREE.Matrix4(); R.forEach((z, i) => under.setMatrixAt(i, M4.makeScale(z.boxMax.x - z.boxMin.x + 0.36, 1, z.boxMax.z - z.boxMin.z + 0.36).setPosition((z.boxMin.x + z.boxMax.x) / 2, -0.05, (z.boxMin.z + z.boxMax.z) / 2))); under.frustumCulled = false; this.scene.add(under);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#5a554d'; g.fillRect(0, 0, 256, 64); for (let i = 0; i < 1400; i++) { const v = 40 + Math.random() * 90; g.fillStyle = `rgba(${v},${v * 0.93},${v * 0.84},${Math.random() * 0.32})`; g.fillRect(Math.random() * 256, Math.random() * 64, 1 + Math.random() * 16, 1 + Math.random() * 1.6); } g.fillStyle = 'rgba(20,18,16,.75)'; g.fillRect(0, 0, 256, 3); g.fillRect(0, 61, 256, 3);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.wrapS = THREE.RepeatWrapping;
+    for (let [x0, y0, x1, y1] of SILLS) {
+      if (x1 - x0 > y1 - y0) { x0 -= 0.5; x1 += 0.5; } else { y0 -= 0.5; y1 += 0.5; } // on under the wall, so no light gets through beside the frame
+      const w = x1 - x0, d = y1 - y0, along = w > d, L = Math.max(w, d), geo = new THREE.PlaneGeometry(L, Math.min(w, d)).rotateX(-Math.PI / 2), uv = geo.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, uv.getX(i) * L * 0.9); if (!along) geo.rotateY(Math.PI / 2); const p = new THREE.Vector3((x0 + x1) / 2, 0.003, -(y0 + y1) / 2), probe = Array.from({ length: 6 }, () => new THREE.Vector3()), m = this.dynamic(new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.35 }), probe, 'DUSTY'); this.probeAt(p.clone().setY(0.35), probe); this.setZone(m, this.zoneAt(p));
+      const o = new THREE.Mesh(geo, m); o.position.copy(p); o.receiveShadow = true; this.scene.add(o);
+    }
+  }
 
   /** Point a moving material's reflections at the room it is in now. */
   setZone(mat, z) { const u = mat.userData.u; u.uBoxMin.value = z.boxMin; u.uBoxMax.value = z.boxMax; u.uBoxPos.value = z.pos; if (!mat.envMap) mat.needsUpdate = true; mat.envMap = z.env; }
@@ -223,7 +276,7 @@ export class World {
       else { mat = await this.surface(m.mat, 'env', null); (this.extMats ||= []).push(mat); }
       const mesh = new THREE.Mesh(g, mat);
       mesh.name = `${m.zone}/${m.mat}`;
-      mesh.userData.surface = m.mat;
+      mesh.userData.surface = m.mat; mesh.userData.zone = m.zone;
       const small = ['paper', 'cable', 'tilechip', 'tube_on', 'tube_off'].includes(m.mat);
       mesh.castShadow = m.k !== 'glass' && !small && m.mat !== 'ground';
       mesh.receiveShadow = m.k !== 'glass';
@@ -248,7 +301,7 @@ export class World {
   }
 
   async buildProps(list, progress) {
-    const names = [...new Set(list.map((p) => p.n))];
+    const names = [...new Set(list.map((p) => p.n))], lods = this.lods('props');
     let done = 0;
     const lib = Object.fromEntries(await Promise.all(names.map(async (n) => {
       const g = await this.gltf.loadAsync(`${ASSETS}props/${n}.glb`);
@@ -256,11 +309,12 @@ export class World {
       g.scene.updateMatrixWorld(true);
       // Blender lists objects by name; reproduce that order so baked colours line up.
       const units = [];
-      g.scene.traverse((o) => { if (o.isMesh && !(o.parent && o.parent.userData.unit)) units.push(o); if (o.isGroup && o.children.length && o.children.every((c) => c.isMesh)) o.userData.unit = true; });
+      g.scene.traverse((o) => { if (o.isMesh) units.push(o); else if (o !== g.scene && o.children.length && o.children.every((c) => c.isMesh)) o.userData.unit = true; }); // a group of meshes is one object with several materials
       const key = (o) => (o.parent?.userData.unit ? o.parent.name : o.name);
       units.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
       return [n, units];
     })));
+    this.lib = lib; const light = await lods; for (const n of names) lib[n].forEach((u, i) => { u.userData.lod = this.stack(u.geometry, light[n][i]); });
     const mats = new Map(), M = new THREE.Matrix4(), chk = new THREE.Vector3();
     let bad = 0;
     this.props = [];
@@ -279,12 +333,14 @@ export class World {
         if (!mats.has(key)) {
           const m = u.material.clone(); m.shadowSide = THREE.DoubleSide;
           if (m.transparent) { m.transparent = false; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
-          patch(m, 'vertex', { zone }); zone.mats.push(m); mats.set(key, m);
+          patch(m, 'vertex', { zone, noise: this.noise, wear: 'DUSTY' }); zone.mats.push(m); mats.set(key, m);
         }
         const mesh = new THREE.Mesh(g, mats.get(key));
         mesh.matrixAutoUpdate = false; mesh.matrix.multiplyMatrices(M, u.matrixWorld); mesh.matrixWorldNeedsUpdate = true;
         mesh.castShadow = mesh.receiveShadow = true;
-        mesh.userData.surface = 'prop'; mesh.userData.prop = p.n;
+        mesh.userData.surface = 'prop'; mesh.userData.prop = p.n; mesh.userData.zone = p.zone;
+        const L = (mesh.userData.lod = u.userData.lod), sc = mesh.matrix.getMaxScaleOnAxis(); g.computeBoundingSphere(); const at = g.boundingSphere.center.clone().applyMatrix4(mesh.matrix), rad = g.boundingSphere.radius * sc; g.setDrawRange(...L[Math.min(2, L.length - 1)]);
+        mesh.onBeforeRender = (r, s, cam) => { g.setDrawRange(...this.level(L, PROP_ERR, cam, at, rad, p.s)); };
         off += n;
         if (off === total) { chk.fromBufferAttribute(g.attributes.position, n - 1).applyMatrix4(mesh.matrix); if (total !== p.nv || chk.distanceTo(new THREE.Vector3(...p.chk)) > 0.02) bad++; }
         this.scene.add(mesh); this.solids.push(mesh);
@@ -339,25 +395,20 @@ export class World {
 
   /** True if nothing solid lies between two points. */
   clear(a, b, pad = 0) {
-    const ax = a.x, ay = -a.z, az = a.y, dx = b.x - a.x, dy = -b.z - ay, dz = b.y - a.y;
-    for (const o of this.boxes) {
-      const px = ax - o.x, py = ay - o.y;
-      const u = px * o.c + py * o.s, v = -px * o.s + py * o.c, du = dx * o.c + dy * o.s, dv = -dx * o.s + dy * o.c;
-      let t0 = 0, t1 = 1, ok = true;
-      for (const [p, d, lo, hi] of [[u, du, -o.hx - pad, o.hx + pad], [v, dv, -o.hy - pad, o.hy + pad], [az, dz, o.z0, o.z1]]) {
-        if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) { ok = false; break; } continue; }
-        let a0 = (lo - p) / d, a1 = (hi - p) / d; if (a0 > a1) [a0, a1] = [a1, a0];
-        t0 = Math.max(t0, a0); t1 = Math.min(t1, a1);
-        if (t0 > t1) { ok = false; break; }
-      }
-      if (ok) return false;
+    const ax = a.x, ay = -a.z, az = a.y, dx = b.x - a.x, dy = -b.z - ay, dz = b.y - az, L2 = dx * dx + dy * dy || 1e-9, B = this.boxes, lowZ = Math.min(az, b.y), topZ = Math.max(az, b.y);
+    for (let n = 0; n < B.length; n++) {
+      const o = B[n]; if (o.z0 > topZ || o.z1 < lowZ) continue; const px = ax - o.x, py = ay - o.y; let k = -(px * dx + py * dy) / L2; k = k < 0 ? 0 : k > 1 ? 1 : k; const cx = px + dx * k, cy = py + dy * k, r = (o.r ??= Math.hypot(o.hx, o.hy)) + pad * 1.5; if (cx * cx + cy * cy > r * r) continue;
+      let t0 = 0, t1 = 1, p, d, lo, hi, q0, q1;
+      p = px * o.c + py * o.s; d = dx * o.c + dy * o.s; hi = o.hx + pad; if (Math.abs(d) < 1e-9) { if (p < -hi || p > hi) continue; } else { q0 = (-hi - p) / d; q1 = (hi - p) / d; if (q0 > q1) { lo = q0; q0 = q1; q1 = lo; } if (q0 > t0) t0 = q0; if (q1 < t1) t1 = q1; if (t0 > t1) continue; }
+      p = -px * o.s + py * o.c; d = -dx * o.s + dy * o.c; hi = o.hy + pad; if (Math.abs(d) < 1e-9) { if (p < -hi || p > hi) continue; } else { q0 = (-hi - p) / d; q1 = (hi - p) / d; if (q0 > q1) { lo = q0; q0 = q1; q1 = lo; } if (q0 > t0) t0 = q0; if (q1 < t1) t1 = q1; if (t0 > t1) continue; }
+      if (Math.abs(dz) < 1e-9) { if (az < o.z0 || az > o.z1) continue; } else { q0 = (o.z0 - az) / dz; q1 = (o.z1 - az) / dz; if (q0 > q1) { lo = q0; q0 = q1; q1 = lo; } if (q0 > t0) t0 = q0; if (q1 < t1) t1 = q1; if (t0 > t1) continue; }
+      return false;
     }
     return true;
   }
 
   raycast(origin, dir, far = 80) {
-    this._ray.set(origin, dir); this._ray.far = far;
-    return this._ray.intersectObjects(this.solids, false)[0] || null;
+    return this.rays.cast(origin, dir, far);
   }
 
   // ---------------------------------------------------------------- navigation

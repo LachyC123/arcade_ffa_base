@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { basis } from './ik.js';
 
 export const MUZZLE = new THREE.Vector3(0.172, 0.0665, 0);
-export const EJECT = new THREE.Vector3(0.028, 0.076, 0.004);
+export const EJECT = new THREE.Vector3(0.020, 0.078, -0.006); // out of the open top and, unlike almost every other pistol, to the left
+export const OPEN = 0.011, SHUT = 0.031; const TRAVEL = 0.041;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Wrist position, knuckle direction and index-side direction, all in gun space.
@@ -42,14 +43,16 @@ export function makePistol(gltf, variant, dress) {
 
 class Pistol {
   constructor(root, parts) { this.root = root; this.parts = parts; this.slide = 0; this.slideV = 0; this.locked = false; this.trig = 0; }
-  fire(last) { this.slide = 1; this.slideHold = 0.012; this.locked = last; this.trig = 1; }
+  fire(last) { this.cyc = 0; this.locked = last; this.trig = 1; }
   release() { this.locked = false; }
   update(dt) {
-    if (this.slideHold > 0) this.slideHold -= dt;
-    else { const goal = this.locked ? 0.92 : 0; this.slide += (goal - this.slide) * (1 - Math.exp(-dt * 55)); }
+    // A locked-breech 9 mm throws its slide back in about 11 ms and the spring takes about 20 ms to shut it.
+    // At thirty pictures a second most shots show it once, half open, or not at all.
+    if (this.cyc >= 0) { this.cyc += dt; const t = this.cyc; if (t < OPEN) this.slide = 1 - (1 - t / OPEN) ** 1.5; else if (this.locked) { this.slide = 0.92; this.cyc = -1; } else if (t < SHUT) this.slide = 1 - ((t - OPEN) / (SHUT - OPEN)) ** 1.3; else if (t < SHUT + 0.012) this.slide = 0.045 * Math.sin((t - SHUT) / 0.012 * Math.PI); else { this.slide = 0; this.cyc = -1; } }
+    else { const goal = this.locked ? 0.92 : this.held || 0; this.slide += (goal - this.slide) * (1 - Math.exp(-dt * 90)); }
     this.trig = Math.max(0, this.trig - dt * 9);
     const { slide, hammer, trigger } = this.parts;
-    if (slide) slide.position.x = slide.userData.home.x - 0.036 * this.slide;
+    if (slide) slide.position.x = slide.userData.home.x - TRAVEL * this.slide;
     if (hammer) hammer.quaternion.copy(hammer.userData.rot).multiply(tq.setFromAxisAngle(zAxis, 0.9 * Math.min(1, this.slide * 2)));
     if (trigger) trigger.quaternion.copy(trigger.userData.rot).multiply(tq.setFromAxisAngle(zAxis, -0.35 * this.trig));
   }

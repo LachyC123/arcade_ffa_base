@@ -1,8 +1,18 @@
 # Halden Works bodycam
 
-First-person police bodycam game for the browser, built with three.js. No build step: serve this folder over HTTP and open `index.html`.
+Team shooter for the browser, seen through a bodycam. Built with three.js. No build step: serve this folder over HTTP and open `index.html`.
 
     npx serve .
+
+## Modes
+
+| | |
+|---|---|
+| Eliminate | Two sides of 2 to 5. Last side standing takes the round. |
+| Bomb | One side plants at A or B, the other stops them. Sides swap half way. |
+| Solo | You alone against suspects who may give up if you shout. |
+
+Everyone but you is played by the computer. A hit to the head always kills, for both sides.
 
 ## Controls
 
@@ -18,24 +28,32 @@ First-person police bodycam game for the browser, built with three.js. No build 
 | Check the magazine | G | |
 | Crouch | C | Arrow button |
 | Torch | F | Torch button |
-| Shout, or cuff someone close who has given up | T or Space | Voice button |
+| Plant, defuse, shout, or cuff someone close | T or Space | Voice button |
+| Score, time and who is left | Tab: press for a glance, hold for the full table | Tap the top of the screen |
 
 **Phone is the camera** (a switch in the menu on phones): turn the phone to look and aim, tilt it sideways to lean. The angle you hold it at when you start becomes level. The right thumb still turns you further. Browsers only allow this over HTTPS, and iPhones ask for permission first.
 
-There is no crosshair, ammunition counter or health bar on purpose. The picture and the sound tell you.
+There is no crosshair, ammunition counter or health bar on purpose. The picture and the sound tell you. The menu can keep the score on screen, and can turn blood off.
 
 ## Where things are
 
 | File | What it does |
 |---|---|
-| `src/main.js` | Game loop, menus, quality levels |
+| `src/main.js`, `src/quality.js` | Game loop, menus, quality levels |
+| `src/match.js`, `src/hud.js` | Rounds, the bomb, radio calls, score |
+| `src/soldier.js` | Team-mates and opponents: routes, hunting, jobs |
 | `src/player.js` | Officer: body, camera mount, aim sway, recoil, balance |
 | `src/hands.js`, `src/ik.js`, `src/weapon.js` | Reloads, hand poses, pistol |
 | `src/motion.js`, `src/input.js` | Phone motion, touch, mouse and keyboard |
-| `src/hostile.js` | Suspects: decisions, animation, being hit |
+| `src/hostile.js` | Everyone else's body: animation, shooting, being hit |
 | `src/ragdoll.js` | Self-balancing body: stumbling, recovering, collapsing |
 | `src/bodycam.js` | Camera simulation: lens, sensor, exposure, compression |
-| `src/world.js`, `src/materials.js` | Level, light, surfaces |
-| `src/fx.js`, `src/audio.js` | Muzzle flash, smoke, dust, sound |
+| `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
+| `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
+| `src/fx.js`, `src/blood.js`, `src/audio.js` | Muzzle flash, smoke, dust, blood, sound |
+
+## The pistol
+
+It follows a Walther P38: 8 rounds, an open-topped slide, and cases thrown to the left. The slide opens in 11 ms and shuts by 31 ms. The gun gets three separate blows (the shot, the slide reaching its stop, the slide closing), peaks about 50 ms after the shot and is back on target after about a quarter of a second.
 
 Licences are in `CREDITS.md`.
