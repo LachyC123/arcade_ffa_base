@@ -127,15 +127,24 @@ export class Player {
     const g = this.g, a = g.audio; this.cool = Math.max(0, (this.cool || 0) - dt); this.sinceShot += dt; this.sinceDanger += dt; if (this.sinceShot > 1.4) this.string = Math.max(0, this.string - dt * 3);
     if (this.dead) return this.deathCam(dt);
     // --- look: gun first, camera second
-    const adsK = lerp(1, 0.62, this.ads);
+    const adsK = lerp(1, 0.62, this.ads), tel = input.phone;
+    this.telOn = !!tel;
+    if (tel) {
+      // The phone is the camera: the view follows it at once and the heavier gun is dragged along.
+      const p0 = this.pitch; this.yaw += tel.yaw; this.pitch = clamp(this.pitch + tel.pitch, -1.15, 1.1); this.towY = (this.towY || 0) + tel.yaw; this.towP = (this.towP || 0) + this.pitch - p0;
+      const k = 1 - Math.exp(-dt * 19), y = this.towY * k, p = this.towP * k; this.towY -= y; this.towP -= p; this.aimYaw += y; this.aimPitch = clamp(this.aimPitch + p, -1.25, 1.2);
+      // Recoil slowly gives way to where the phone really points, so level stays level.
+      if (tel.fresh) this.phone0 = tel.level - this.pitch; this.phone0 += input.lookY * adsK; const off = tel.level - this.phone0; this.phone0 += off - clamp(off, -1.15, 1.1); const back = (off - this.pitch) * (1 - Math.exp(-dt * 1.1)); this.aimPitch += back; this.pitch += back;
+    } else this.towY = this.towP = 0;
+    this.phRoll = damp(this.phRoll || 0, tel ? tel.roll : 0, tel ? 40 : 6, dt);
     this.aimYaw -= input.lookX * adsK; this.aimPitch = clamp(this.aimPitch - input.lookY * adsK, -1.25, 1.2);
     if (this.climb > 0) { const r = Math.min(this.climb, this.climb * dt * 5 + dt * 0.012); this.climb -= r; this.aimPitch -= r * 0.72; }
     const dzY = lerp(input.touch ? 0.09 : 0.17, 0.045, this.ads), dzP = lerp(input.touch ? 0.05 : 0.10, 0.03, this.ads);
-    const eY = angDiff(this.aimYaw, this.yaw), eP = this.aimPitch - this.pitch, wantY = eY - clamp(eY, -dzY, dzY) + eY * 0.05, wantP = eP - clamp(eP, -dzP, dzP) + eP * 0.10;
+    const eY = angDiff(this.aimYaw + this.towY, this.yaw), eP = this.aimPitch + this.towP - this.pitch, wantY = eY - clamp(eY, -dzY, dzY) + eY * 0.05, wantP = eP - clamp(eP, -dzP, dzP) + eP * 0.10;
     // A heavy critically-damped chase; the residue is what makes the gun lead the frame.
     this.camVY = damp(this.camVY || 0, wantY * 13.5, 24, dt); this.camVP = damp(this.camVP || 0, wantP * 12.5, 24, dt);
     this.yaw += this.camVY * dt; this.pitch = clamp(this.pitch + this.camVP * dt, -1.15, 1.1);
-    const over = angDiff(this.aimYaw, this.yaw); if (Math.abs(over) > 0.46) this.yaw += over - Math.sign(over) * 0.46; const overP = this.aimPitch - this.pitch; if (Math.abs(overP) > 0.32) this.pitch += overP - Math.sign(overP) * 0.32;
+    const over = angDiff(this.aimYaw + this.towY, this.yaw); if (Math.abs(over) > 0.46) this.yaw += over - Math.sign(over) * 0.46; const overP = this.aimPitch + this.towP - this.pitch; if (Math.abs(overP) > 0.32) this.pitch += overP - Math.sign(overP) * 0.32;
 
     // --- stance and movement
     const mv = Math.min(1, Math.hypot(input.moveX, input.moveY)), canRun = input.sprint && input.moveY > 0.4 && !this.wantCrouch && !(this.act?.name === 'cuff'), fwd = (this.vF ||= V()).set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), right = (this.vR ||= V()).set(-fwd.z, 0, fwd.x); // own vectors: fire() reuses the scratch ones
@@ -181,12 +190,12 @@ export class Player {
     this.sway = lerp(1, 0.55, this.ads);
     const height = lerp(1.47, 0.90, this.crouch) - Math.abs(this.lean) * 0.06 - this.sprint * 0.04, bob = Math.sin(ph * 2) * 0.011 * clamp(this.speed / 2, 0, 1.6), sway = Math.sin(ph) * 0.013 * clamp(this.speed / 2, 0, 1.6);
     this.eye.copy(this.pos); this.eye.y = height + bob + breathe * 0.0035; this.eye.addScaledVector(right, this.lean * 0.36 + sway).addScaledVector(fwd, 0.06 + this.sprint * 0.05 - B.z * 0.75).addScaledVector(right, B.x * 0.75); this.eye.y -= Math.hypot(B.x, B.z) * 0.30;
-    const base = q1.setFromEuler(E.set(this.pitch, this.yaw, -this.lean * 0.16, 'YXZ')), camQ = (this.camQ ||= Q()).copy(base), camM = (this.camM ||= new THREE.Matrix4()).compose(this.eye, camQ, YONE);
+    const base = q1.setFromEuler(E.set(this.pitch, this.yaw, -this.lean * (tel ? 0 : 0.16) + this.phRoll * 0.8, 'YXZ')), camQ = (this.camQ ||= Q()).copy(base), camM = (this.camM ||= new THREE.Matrix4()).compose(this.eye, camQ, YONE);
     this.tilt = damp(this.tilt || 0, clamp(-vR * 0.011 - aR * 0.0022, -0.05, 0.05), 6, dt); this.nod = damp(this.nod || 0, clamp(aF * 0.0035, -0.045, 0.045), 7, dt);
     if (this.lensFix) { this.slip.r = damp(this.slip.r, 0, 14, dt); this.slip.p = damp(this.slip.p, 0, 14, dt); this.slip.y = damp(this.slip.y, 0, 14, dt); } this.lensBusy = Math.max(0, this.lensBusy - dt * 2);
     if (this.act?.body) track(this.act.body, this.actT, this.bod); else for (let i = 0; i < 3; i++) this.bod[i] = damp(this.bod[i], 0, 7, dt);
     const tr = this.stress * 0.0022 + 0.0006, wob = this.lensBusy * 0.02;
-    E.set(this.pitch + sp.p.x * 0.75 + this.shk.p.x + this.nod + breathe * 0.0036 + this.slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - this.sprint * 0.05 + this.bod[0] + B.z * 0.62, this.yaw + this.bod[1] - B.x * 0.35 + sp.yw.x * 0.75 + this.slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr, -this.lean * 0.21 + sp.r.x * 0.75 + this.shk.r.x + this.tilt + this.slip.r + noise1(T * 0.37, 5) * 0.010 + sway * 0.55 + noise1(T * 12, 9) * wob + this.bod[2] - B.x * 0.85, 'YXZ');
+    E.set(this.pitch + sp.p.x * 0.75 + this.shk.p.x + this.nod + breathe * 0.0036 + this.slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - this.sprint * 0.05 + this.bod[0] + B.z * 0.62, this.yaw + this.bod[1] - B.x * 0.35 + sp.yw.x * 0.75 + this.slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr, -this.lean * (tel ? 0 : 0.21) + this.phRoll + sp.r.x * 0.75 + this.shk.r.x + this.tilt + this.slip.r + noise1(T * 0.37, 5) * 0.010 + sway * 0.55 + noise1(T * 12, 9) * wob + this.bod[2] - B.x * 0.85, 'YXZ');
     this.cam.quaternion.setFromEuler(E); this.cam.position.copy(this.eye).add(t3.set(sp.x.x * 0.8, sp.y.x * 0.8, sp.z.x * 0.5 + this.shk.z.x).applyQuaternion(camQ)); this.cam.updateMatrixWorld();
     this.poseGun(dt, T, load, breathe, ph, camM, camQ, fwd, right);
   }
@@ -233,7 +242,7 @@ export class Player {
     // The gun swings about the shoulders with the free aim, a little less than it rotates.
     const fY = angDiff(this.aimYaw, this.yaw), fP = this.aimPitch - this.pitch, swing = lerp(0.72, 1, a), off = t2.set(x, y, z).applyEuler(E.set(fP * swing, fY * swing, 0, 'YXZ')), pos = (this.gunPos ||= V()).copy(off).applyMatrix4(camM);
     // Converge the bore on what the eye is looking at, then add the disturbance.
-    const far = this.eye.clone().addScaledVector(this.aimDir, 14), dir = far.sub(pos).normalize(), yaw = Math.atan2(-dir.x, -dir.z), pit = Math.asin(clamp(dir.y, -1, 1)), gq = (this.gunQ ||= Q()).setFromEuler(E.set(pit, yaw, -this.lean * 0.13, 'YXZ')).multiply(q2.setFromEuler(E.set(pi, yw, -ro, 'YXZ'))).multiply(GUN2CAM);
+    const far = this.eye.clone().addScaledVector(this.aimDir, 14), dir = far.sub(pos).normalize(), yaw = Math.atan2(-dir.x, -dir.z), pit = Math.asin(clamp(dir.y, -1, 1)), gq = (this.gunQ ||= Q()).setFromEuler(E.set(pit, yaw, -this.lean * (this.telOn ? 0 : 0.13) + this.phRoll * 0.8, 'YXZ')).multiply(q2.setFromEuler(E.set(pi, yw, -ro, 'YXZ'))).multiply(GUN2CAM);
     this.gunRoot.matrix.compose(pos, gq, YONE); this.gunRoot.updateMatrixWorld(true); this.trig = Math.max(0, this.trig - dt * 8); this.gun.update(dt);
     // --- arms: shoulders sit behind and below the lens and follow the reach
     const M = this.gunRoot.matrixWorld, root = this.armsRoot, by = this.yaw + fY * 0.45; root.quaternion.setFromEuler(E.set(-(this.pitch * 0.55 + fP * 0.3) , by + Math.PI, this.lean * 0.1, 'YXZ'));

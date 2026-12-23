@@ -20,6 +20,8 @@ First-person police bodycam game for the browser, built with three.js. No build 
 | Torch | F | Torch button |
 | Shout, or cuff someone close who has given up | T or Space | Voice button |
 
+**Phone is the camera** (a switch in the menu on phones): turn the phone to look and aim, tilt it sideways to lean. The angle you hold it at when you start becomes level. The right thumb still turns you further. Browsers only allow this over HTTPS, and iPhones ask for permission first.
+
 There is no crosshair, ammunition counter or health bar on purpose. The picture and the sound tell you.
 
 ## Where things are
@@ -29,6 +31,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/main.js` | Game loop, menus, quality levels |
 | `src/player.js` | Officer: body, camera mount, aim sway, recoil, balance |
 | `src/hands.js`, `src/ik.js`, `src/weapon.js` | Reloads, hand poses, pistol |
+| `src/motion.js`, `src/input.js` | Phone motion, touch, mouse and keyboard |
 | `src/hostile.js` | Suspects: decisions, animation, being hit |
 | `src/ragdoll.js` | Self-balancing body: stumbling, recovering, collapsing |
 | `src/bodycam.js` | Camera simulation: lens, sensor, exposure, compression |

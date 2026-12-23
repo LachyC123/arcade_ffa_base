@@ -179,7 +179,7 @@ export class Hostile {
     if (this.down) this.rag.update(dt); else if (this.phys) this.balance(dt); else { this.brain(dt); this.animate(dt); if (this.ease > 0) this.settle(dt); }
     b.setFromMatrixPosition(this.rig.bones.Spine1.matrixWorld); this.world.probeAt(b, this.probe); const z = this.world.zoneAt(b, this.zone); if (z !== this.zone) { this.zone = z; for (const x of this.mats) this.world.setZone(x, z); }
   }
-  settle(dt) { this.ease = Math.max(0, this.ease - dt / 0.42); const e = this.ease * this.ease * (3 - 2 * this.ease); for (const [bone, r, p] of this.from) { bone.quaternion.slerp(r, e); if (bone === this.rig.bones.Pelvis) bone.position.lerp(p, e); } this.root.updateMatrixWorld(true); this.carry(); }
+  settle(dt) { this.ease = Math.max(0, this.ease - dt / 0.42); const e = this.ease * this.ease * (3 - 2 * this.ease); for (const o of this.from) { const [bone, r, p] = o, t = bone.quaternion; if (!o.last) { o.last = t.clone(); if (t.dot(r) < 0) r.set(-r.x, -r.y, -r.z, -r.w); } else if (t.dot(o.last) < 0) t.set(-t.x, -t.y, -t.z, -t.w); o.last.copy(t); t.set(t.x + (r.x - t.x) * e, t.y + (r.y - t.y) * e, t.z + (r.z - t.z) * e, t.w + (r.w - t.w) * e).normalize(); /* always the same way round, never flipping to the shorter side midway */ if (bone === this.rig.bones.Pelvis) bone.position.lerp(p, e); } this.root.updateMatrixWorld(true); this.carry(); }
   /** Centre and radius of the face, for the privacy mosaic. */
   face(out) { out.setFromMatrixPosition(this.rig.bones.Head.matrixWorld); b.set(0, 0.075, 0.03).applyQuaternion(this.rig.bones.Head.getWorldQuaternion(q).multiply(q2.copy(this.rig.rest.Head.q).invert())); return out.add(b); }
 }

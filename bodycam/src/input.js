@@ -2,6 +2,8 @@
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyQ: 'leanL', KeyE: 'leanR', ShiftLeft: 'run', ShiftRight: 'run' };
 const TAPS = { KeyR: 'reload', KeyG: 'check', KeyF: 'torch', KeyC: 'crouch', KeyT: 'shout', Space: 'shout' };
 
+import { Motion } from './motion.js';
+
 export class Input {
   constructor(canvas, touchRoot, touch) {
     this.c = canvas; this.touch = touch; this.sens = 1; this.k = {}; this.tap = {}; this.dx = this.dy = 0; this.on = false; this.mFire = this.mAim = false; this.fireTap = false; this.stick = { x: 0, y: 0 }; this.locked = false;
@@ -11,12 +13,12 @@ export class Input {
     addEventListener('mousemove', (e) => { if (!this.on || this.touch) return; let mx = e.movementX || 0, my = e.movementY || 0; if (Math.abs(mx) > 400 || Math.abs(my) > 400) return; this.dx += mx * 0.0019; this.dy += my * 0.0019; });
     canvas.addEventListener('mousedown', (e) => { if (!this.on || this.touch) return; if (!this.locked && !this.free) this.lock(); if (e.button === 0) { this.mFire = true; this.fireTap = true; } if (e.button === 2) this.mAim = true; e.preventDefault(); });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mFire = false; if (e.button === 2) this.mAim = false; }); addEventListener('contextmenu', (e) => { if (this.on) e.preventDefault(); });
-    if (touch) this.bindTouch(touchRoot);
+    this.motion = touch ? new Motion() : null; if (touch) this.bindTouch(touchRoot);
   }
   /** Pointer lock can be refused inside an embedded frame; the mouse still works, it just stops at the edges. */
   lock() { if (this.touch) return; try { const p = this.c.requestPointerLock?.({ unadjustedMovement: true }); p?.catch?.(() => { try { this.c.requestPointerLock()?.catch?.(() => { this.free = true; }); } catch { this.free = true; } }); if (!this.c.requestPointerLock) this.free = true; } catch { this.free = true; } }
   unlock() { if (this.locked) document.exitPointerLock(); }
-  enable(on) { this.on = on; this.k = {}; this.tap = {}; this.dx = this.dy = 0; this.mFire = this.mAim = this.fireTap = false; this.stick.x = this.stick.y = 0; if (!on) this.tAim = false; }
+  enable(on) { this.on = on; if (this.motion) this.motion.fresh = true; this.k = {}; this.tap = {}; this.dx = this.dy = 0; this.mFire = this.mAim = this.fireTap = false; this.stick.x = this.stick.y = 0; if (!on) this.tAim = false; }
 
   bindTouch(root) {
     const ptr = new Map(), stickEl = root.querySelector('#stick'), nub = stickEl.firstElementChild, btn = (n) => root.querySelector(`[data-b=${n}]`);
@@ -32,8 +34,9 @@ export class Input {
     this.syncAim = () => btn('aim').classList.toggle('on', !!this.tAim);
   }
 
-  poll() {
-    const k = this.k, t = this.tap, s = this.stick, o = { touch: this.touch, moveX: (k.r ? 1 : 0) - (k.l ? 1 : 0) + s.x, moveY: (k.f ? 1 : 0) - (k.b ? 1 : 0) + s.y, sprint: !!k.run || !!s.run, lean: (k.leanR ? 1 : 0) - (k.leanL ? 1 : 0), lookX: this.dx * this.sens, lookY: this.dy * this.sens, fire: this.mFire || this.fireTap, aim: this.mAim || !!this.tAim, reload: !!t.reload, check: !!t.check, torch: !!t.torch, crouch: !!t.crouch, shout: !!t.shout };
+  poll(dt = 1 / 60) {
+    const k = this.k, t = this.tap, s = this.stick, o = { touch: this.touch, moveX: (k.r ? 1 : 0) - (k.l ? 1 : 0) + s.x, moveY: (k.f ? 1 : 0) - (k.b ? 1 : 0) + s.y, sprint: !!k.run || !!s.run, lean: (k.leanR ? 1 : 0) - (k.leanL ? 1 : 0), lookX: this.dx * this.sens, lookY: this.dy * this.sens, fire: this.mFire || this.fireTap, aim: this.mAim || !!this.tAim, reload: !!t.reload, check: !!t.check, torch: !!t.torch, crouch: !!t.crouch, shout: !!t.shout, phone: this.motion?.poll(dt) || null };
+    if (o.phone) { o.phone.yaw *= this.sens; o.phone.pitch *= this.sens; o.phone.level *= this.sens; if (!o.lean) o.lean = -Math.sign(o.phone.roll) * Math.max(0, Math.min(1, (Math.abs(o.phone.roll) - 0.24) / 0.22)); } // a clear sideways tilt leans round a corner
     this.dx = this.dy = 0; this.tap = {}; this.fireTap = false; return o;
   }
 }

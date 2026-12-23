@@ -54,7 +54,13 @@ class Game {
   start() {
     this.audio.start(); this.audio.volume = +$('o-vol').value; if (this.audio.master) this.audio.master.gain.value = 0.9 * this.audio.volume; this.input.sens = +$('o-sens').value;
     if (this.mode !== 'pause') { this.populate(+$('o-count').value); this.player.reset(V(0, 0, 6), 0); this.player.contact = undefined; this.player.calledIn = false; this.timers = []; this.score = this.blank(); this.shots = 0; this.distance = 0; this.over = false; this.pipe.hurt = this.pipe.glitch = 0; this.pipe._reset = true; $('say').replaceChildren(); this.audio.play('beep', { gain: 0.8, wet: 0, delay: 0.15 }); this.later(1.2, () => this.audio.play('beep', { gain: 0.55, wet: 0 })); this.later(2.2, () => { this.audio.play('radio', { gain: 0.7, wet: 0.03 }); this.say('Dispatch', 'Unit 12, Halden Works. Caller reports several armed males inside. Nearest backup is eight minutes away.', 5); }); this.later(8, () => this.say('You', 'Unit 12, going in.', 2)); }
-    this.mode = 'play'; $('say').hidden = false; $('menu').className = 'playing'; $('report').hidden = true; $('touch').hidden = !TOUCH; this.input.enable(true); this.input.lock(); $('view').focus?.();
+    if ($('o-gyro').checked) this.gyro(true); this.mode = 'play'; $('say').hidden = false; $('menu').className = 'playing'; $('report').hidden = true; $('touch').hidden = !TOUCH; this.input.enable(true); this.input.lock(); $('view').focus?.();
+  }
+  /** Phone motion on or off. Has to run inside a tap, because iPhones ask for permission there. */
+  async gyro(on) {
+    const m = this.input.motion, note = $('gyro-note'), box = $('o-gyro'); if (!m) return; if (!on) { m.stop(); store.set('gyro', '0'); note.textContent = ''; showKeys(); return; }
+    store.set('gyro', '1'); const ok = await m.start(); if (!ok && box.checked) { box.checked = false; store.set('gyro', '0'); this.input.motion.stop(); if (this.mode === 'play') this.say('Camera', 'This app does not share phone motion. Open the game in Safari or Chrome.', 4); } if (!box.checked && ok) m.stop();
+    note.textContent = ok ? 'Hold the phone the way you want to play, then start. That angle becomes level.' : 'No motion from this phone. Open the game in Safari or Chrome and allow motion.'; showKeys();
   }
   pause() { if (this.mode !== 'play') return; this.mode = 'pause'; this.input.enable(false); this.input.unlock(); this.audio.ctx?.suspend(); $('menu').className = ''; $('go').querySelector('span').textContent = 'Resume'; $('touch').hidden = true; $('say').hidden = true; }
   finish(win) {
@@ -98,15 +104,16 @@ class Game {
     this.time += dt; this.frame++; const play = this.mode === 'play' || (this.mode === 'end' && false); for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].t <= this.time) this.timers.splice(i, 1)[0].fn();
     const P = this.player, w = this.world;
     if (this.mode === 'title') { const t = this.time; this.camera.position.copy(this.titleCam[0]).add(a.set(Math.sin(t * 0.23) * 0.05, Math.sin(t * 1.4) * 0.006, Math.sin(t * 0.17) * 0.05)); this.camera.lookAt(b.copy(this.titleCam[1]).add(a.set(Math.sin(t * 0.13) * 1.1, Math.sin(t * 0.31) * 0.12, 0))); this.camera.updateMatrixWorld(); } else if (play) {
-      if (!this.over) this.score.t += dt; const i = this.input.poll(); if (TOUCH) this.assist(dt); if (i.shout) this.shout(); P.update(dt, i); for (const h of this.hostiles) h.update(dt); if (P.dead && !this.over) { $('touch').hidden = true; this.finish(false); }
+      if (!this.over) this.score.t += dt; const i = this.input.poll(dt); if (TOUCH) this.assist(dt); if (i.shout) this.shout(); P.update(dt, i); for (const h of this.hostiles) h.update(dt); if (P.dead && !this.over) { $('touch').hidden = true; this.finish(false); }
       const n = !P.dead && !P.act && this.near(), el = $('hint'); el.classList.toggle('on', !!n); if (n) el.textContent = TOUCH ? 'Tap the voice button to cuff' : 'T  Cuff';
     }
     if (this.mode !== 'end') this.fx.update(dt, this.camera, w.sun, P.torchState); const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone; this.audio.update(dt, this.camera, zone.name, w.meta.lamps);
     const busy = play && this.hostiles.some((h) => (h.speed > 0.15 || h.raise > 0.05 || (h.down && !h.rag.done)) && h.pos.distanceTo(P.pos) < 34); if (this.frame < 4 || (busy && this.frame % this.q.shadowEvery === 0) || this.frame % 45 === 0) w.sun.shadow.needsUpdate = true;
     this.pipe.hurt = P.hurt; this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 22, dt); this.mosaic();
   }
+  /** Every face is covered at all times, standing or down, like footage cleared for release. */
   mosaic() {
-    const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.hostiles) { h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 42 || !this.world.clear(c.position, this.faceV)) continue; a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
+    const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.hostiles) { h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 60) continue; if (this.world.clear(c.position, this.faceV) || this.world.clear(c.position, b.copy(this.faceV).setY(this.faceV.y + 0.13)) || this.world.clear(c.position, h.eye)) h.seenFace = this.time; else if (!(this.time - h.seenFace < 0.3)) continue; /* any part in view counts, and the blur lets go late */ a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
     list.sort((x, y) => x[0] - y[0]); list.slice(0, 8).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.150 / z * c.projectionMatrix.elements[5] * 0.5, 1); });
   }
   /** Trade pixels for frame rate, slowly, and only when it is clearly needed. */
@@ -119,13 +126,15 @@ class Game {
 }
 
 // ------------------------------------------------------------------ page
-const keys = TOUCH ? [['Left thumb', 'move, push past the ring to run'], ['Right thumb', 'look'], ['Hold still', 'to steady your aim'], ['Voice button', 'order them down, or cuff']] : [['WASD', 'move'], ['Shift', 'run'], ['Mouse', 'aim'], ['Left / right button', 'fire / raise sights'], ['R', 'reload'], ['G', 'check magazine'], ['Q E', 'lean'], ['C', 'crouch'], ['F', 'torch'], ['T', 'shout, or cuff']];
-$('keys').replaceChildren(...keys.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; d.append(t, x); return d; }));
+const keysNow = () => TOUCH ? [['Left thumb', 'move, push past the ring to run'], ...($('o-gyro').checked ? [['Turn the phone', 'look and aim'], ['Tilt it sideways', 'lean'], ['Right thumb', 'turn further']] : [['Right thumb', 'look']]), ['Hold still', 'to steady your aim'], ['Voice button', 'order them down, or cuff']] : [['WASD', 'move'], ['Shift', 'run'], ['Mouse', 'aim'], ['Left / right button', 'fire / raise sights'], ['R', 'reload'], ['G', 'check magazine'], ['Q E', 'lean'], ['C', 'crouch'], ['F', 'torch'], ['T', 'shout, or cuff']];
+const showKeys = () => $('keys').replaceChildren(...keysNow().map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; d.append(t, x); return d; }));
 $('unit').textContent = 'X60' + Array.from({ length: 5 }, () => '0123456789ABCDEF'[(Math.random() * 16) | 0]).join('');
 for (const [id, k] of [['o-count', 'count'], ['o-sens', 'sens'], ['o-vol', 'vol'], ['o-q', 'q']]) { const e = $(id), v = store.get(k); if (v != null) e.value = v; if (!e.value && e.tagName === 'SELECT') e.selectedIndex = 0; e.addEventListener('change', () => { store.set(k, e.value); if (k === 'q') location.reload(); }); }
 
+$('gyro').hidden = !(TOUCH && 'DeviceOrientationEvent' in window); $('o-gyro').checked = !$('gyro').hidden && store.get('gyro') === '1'; showKeys();
+
 const fail = (m) => { $('load').hidden = false; $('load').querySelector('b').hidden = true; $('load').querySelector('span').textContent = m; };
 try {
-  const g = (window.game = new Game()); $('go').addEventListener('click', () => g.start());
+  const g = (window.game = new Game()); $('go').addEventListener('click', () => g.start()); $('o-gyro').addEventListener('click', (e) => g.gyro(e.target.checked));
   g.load().then(() => { $('load').hidden = true; $('setup').hidden = false; window.ready = 1; }).catch((e) => { console.error(e); fail('The footage could not be read. Reload the page to try again.'); }); requestAnimationFrame((t) => g.loop(t));
 } catch (e) { console.error(e); fail('This browser cannot run WebGL 2, which the camera needs.'); }
