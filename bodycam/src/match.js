@@ -67,7 +67,7 @@ export class Match {
 
   update(dt, input) {
     const g = this.g, P = g.player; this.t += dt; this.left -= dt; this.input = input; this.refresh();
-    if (this.phase === 'prep') { if (this.left <= 0) { this.phase = 'live'; this.t = 0; this.left = LIVE[this.kind]; g.audio.play('blip', { gain: 0.5, wet: 0 }); if (this.round === 1) g.later(1.5, () => g.tips()); } }
+    if (this.phase === 'prep') { if (this.left <= 0) { this.phase = 'live'; this.t = 0; this.left = LIVE[this.kind]; for (const t of ['blue', 'red']) { const h = pick(this.bots.filter((x) => x.team === t && !x.dead) || []); if (h) g.later(rand(0.05, 0.35), () => { if (!h.down) h.touch('go', 0.55); }); } g.audio.play('blip', { gain: 0.5, wet: 0 }); if (this.round === 1) g.later(1.5, () => g.tips()); } }
     else if (this.phase === 'live') {
       if (this.kind === 'bomb') this.device(dt, input); if (this.phase === 'live') { const { blue, red } = this.up, set = this.dev?.state === 'set';
         if (!blue.length || !red.length) { const win = blue.length ? 'blue' : red.length ? 'red' : null; if (set && win !== this.attack) { /* the device still has to be dealt with */ } else this.end(win, win ? (win === 'blue' ? 'Red team is down' : 'Your team is down') : 'Nobody is left'); }
@@ -125,7 +125,7 @@ export class Match {
     if (D.state === 'dropped' && P.team === this.attack && !P.dead && P.pos.distanceTo(D.p) < 1.1) { D.state = 'carried'; D.by = P; this.box.visible = false; g.audio.play('cloth', { gain: 0.8 }); g.say('', 'You picked up the bomb', 1.8); }
     if (D.by === P && this.bots.length) { const n = SITES.find((s) => s.p.distanceTo(P.pos) < 13); if (n && n !== this.site) { this.site = n; for (const x of this.bots) if (x.team === 'blue' && !x.target) { x.job = null; x.step = Math.max(2, x.step); } } } // the others follow whoever carries it
     if (D.state === 'set') {
-      D.fuse -= dt; this.left = D.fuse; if ((D.beep -= dt) < 0) { D.beep = clamp(D.fuse / FUSE, 0.05, 1) ** 0.8 * 1.05 + 0.07; g.audio.play('blip', { gain: 0.9, pos: D.p, wet: 0.7, lp: this.w.clear(g.camera.position, a.copy(D.p).setY(0.3)) ? 0 : 1400 }); this.blink = 0.07; } this.blink -= dt; this.lamp.visible = this.blink > 0; if (D.fuse <= 0) { this.boom(); return; }
+      D.fuse -= dt; this.left = D.fuse; if ((D.beep -= dt) < 0) { D.beep = clamp(D.fuse / FUSE, 0.05, 1) ** 0.8 * 1.05 + 0.07; g.audio.play('blip', { gain: 0.9, pos: D.p, wet: 0.7 }); this.blink = 0.07; } this.blink -= dt; this.lamp.visible = this.blink > 0; if (D.fuse <= 0) { this.boom(); return; }
     }
     // --- player
     let job = null; if (!P.dead) { if (D.by === P) { const s = SITES.find((x) => x.p.distanceTo(P.pos) < 3); if (s) job = ['plant', PLANT, 'Plant the bomb']; } else if (D.state === 'set' && P.team !== this.attack && P.pos.distanceTo(D.p) < 1.9) job = ['defuse', DEFUSE, 'Defuse the bomb']; }
@@ -134,7 +134,7 @@ export class Match {
   }
   boom() {
     const g = this.g, D = this.dev, p = D.p.clone().setY(0.4); D.state = 'gone'; this.box.visible = this.lamp.visible = false; g.fx.blast(p); const d0 = g.camera.position.distanceTo(p); g.audio.blast(p, d0); g.pipe.flash = Math.max(g.pipe.flash, clamp(26 / (d0 * d0 + 1), 0, 6)); g.pipe.glitch = clamp(1.4 - d0 / 30, 0.2, 1); g.pipe.smudge = Math.min(1, g.pipe.smudge + clamp(6 / (d0 + 1), 0, 0.8)); g.player.quake(clamp(9 / (d0 + 1), 0.12, 2.2));
-    for (const x of this.everyone) if (!x.dead) { const d = x.pos.distanceTo(D.p); if (d < 5 || (d < 10 && this.w.clear(p, x.eye))) { a.copy(x.pos).sub(D.p).setY(0).normalize(); if (x === g.player) x.damage(999, D.p, { by: null, blast: true }); else { x.killer = null; x.fallDown({ i: 1, dir: a.clone().setY(0.25), power: 5.5, head: false, point: x.pos.clone().setY(1.1) }); } } } this.refresh(); this.end(this.attack, 'The bomb went off');
+    for (const x of this.everyone) if (!x.dead) { const d = x.pos.distanceTo(D.p); x.startle?.(clamp(1.3 - d / 40, 0.3, 1)); if (d < 5 || (d < 10 && this.w.clear(p, x.eye))) { a.copy(x.pos).sub(D.p).setY(0).normalize(); if (x === g.player) x.damage(999, D.p, { by: null, blast: true }); else { x.killer = null; x.fallDown({ i: 1, dir: a.clone().setY(0.25), power: 5.5, head: false, point: x.pos.clone().setY(1.1) }); } } } this.refresh(); this.end(this.attack, 'The bomb went off');
   }
 
   // ------------------------------------------------------------------ kills

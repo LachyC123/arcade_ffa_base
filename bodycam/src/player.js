@@ -9,6 +9,7 @@ import { makePistol, holdGun, MUZZLE, EJECT, OPEN, SHUT, CURL, THUMB, GRIP, ON_T
 import * as H from './hands.js';
 import { roundOff } from './smooth.js';
 import { raySeg } from './hostile.js';
+import { CHEST, chest } from './gait.js';
 import { Spring, clamp, damp, lerp, noise1, rand, smooth, track, angDiff, pick } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = new THREE.Euler();
@@ -41,7 +42,7 @@ export class Player {
   }
 
   reset(pos = V(0, 0, 6), yaw = 0) {
-    Object.assign(this, { yaw, pitch: 0, aimYaw: yaw, aimPitch: 0, ads: 0, crouch: 0, lean: 0, sprint: 0, ready: 0, health: 100, dead: false, deadT: 0, stress: 0.12, headshot: false, exert: 0, stride: 0, breath: 0, sinceShot: 99, string: 0, sinceDanger: 99, act: null, actT: 0, ammo: MAG, chambered: true, magIn: true, mags: 6, wantCrouch: false, aiming: false, speed: 0, hurt: 0, idleT: 0, readFlash: 0, trig: 0, lensBusy: 0, regripWait: rand(0.35, 0.7), zone: null, nearMissT: 9, holdBreath: 0, one: 0 });
+    Object.assign(this, { yaw, pitch: 0, aimYaw: yaw, aimPitch: 0, ads: 0, crouch: 0, lean: 0, sprint: 0, ready: 0, health: 100, dead: false, deadT: 0, stress: 0.12, headshot: false, exert: 0, stride: 0, breath: 0, sinceShot: 99, string: 0, sinceDanger: 99, act: null, actT: 0, ammo: MAG, chambered: true, magIn: true, mags: 6, wantCrouch: false, aiming: false, speed: 0, hurt: 0, idleT: 0, readFlash: 0, trig: 0, lensBusy: 0, regripWait: rand(0.35, 0.7), zone: null, nearMissT: 9, holdBreath: 0, one: 0, going: false, settle: 0, turned: 0, lastYaw: yaw, fright: 0, used: 0, gasp: 0, rest: 1, pull: false, sinceFix: 0 }); this.ch = new Float32Array(6); this.cg = new Float32Array(6); this.ln = new Spring(70, 10); this.hu = new Spring(190, 19);
     this.body?.hide(); this.lostGun = null; this.pos = pos.clone(); this.vel = V(); this.slip = { p: 0, y: 0, r: 0 }; this.eye = V();
     this.cY = new Spring(150, 20); this.cP = new Spring(150, 20);
     const S = (k, c) => new Spring(k, c); this.sp = { x: S(260, 15), y: S(300, 16), z: S(300, 20), p: S(420, 19), yw: S(420, 21), r: S(300, 16) }; // camera shake
@@ -59,12 +60,18 @@ export class Player {
   /** What a bullet along this line would do: the head sits just above the camera. */
   hitTest(o, d, far) { const up = lerp(0.215, 0.17, this.crouch), h0 = t1.copy(this.eye).setY(this.eye.y + up - 0.03), h1 = t2.copy(this.eye).setY(this.eye.y + up + 0.05), [hd, ht] = raySeg(o, d, h0, h1); if (hd < 0.125 && ht < far) return { t: ht, head: true, dmg: 999 }; const [m, t] = raySeg(o, d, t1.set(this.pos.x, 0.72 * lerp(1, 0.6, this.crouch), this.pos.z), t2.copy(this.eye).setY(this.eye.y + 0.02)); if (t < far && m < 0.20) return { t, dmg: rand(30, 44) }; const [ml, tl] = raySeg(o, d, t1.set(this.pos.x, 0.1, this.pos.z), t2.set(this.pos.x, 0.72 * lerp(1, 0.6, this.crouch), this.pos.z)); if (tl < far && ml < 0.15) return { t: tl, dmg: rand(16, 26) }; return t < far ? { t, miss: m } : null; }
   /** The ground jumps. */
-  quake(k) { this.shock(0.5 * Math.min(1, k)); for (const n of ['p', 'r', 'yw']) this.sp[n].kick(rand(-6, 6) * k); this.sp.y.kick(rand(-2, 2) * k); this.gs.p.kick(rand(-5, 5) * k); this.bal.vx += rand(-0.6, 0.6) * k; this.bal.vz += rand(-0.6, 0.6) * k; this.bal.t = 0; this.g.audio.ring(0.55 * Math.min(1.6, k)); }
-  heardShot(src) { if (src?.team && src.team === this.team) { this.shock(0.05); return; } this.shock(0.16); if (!this.contact) { this.contact = true; this.contactT = 0; } }
-  nearMiss(d) { this.shock(0.17); this.sp.p.kick(rand(-0.6, 0.6)); this.sp.r.kick(rand(-0.9, 0.9)); this.g.audio.play('whiz', { gain: 1.1, wet: 0.3 }); if (d < 0.35 && !this.act && Math.random() < 0.5) this.begin(H.shieldEyes()); }
+  quake(k) { this.shock(0.5 * Math.min(1, k)); this.startle(Math.min(1, k)); for (const n of ['p', 'r', 'yw']) this.sp[n].kick(rand(-6, 6) * k); this.sp.y.kick(rand(-2, 2) * k); this.gs.p.kick(rand(-5, 5) * k); this.bal.vx += rand(-0.6, 0.6) * k; this.bal.vz += rand(-0.6, 0.6) * k; this.bal.t = 0; this.g.audio.ring(0.55 * Math.min(1.6, k)); }
+  heardShot(src) { if (src?.team && src.team === this.team) { this.shock(0.05); return; } this.shock(0.16); if (!this.contact) { this.contact = true; this.contactT = 0; this.startle(0.65); } }
+  nearMiss(d, from, to) { this.shock(0.17); if (from) this.g.audio.whiz(from, to); this.startle(clamp(1.15 - d * 0.75, 0.25, 1)); }
+  /** A shot too close: shoulders up, chin down, knees give, the breath stops. The next few matter less, as they do. */
+  startle(k) {
+    k *= lerp(1, 0.3, this.used); this.used = Math.min(1, this.used + 0.38); if (k < 0.08 || this.dead) return; const s = Math.random() < 0.5 ? -1 : 1;
+    this.fright = Math.max(this.fright, k); this.sp.p.kick(-1.3 * k); this.sp.r.kick(s * rand(0.5, 1.2) * k); this.sp.yw.kick(s * rand(0.4, 1.0) * k); this.gs.p.kick(-1.6 * k); this.gs.r.kick(-s * 1.4 * k); this.gs.z.kick(0.35 * k);
+    if (k > 0.3) { this.gasp = rand(0.35, 0.6) * (0.6 + k); this.g.audio.play('sniff', { gain: 0.55 * k, wet: 0.03, rate: rand(1.2, 1.35) }); this.g.audio.knock('cloth', 1.1 * k, 1.1); this.g.audio.knock('creak', 0.7 * k); if (this.act && !this.act.reload && this.act.name !== 'cuff' && this.act.name !== 'regrip') this.abort(); }
+  }
 
   damage(n, from, { by = null, head = false, blast = false } = {}) {
-    if (this.dead) return; this.health = head ? 0 : this.health - n; this.headshot = head || blast; this.shock(0.4); this.hurt = Math.min(1, this.hurt + 0.75); this.g.pipe.glitch = 1; this.g.audio.play('flesh', { gain: 1.5, wet: 0.1 }); if (!head) this.g.audio.play('grunt', { gain: 0.9, wet: 0.25, rate: 0.95 }); this.g.audio.ring(0.55); t1.copy(from).sub(this.eye); this.lastHit = { i: head ? 2 : Math.random() < 0.7 ? 1 : 0, dir: t1.clone().setY(t1.y * 0.4).normalize().multiplyScalar(-1), power: blast ? 5.5 : head ? 2.1 : rand(1.8, 2.8), head, point: this.eye.clone().setY(this.eye.y + (head ? 0.2 : -0.12)) }; if (!blast) this.g.fx.blood.hit(this.lastHit.point, this.lastHit.dir, { head, own: true });
+    if (this.dead) return; this.health = head ? 0 : this.health - n; this.headshot = head || blast; this.shock(0.4); this.hurt = Math.min(1, this.hurt + 0.75); this.g.pipe.glitch = 1; this.g.audio.play('flesh', { gain: 1.1, body: true }); this.g.audio.knock('bump', 1.6, 0.8); this.g.audio.knock('tick', 1, 1, 0.02); if (!head) this.g.audio.play('grunt', { gain: 0.9, wet: 0.25, rate: 0.95 }); this.g.audio.ring(0.55); t1.copy(from).sub(this.eye); this.lastHit = { i: head ? 2 : Math.random() < 0.7 ? 1 : 0, dir: t1.clone().setY(t1.y * 0.4).normalize().multiplyScalar(-1), power: blast ? 5.5 : head ? 2.1 : rand(1.8, 2.8), head, point: this.eye.clone().setY(this.eye.y + (head ? 0.2 : -0.12)) }; if (!blast) this.g.fx.blood.hit(this.lastHit.point, this.lastHit.dir, { head, own: true });
     t1.copy(from).sub(this.pos); const side = Math.sin(angDiff(Math.atan2(-t1.x, -t1.z), this.yaw));
     this.sp.r.kick(-side * 7 + rand(-2, 2)); this.sp.p.kick(rand(-5, -2)); this.sp.z.kick(1.6); this.sp.x.kick(side * 1.4); this.gs.p.kick(rand(-4, 4)); this.gs.x.kick(side * 1.2); this.gs.r.kick(rand(-6, 6)); this.slip.r += rand(-0.07, 0.07); this.slip.p += rand(-0.04, 0.04);
     this.vel.addScaledVector(t1.setY(0).normalize(), -1.7); if (this.act?.reload && Math.random() < 0.6) this.abort();
@@ -78,7 +85,7 @@ export class Player {
   begin(a) { this.act = a; this.actT = 0; this.actE = 0; if (a.reload && this.magIn) this.kindLast = a.kind; }
   abort() { // interrupted: whatever state the magazine is in stays that way
     if (this.act?.reload) this.g.audio.play('cloth', { gain: 0.5 });
-    this.gun.held = 0; this.lensFix = false; this.heldMag.visible = false; if (this.magIn) this.gun.parts.mag.visible = true; // a check that was cut short puts the magazine back
+    this.gun.held = 0; this.lensFix = this.onCase = false; this.heldMag.visible = false; if (this.magIn) this.gun.parts.mag.visible = true; // a check that was cut short puts the magazine back
     this.act = { ...H.regrip(), dur: 0.36, keys: [{ t: 0, pose: this.lastPose || H.POSE.belt }, { t: 0.36, pose: H.POSE.grip }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.36, v: [0, 0, 0, 0, 0, 0] }] }; this.actT = 0; this.actE = 0;
   }
   reload() {
@@ -88,26 +95,22 @@ export class Player {
   check() { if (!this.act && !this.dead) this.begin(H.magCheck()); }
 
   event(n) {
-    const a = this.g.audio, near = { wet: 0.25 };
+    const g0 = this.g, a = g0.audio, near = { wet: 0.25 };
     if (n === 'release') { a.play('magOut', { gain: 0.75, ...near }); this.dropMag(this.gun.parts.mag); this.magIn = false; this.left = 0; this.ammo = 0; this.gun.parts.mag.visible = false; this.gs.y.kick(0.12); }
     else if (n === 'grab') { a.play('cloth', { gain: 0.75, ...near }); this.heldMag.visible = true; }
     else if (n === 'slip') { this.dropMag(this.heldMag, true); this.heldMag.visible = false; this.mags = Math.max(1, this.mags - 1); a.play('grunt', { gain: 0.35, rate: 1.1 }); this.shock(0.05); }
     else if (n === 'clack') { a.play('click', { gain: 1, ...near }); a.play('metal', { gain: 0.10, rate: 1.9, ...near }); this.gs.y.kick(0.35); this.gs.r.kick(rand(-1.4, 1.4)); this.sp.p.kick(rand(-0.2, 0.2)); }
-    else if (n === 'seat') { a.play('magIn', { gain: 1.0, ...near }); this.magIn = true; this.mags--; this.ammo = MAG; this.gun.parts.mag.visible = true; this.heldMag.visible = false; this.gs.y.kick(0.55); this.gs.p.kick(0.9); this.sp.y.kick(0.1); }
-    else if (n === 'drop') { a.play('slide', { gain: 0.95, ...near }); this.gun.release(); this.gs.p.kick(-1.3); this.gs.z.kick(-0.35); if (this.ammo > 0) { this.ammo--; this.chambered = true; } }
-    else if (n === 'unseat') { a.play('click', { gain: 0.7, ...near }); this.gun.parts.mag.visible = false; this.heldMag.visible = true; }
+    else if (n === 'seat') { a.play('magIn', { gain: 0.52, ...near }); a.knock('bump', 0.3, 1.1); this.magIn = true; this.mags--; this.ammo = MAG; this.gun.parts.mag.visible = true; this.heldMag.visible = false; this.gs.y.kick(0.55); this.gs.p.kick(0.9); this.sp.y.kick(0.1); }
+    else if (n === 'drop') { a.play('slide', { gain: 0.62, ...near }); a.knock('bump', 0.35, 1.2); this.gun.release(); this.gs.p.kick(-1.3); this.gs.z.kick(-0.35); if (this.ammo > 0) { this.ammo--; this.chambered = true; } }
+    else if (n === 'unseat') { a.play('magOut', { gain: 0.45, ...near }); this.gun.parts.mag.visible = false; this.heldMag.visible = true; }
     else if (n === 'read') this.g.say('', this.ammo > 6 ? 'Magazine full' : this.ammo > 4 ? 'More than half' : this.ammo > 2 ? 'Less than half' : this.ammo > 0 ? 'Almost empty' : 'Empty', 1.2);
     else if (n === 'seatcheck') { a.play('magIn', { gain: 0.75, ...near }); this.gun.parts.mag.visible = true; this.heldMag.visible = false; this.gs.y.kick(0.35); }
     else if (n === 'cloth') a.play('cloth', { gain: 0.5, ...near }); else if (n === 'zip') { a.play('zip', { gain: 0.9, ...near }); this.g.cuffed(); }
-    else if (n === 'lensTouch') { a.play('cloth', { gain: 1.4, wet: 0.05, rate: 0.6 }); a.play('step', { gain: 0.5, wet: 0, rate: 1.6 }); this.sp.p.kick(1.0); this.sp.r.kick(rand(-1.5, 1.5)); this.lensBusy = 1; }
-    else if (n === 'lensTurn') { a.play('click', { gain: 0.5, wet: 0 }); this.sp.r.kick(-this.slip.r * 12); this.sp.yw.kick(rand(-0.8, 0.8)); this.lensFix = true; }
-    else if (n === 'lensSet') { a.play('cloth', { gain: 0.9, wet: 0.05, rate: 0.7 }); this.sp.p.kick(-0.7); this.lensFix = false; this.slip.p = this.slip.r = this.slip.y = 0; }
-    else if (n === 'lensGrab') { a.play('cloth', { gain: 1.5, wet: 0.03, rate: 0.55 }); a.play('step', { gain: 0.7, wet: 0, rate: 1.7 }); this.sp.p.kick(0.8); this.sp.r.kick(rand(-1.2, 1.2)); this.lensBusy = 0.7; }
-    else if (n === 'lensCreak') { a.play('cloth', { gain: 1.2, wet: 0.03, rate: rand(0.5, 0.8) }); a.play('click', { gain: 0.35, wet: 0, rate: rand(0.6, 0.9) }); this.lensBusy = 0.5; }
-    else if (n === 'lensPress') { a.play('step', { gain: 0.9, wet: 0, rate: 1.5 }); a.play('click', { gain: 0.6, wet: 0 }); this.sp.z.kick(0.35); this.sp.p.kick(-0.9); this.slip.p = rand(-0.022, 0.022); this.slip.r = rand(-0.030, 0.030); this.slip.y = rand(-0.02, 0.02); }
-    else if (n === 'wipe') { a.play('cloth', { gain: 1.7, wet: 0.02, rate: rand(0.8, 1.0) }); this.sp.yw.kick(rand(-0.5, 0.5)); this.wiping = 0.3; this.g.fx.blood.wipe(); }
-    else if (n === 'slideBack') { a.play('click', { gain: 0.8, ...near, rate: 0.8 }); this.gun.held = 0.34; } else if (n === 'slideHome') { a.play('slide', { gain: 0.45, ...near, rate: 1.15 }); this.gun.held = 0; this.gs.z.kick(-0.12); }
-    else if (n === 'pat') { a.play('cloth', { gain: 1.1, wet: 0.08, rate: rand(0.7, 0.85) }); a.play('step', { gain: 0.35, wet: 0.05, rate: 1.8 }); } else if (n === 'glove') a.play('cloth', { gain: 0.45, wet: 0.05, rate: 1.35 }); else if (n === 'sigh') a.play('sniff', { gain: 0.5, wet: 0.05, rate: 0.62 });
+    else if (n === 'lensGrab') { this.onCase = true; a.knock('bump', 1.3, 0.9); a.knock('cloth', 1.6, 0.8); a.knock('tick', 1.0, 1, 0.03); a.knock('creak', 0.8, 0.9, 0.05); this.sp.p.kick(0.6); this.sp.r.kick(rand(-0.9, 0.9)); this.lensBusy = 0.7; this.sinceFix = 0; }
+    else if (n === 'lensCreak') { a.knock('creak', 1.7, rand(0.8, 1.1)); a.knock('creak', 1.2, rand(1.0, 1.3), rand(0.10, 0.2)); a.knock('cloth', 1.3, rand(0.75, 1)); a.knock('tick', 0.9, rand(0.8, 1.1), rand(0.05, 0.25)); this.lensBusy = 0.5; this.lensFix = true; if (g0.pipe.smudge > 0.12 || g0.fx.blood.dirty > 0.1) { this.wiping = 0.3; g0.fx.blood.wipe(); } } // a thumb across the glass while it is there
+    else if (n === 'lensPress') { this.onCase = false; a.knock('bump', 1.4, 1.1); a.knock('tick', 1.6, 0.9); a.knock('cloth', 0.9, 1.1, 0.04); this.sp.z.kick(0.35); this.sp.p.kick(-0.9); this.lensFix = false; }
+    else if (n === 'slideBack') { a.play('rack', { gain: 0.5, ...near, rate: 0.9 }); this.gun.held = 0.34; } else if (n === 'slideHome') { a.play('slide', { gain: 0.45, ...near, rate: 1.15 }); this.gun.held = 0; this.gs.z.kick(-0.12); }
+    else if (n === 'pat') { a.knock('cloth', 1.0, rand(0.8, 0.95)); a.knock('bump', 0.6, 1.1); a.play('gear', { gain: 0.6, wet: 0.08 }); } else if (n === 'glove') a.play('cloth', { gain: 0.45, wet: 0.05, rate: 1.35 }); else if (n === 'sigh') a.play('sniff', { gain: 0.5, wet: 0.05, rate: 0.62 });
     else if (n === 'radioKey') a.play('radio', { gain: 0.5, wet: 0.05, rate: 1.1 });
   }
   dropMag(src, full) { const c = this.gun.parts.mag.clone(true); c.visible = true; src.updateWorldMatrix(true, false); if (src === this.heldMag) this.heldMag.matrixWorld.decompose(c.position, c.quaternion, c.scale); else src.matrixWorld.decompose(c.position, c.quaternion, c.scale); this.world.scene.add(c); this.g.fx.drop(c, t1.copy(this.vel).multiplyScalar(0.6).add(V(rand(-0.15, 0.15), -0.7, rand(-0.15, 0.15))), 0.010); }
@@ -122,8 +125,8 @@ export class Player {
   fire() {
     if (this.dead) return;
     if (this.act) { if (this.act.reload && this.magIn && this.actT > this.act.dur - 0.32) return; if (this.act.name === 'cuff') return; if (this.act.reload && this.chambered && !this.gun.locked) { this.abort(); } else if (this.act.reload) return; else this.abort(); }
-    if (this.ready > 0.75 || this.sprint > 0.5 || this.cool > 0) return;
-    if (!this.chambered) { if (this.cool <= 0) { this.g.audio.play('click', { gain: 0.9, wet: 0.2 }); this.trig = 1; this.cool = 0.22; this.gs.p.kick(-0.7); } if (this.mags > 0 && !this.act) this.dry = 0.22; return; }
+    if (this.ready > 0.75 || this.sprint > 0.5 || this.cool > 0) return; if (this.rest > 0.15) { this.pull = true; return; } // a lowered gun has to come up first
+    if (!this.chambered) { if (this.cool <= 0) { this.g.audio.play('dry', { gain: 1, wet: 0.2 }); this.trig = 1; this.cool = 0.22; this.gs.p.kick(-0.7); } if (this.mags > 0 && !this.act) this.dry = 0.22; return; }
     const last = !this.magIn || this.ammo === 0; if (last) this.chambered = false; else this.ammo--; this.gun.fire(last && this.magIn); if (last && !this.magIn) this.gun.locked = false;
     this.cool = 0.115; this.trig = 1; this.sinceShot = 0; this.string++; this.g.shots++; this.shock(0.055); this.contact ??= true;
     const M = this.gunRoot.matrixWorld, o = t1.copy(MUZZLE).applyMatrix4(M).clone(), d = V(1, 0, 0).applyQuaternion(q1.setFromRotationMatrix(M)).normalize();
@@ -140,6 +143,15 @@ export class Player {
     sh.p.kick((rand(0.5, 1) * (Math.random() < 0.5 ? -1 : 1)) * 1.1 * loose); sh.r.kick(rand(-1, 1) * 1.25 * loose); sh.z.kick(0.42 * loose); this.sp.p.kick(0.42 * loose); this.sp.r.kick(rand(-0.4, 0.4)); this.sp.yw.kick(rand(-0.35, 0.35)); this.sp.y.kick(-0.10);
     this.climb = (this.climb || 0) + 0.021 * loose; this.aimPitch += 0.021 * loose; this.aimYaw += (rand(-0.009, 0.009) - 0.002) * loose; this.heat = Math.min(1, this.heat + 0.16);
     this.g.bullet(o, d, this);
+  }
+
+  /** A boot comes down: s which side, F how hard. */
+  footfall(s, F, run, quiet) {
+    const g = this.g, a = g.audio, hard = F * F;
+    this.sp.y.kick(-0.26 * hard - 0.05); this.sp.p.kick(-0.30 * hard + rand(-0.12, 0.12) * F); this.sp.r.kick(s * 0.26 * F + rand(-0.2, 0.2) * F); this.sp.x.kick(s * 0.09 * F); this.sp.yw.kick(s * 0.14 * F); this.gs.y.kick(-0.24 * hard); this.gs.r.kick(s * 0.35 * F); this.gs.x.kick(s * 0.09 * F);
+    a.play('step', { gain: 0.42 * F ** 0.8, wet: 0.35, rate: lerp(1, 0.9, this.sprint) * rand(0.96, 1.04) }); a.mic?.jolt(0.2 * hard, a.knock, run ? 0.4 : 0.12); if (this.speed > 1.6) { a.knock('cloth', 0.45 * F, 1.2); if (Math.random() < 0.55) a.play('gear', { gain: 0.38 * F, wet: 0.08, rate: rand(0.9, 1.15), delay: rand(0.01, 0.06) }); } if (Math.random() < 0.09) a.play('glass', { gain: 0.35 * F });
+    g.noise(this.pos, run ? 10 : this.crouch > 0.5 ? 1.6 : quiet ? 2.4 : 4.2, 'step'); if (run) { this.slip.r += rand(-0.010, 0.010) - s * 0.001; this.slip.p -= rand(0, 0.006); this.slip.y += rand(-0.006, 0.006); g.fx.scuff(this.pos); }
+    this.slip.r = clamp(this.slip.r, -0.16, 0.16); this.slip.p = clamp(this.slip.p, -0.11, 0.05);
   }
 
   // -------------------------------------------------------------- per frame
@@ -171,7 +183,8 @@ export class Player {
     if (input.sprint && this.wantCrouch && input.moveY > 0.4) this.wantCrouch = false;
     if (canRun && this.act?.reload && this.actT < this.act.dur * 0.8 && this.sprintT > 0.25) this.abort(); this.sprintT = canRun ? (this.sprintT || 0) + dt : 0;
     this.sprint = damp(this.sprint, canRun && this.speed > 1.4 ? 1 : 0, 7, dt); this.crouch = damp(this.crouch, this.wantCrouch ? 1 : 0, 6.5, dt);
-    this.ads = damp(this.ads, input.aim && !this.act?.reload && this.sprint < 0.4 && this.ready < 0.6 ? 1 : 0, 9.5, dt);
+    const ads0 = this.ads; this.ads = damp(this.ads, input.aim && !this.act?.reload && this.sprint < 0.4 && this.ready < 0.6 ? 1 : 0, 9.5, dt);
+    this.busyArms = damp(this.busyArms || 0, clamp(Math.abs(this.ads - ads0) / dt * 0.3 + (this.act && this.act.name !== 'device' ? 0.3 : 0), 0, 1), 12, dt);
     const vmax = (canRun ? 4.35 : lerp(input.walk ? 1.25 : 2.15, 1.25, this.ads)) * lerp(1, 0.55, this.crouch) * (input.moveY < -0.2 ? 0.78 : 1) * (this.health < 45 ? 0.82 : 1);
     t3.set(0, 0, 0).addScaledVector(fwd, input.moveY).addScaledVector(right, input.moveX); if (t3.lengthSq() > 1) t3.normalize(); t3.multiplyScalar(vmax);
     const px = this.vel.x, pz = this.vel.z, rate = mv > 0.05 ? (canRun ? 4.2 : 6.5) : 7.5; this.vel.x = damp(this.vel.x, t3.x, rate, dt); this.vel.z = damp(this.vel.z, t3.z, rate, dt);
@@ -186,36 +199,41 @@ export class Player {
     let lt = input.lean; if (lt) { t3.copy(this.pos).addScaledVector(right, lt * 0.42); const b = t3.clone(); this.world.resolve(b, 0.17, 1.0, 1.6); if (b.distanceTo(t3) > 0.12) lt *= 0.35; } this.lean = damp(this.lean, lt, 7, dt);
 
     // --- footfalls
-    const stepLen = lerp(lerp(0.66, 1.12, this.sprint), 0.5, this.crouch), before = this.stride; if (this.speed > 0.25) this.stride += this.speed * dt / stepLen; const ph = this.stride * Math.PI;
-    if (Math.floor(this.stride) !== Math.floor(before)) {
-      const s = Math.floor(this.stride) % 2 ? 1 : -1, F = clamp(this.speed / 2.2, 0.3, 2) * lerp(1, 0.55, this.crouch), hard = F * F;
-      this.sp.y.kick(-0.30 * hard - 0.05); this.sp.p.kick(-0.34 * hard + rand(-0.12, 0.12) * F); this.sp.r.kick(s * 0.42 * F + rand(-0.2, 0.2) * F); this.sp.x.kick(s * 0.11 * F); this.sp.yw.kick(s * 0.24 * F); this.gs.y.kick(-0.24 * hard); this.gs.r.kick(s * 0.35 * F); this.gs.x.kick(s * 0.09 * F);
-      a.play('step', { gain: 0.42 * F ** 0.8, wet: 0.35, rate: lerp(1, 0.9, this.sprint) }); if (this.speed > 1.6 && Math.random() < 0.5) a.play('cloth', { gain: 0.22 * F, wet: 0.05, rate: 1.2 }); if (Math.random() < 0.09) a.play('glass', { gain: 0.35 * F });
-      g.noise(this.pos, canRun ? 10 : this.crouch > 0.5 ? 1.6 : input.walk ? 2.4 : 4.2, 'step'); if (canRun) { this.slip.r += rand(-0.010, 0.010) - s * 0.001; this.slip.p -= rand(0, 0.006); this.slip.y += rand(-0.006, 0.006); g.fx.scuff(this.pos); }
-      this.slip.r = clamp(this.slip.r, -0.16, 0.16); this.slip.p = clamp(this.slip.p, -0.11, 0.05);
-    }
+    const back = input.moveY < -0.2 && Math.abs(input.moveX) < 0.7, stepLen = (0.40 + 0.22 * Math.max(0.6, this.speed)) * lerp(1, 0.72, this.crouch) * (back ? 0.84 : 1) * (Math.abs(input.moveX) > 0.7 ? 0.8 : 1), before = this.stride; if (this.speed > 0.25) this.stride += this.speed * dt / stepLen; // one per step, whole numbers are heel strikes, even ones the left foot
+    if (mv > 0.05 && this.speed > 0.3) { if (!this.going) { this.going = true; this.stride = Math.floor(this.stride) + 0.55; } } else if (this.going && mv <= 0.05 && this.speed < 0.5) { this.going = false; this.settle = 0.11; } // the foot that was in the air still has to come down
+    if (Math.floor(this.stride) !== Math.floor(before) && this.going) this.footfall(Math.floor(this.stride) % 2 ? 1 : -1, clamp(this.speed / 2.2, 0.3, 2) * lerp(1, 0.55, this.crouch), canRun, input.walk);
+    if (this.settle > 0 && (this.settle -= dt) <= 0) { this.stride = Math.ceil(this.stride); this.footfall(this.stride % 2 ? 1 : -1, 0.36, false, true); }
+    // Turning on the spot takes steps too.
+    this.stepT = Math.max(0, (this.stepT || 0) - dt); if (this.speed > 0.35) this.turned = 0; else { this.turned = clamp((this.turned || 0) + angDiff(this.yaw, this.lastYaw ?? this.yaw), -1.3, 1.3); if (Math.abs(this.turned) > 0.6 && this.stepT <= 0) { const s = this.turned > 0 ? -1 : 1; this.turned -= -s * 0.6; this.stepT = 0.25; this.side = -(this.side || s); this.footfall(this.side, 0.34, false, true); this.sp.x.kick(this.side * 0.10); this.sp.r.kick(this.side * 0.22); } } this.lastYaw = this.yaw;
+    const ph = this.stride * Math.PI;
 
     // --- body state
     this.exert = clamp(this.exert + (this.sprint > 0.5 ? dt * 0.13 : -dt * 0.055), 0, 1);
     const calm = this.sinceDanger > 5 ? 0.045 : 0.008; this.stress = clamp(this.stress - calm * lerp(1, 1.7, this.crouch) * dt, 0.06 + (100 - this.health) * 0.003, 1); this.hurt = damp(this.hurt, (100 - this.health) / 100 * 0.42, 0.9, dt);
-    const load = clamp(Math.max(this.exert, this.stress * 0.75), 0, 1), bRate = lerp(0.24, 0.82, load), bPrev = this.breath; this.breath += bRate * dt; const bp = this.breath % 1, breathe = Math.sin(bp * Math.PI * 2) * lerp(0.35, 1.25, load);
-    if (Math.floor(this.breath * 2) !== Math.floor(bPrev * 2) && load > 0.16) a.play('breath', { gain: clamp((load - 0.1) * 0.85, 0.03, 0.7), wet: 0.02, rate: lerp(0.9, 1.35, load) });
+    const load = clamp(Math.max(this.exert, this.stress * 0.75), 0, 1), bRate = lerp(0.24, 0.82, load), bPrev = this.breath; if (this.gasp > 0) { if ((this.gasp -= dt) <= 0) a.play('exhale', { gain: 0.6, wet: 0.02, rate: 1.15 }); } else this.breath += bRate * dt; const bp = this.breath % 1, breathe = Math.sin(bp * Math.PI * 2) * lerp(0.35, 1.25, load);
+    { const n = Math.floor((this.breath + 0.25) * 2); if (n !== Math.floor((bPrev + 0.25) * 2) && load > 0.14) a.play((load > 0.5 ? 'pant' : '') + (n % 2 ? (load > 0.5 ? 'Out' : 'exhale') : (load > 0.5 ? 'In' : 'inhale')), { gain: clamp((load - 0.08) * 1.15, 0.05, 0.85) * (n % 2 ? 1 : 0.8), wet: 0.02, rate: load > 0.5 ? lerp(0.8, 1.12, (load - 0.5) * 2) : lerp(0.92, 1.25, load * 2) }); }
 
     // --- balance: x to the right, z backwards, metres the chest has drifted off the feet
     const B = this.bal; B.t += dt; { const late = clamp((B.t - 0.13) / 0.2, 0, 1); for (const ax of ['x', 'z']) { const v = 'v' + ax; B[v] += (B[ax] * lerp(8, -26, late) - B[v] * lerp(0.6, 5.2, late)) * dt; B[ax] = clamp(B[ax] + B[v] * dt, -0.34, 0.34); }
-      if (B.n > 0 && B.t > 0.16 + B.last && Math.hypot(B.x, B.z) > 0.05) { B.n--; B.last = B.t + rand(0.02, 0.10); this.vel.addScaledVector(right, B.x * 5.5).addScaledVector(fwd, -B.z * 5.5); this.sp.y.kick(-0.55); this.sp.p.kick(rand(-0.7, 0.2)); this.sp.r.kick(rand(-0.9, 0.9)); this.gs.y.kick(-0.5); a.play('step', { gain: 0.9, wet: 0.3, rate: rand(0.8, 1) }); a.play('cloth', { gain: 0.6, wet: 0.1 }); } if (B.t > 1.6) B.last = 0; }
-    this.actions(dt, input, load);
+      if (B.n > 0 && B.t > 0.16 + B.last && Math.hypot(B.x, B.z) > 0.05) { B.n--; B.last = B.t + rand(0.02, 0.10); this.vel.addScaledVector(right, B.x * 5.5).addScaledVector(fwd, -B.z * 5.5); this.sp.y.kick(-0.55); this.sp.p.kick(rand(-0.7, 0.2)); this.sp.r.kick(rand(-0.9, 0.9)); this.gs.y.kick(-0.5); a.play('step', { gain: 0.9, wet: 0.3, rate: rand(0.8, 1) }); a.mic?.jolt(0.9, a.knock, 0.6); a.play('gear', { gain: 0.6, wet: 0.1 }); } if (B.t > 1.6) B.last = 0; }
+    this.actions(dt, input, load); { const calm = this.sinceDanger > 6 && this.sinceShot > 4 && !input.aim && !input.fire && !this.pull && !this.act?.reload && this.fright < 0.05; this.rest = damp(this.rest, calm ? 1 : 0, calm ? 1.5 : 15, dt); }
     // --- camera frame, before and after mount shake
     const T = g.time, sp = this.sp; for (const k in sp) sp[k].step(dt); for (const k in this.shk) this.shk[k].step(dt); this.recoil(dt);
     this.sway = lerp(1, 0.55, this.ads);
-    const height = lerp(1.47, 0.90, this.crouch) - Math.abs(this.lean) * 0.06 - this.sprint * 0.04, bob = Math.sin(ph * 2) * 0.011 * clamp(this.speed / 2, 0, 1.6), sway = Math.sin(ph) * 0.013 * clamp(this.speed / 2, 0, 1.6);
-    this.eye.copy(this.pos); this.eye.y = height + bob + breathe * 0.0035; this.eye.addScaledVector(right, this.lean * 0.36 + sway).addScaledVector(fwd, 0.06 + this.sprint * 0.05 - B.z * 0.75).addScaledVector(right, B.x * 0.75); this.eye.y -= Math.hypot(B.x, B.z) * 0.30;
+    const height = lerp(1.47, 0.90, this.crouch) - Math.abs(this.lean) * 0.06 - this.sprint * 0.04, ch = this.ch.fill(0), cg = this.cg.fill(0);
+    { // the chest of a real walker, measured; the gun is held by arms and follows a moment later
+      const v = this.speed, A = clamp((v - 0.15) / 0.7, 0, 1) * lerp(1, 0.6, this.ads) * lerp(1, 0.75, this.crouch), t = this.stride / 2 * (back ? -1 : 1), f = clamp((v - 1) / 0.5, 0, 1), r = clamp((v - 2.1) / 1.5, 0, 1);
+      if (A > 0) for (const [row, k] of [[CHEST.walk, 1 - f], [CHEST.walkfast, f * (1 - r)], [CHEST.run, r]]) if (k > 0) { chest(row, t, k * A, ch); chest(row, t - 0.055, k * A, cg); }
+    }
+    // Going: the body leans in before the feet do. Stopping: it carries on for a moment and rocks back.
+    this.nod = this.ln.step(dt, clamp(aF > 0 ? -aF * 0.0042 : aF * 0.0022, -0.06, 0)); this.fright = Math.max(0, this.fright - dt * (0.5 + this.fright * 2.2)); this.used = Math.max(0, this.used - dt * 0.09); const hu = this.hu.step(dt, this.fright); this.sinceFix += dt;
+    this.eye.copy(this.pos); this.eye.y = height + ch[1] + breathe * 0.0035 - hu * 0.060 - Math.abs(this.nod) * 0.08; this.eye.addScaledVector(right, this.lean * 0.36 + ch[0]).addScaledVector(fwd, 0.06 + this.sprint * 0.05 - B.z * 0.75 + ch[2] - this.nod * 0.45).addScaledVector(right, B.x * 0.75); this.eye.y -= Math.hypot(B.x, B.z) * 0.30;
     const base = q1.setFromEuler(E.set(this.pitch, this.yaw, -this.lean * (tel ? 0 : 0.16) + this.phRoll * 0.8, 'YXZ')), camQ = (this.camQ ||= Q()).copy(base), camM = (this.camM ||= new THREE.Matrix4()).compose(this.eye, camQ, YONE);
-    this.tilt = damp(this.tilt || 0, clamp(-vR * 0.011 - aR * 0.0022, -0.05, 0.05), 6, dt); this.nod = damp(this.nod || 0, clamp(aF * 0.0035, -0.045, 0.045), 7, dt);
-    if (this.lensFix) { this.slip.r = damp(this.slip.r, 0, 14, dt); this.slip.p = damp(this.slip.p, 0, 14, dt); this.slip.y = damp(this.slip.y, 0, 14, dt); } this.lensBusy = Math.max(0, this.lensBusy - dt * 2);
+    this.tilt = damp(this.tilt || 0, clamp(-vR * 0.011 - aR * 0.0022, -0.05, 0.05), 6, dt);
+    if (this.lensFix) { this.slip.r = damp(this.slip.r, 0, 5, dt); this.slip.p = damp(this.slip.p, 0, 5, dt); this.slip.y = damp(this.slip.y, 0, 5, dt); } this.lensBusy = Math.max(0, this.lensBusy - dt * 2);
     if (this.act?.body) track(this.act.body, this.actT, this.bod); else for (let i = 0; i < 3; i++) this.bod[i] = damp(this.bod[i], 0, 7, dt); const co = this.camOff; if (this.act?.cam) track(this.act.cam, this.actT, co); else for (let i = 0; i < 6; i++) co[i] = damp(co[i], 0, 9, dt); if (this.wiping > 0) { this.wiping -= dt; g.pipe.smudge = damp(g.pipe.smudge, 0.04, 9, dt); }
     const tr = this.stress * 0.0022 + 0.0006, wob = this.lensBusy * 0.02;
-    E.set(this.pitch + sp.p.x * 0.75 + this.shk.p.x + this.nod + breathe * 0.0036 + this.slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - this.sprint * 0.05 + this.bod[0] + co[0] + B.z * 0.62, this.yaw + this.bod[1] + co[1] - B.x * 0.35 + sp.yw.x * 0.75 + this.slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr, -this.lean * (tel ? 0 : 0.21) + this.phRoll + sp.r.x * 0.75 + this.shk.r.x + this.tilt + this.slip.r + noise1(T * 0.37, 5) * 0.010 + sway * 0.55 + noise1(T * 12, 9) * wob + this.bod[2] + co[2] - B.x * 0.85, 'YXZ');
+    E.set(this.pitch + sp.p.x * 0.75 + this.shk.p.x + this.nod + breathe * 0.0036 + this.slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - this.sprint * 0.05 + this.bod[0] + co[0] + B.z * 0.62 + ch[4] * 0.9 - hu * 0.055, this.yaw + ch[3] * 0.42 + this.bod[1] + co[1] - B.x * 0.35 + sp.yw.x * 0.75 + this.slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr, -this.lean * (tel ? 0 : 0.21) + this.phRoll + sp.r.x * 0.75 + this.shk.r.x + this.tilt + this.slip.r + noise1(T * 0.37, 5) * 0.010 + ch[5] * 0.65 + noise1(T * 12, 9) * wob + this.bod[2] + co[2] - B.x * 0.85, 'YXZ');
     this.cam.quaternion.setFromEuler(E); this.cam.position.copy(this.eye).add(t3.set(sp.x.x * 0.8 + co[3], sp.y.x * 0.8 + co[4], sp.z.x * 0.5 + this.shk.z.x + co[5]).applyQuaternion(camQ)); this.cam.updateMatrixWorld();
     this.poseGun(dt, T, load, breathe, ph, camM, camQ, fwd, right);
   }
@@ -223,6 +241,7 @@ export class Player {
   actions(dt, input, load) {
     const g = this.g;
     if (input.fire) { if (!this.fireHeld) this.fire(); this.fireHeld = true; } else this.fireHeld = false;
+    if (this.pull && this.rest <= 0.15) { this.pull = false; this.fire(); }
     if (this.dry > 0 && (this.dry -= dt) <= 0) this.reload();
     if (input.reload) this.reload(); if (input.check) this.check(); if (input.torch) this.setTorch(!this.torchState.on); if (input.crouch) { this.wantCrouch = !this.wantCrouch; g.audio.play('cloth', { gain: 0.5, wet: 0.1 }); }
     if (this.act) {
@@ -233,20 +252,20 @@ export class Player {
       if (this.string >= 5 && this.sinceShot > this.regripWait) { this.string = 0; this.regripWait = rand(0.3, 0.8); this.begin(H.regrip()); }
       else if (g.match?.phase === 'prep' && !this.habitDone) { if ((this.habitT -= dt) < 0) { this.habitDone = true; this.habit(true); } }
       else if ((this.habitT -= dt) < 0) { if (this.sinceDanger > 5 && this.idleT > 1.5 && this.ads < 0.1 && this.sprint < 0.1 && this.speed < 1.9 && this.ready < 0.3 && !g.match?.busy) this.habit(); else this.habitT = 1.2; }
-      else if (Math.abs(this.slip.r) + Math.abs(this.slip.p) > 0.075 && this.sprint < 0.1 && this.sinceDanger > 3.5 && this.idleT > 1.2 && this.ads < 0.2) this.begin(H.fixCamera());
+      else if (Math.abs(this.slip.r) + Math.abs(this.slip.p) > 0.075 && this.sinceFix > 14 && this.sprint < 0.1 && this.speed < 1.9 && this.sinceDanger > 3.5 && this.idleT > 1.2 && this.ads < 0.2) this.begin(H.adjustCamera(this.slip));
       else if (this.contact === true && this.sinceDanger > 4 && !this.calledIn) { this.calledIn = true; this.begin(H.radioCall(1.9)); g.say('You', 'Shots fired, shots fired. Halden Works, main building.', 3); g.later(3.4, () => { g.audio.play('radio', { gain: 0.8, wet: 0.03 }); g.say('Dispatch', 'Copy, shots fired. Units are eight minutes out.', 3.4); }); }
     }
   }
 
   /** Small things people do with their hands when nothing is happening. Pulling the trigger ends any of them at once. */
   habit(first) {
-    this.habitT = rand(8, 17); const g = this.g, near = g.match?.mates(this).some((m) => m.pos.distanceTo(this.pos) < 9 && this.world.clear(this.eye, m.eye)), L = [['adjustCamera', first ? 4 : 2.6 + (Math.abs(this.slip.r) + Math.abs(this.slip.p)) * 30], ['wipeLens', 0.5 + g.pipe.smudge * 9 + g.fx.blood.dirty * 5], ['chamberCheck', this.chambered && this.magIn && !this.gun.locked ? 1.5 : 0], ['patPouch', 1.4], ['flexHand', 1.2], ['hitchVest', 1.6], ['signal', near ? 1.7 : 0]].filter(([n]) => n !== this.lastHabit); let r = Math.random() * L.reduce((s, x) => s + x[1], 0); const n = (L.find((x) => (r -= x[1]) < 0) || L[0])[0]; this.lastHabit = n; this.begin(H[n]()); if (Math.random() < 0.3) g.later(rand(0.2, 1.2), () => { if (!this.dead) g.audio.play('sniff', { gain: 0.45, wet: 0.05, rate: rand(0.9, 1.1) }); });
+    this.habitT = rand(8, 17); const g = this.g, near = g.match?.mates(this).some((m) => m.pos.distanceTo(this.pos) < 9 && this.world.clear(this.eye, m.eye)), L = [['adjustCamera', first ? (g.match?.round > 1 ? 0.4 : 9) : this.sinceFix > 45 ? 0.5 + (Math.abs(this.slip.r) + Math.abs(this.slip.p)) * 20 + g.pipe.smudge * 5 + g.fx.blood.dirty * 3 : 0], ['chamberCheck', this.chambered && this.magIn && !this.gun.locked ? 1.5 : 0], ['patPouch', 1.4], ['flexHand', 1.2], ['hitchVest', 1.6], ['signal', near ? 1.7 : 0]].filter(([n]) => n !== this.lastHabit); let r = Math.random() * L.reduce((s, x) => s + x[1], 0); const n = (L.find((x) => (r -= x[1]) < 0) || L[0])[0]; this.lastHabit = n; this.begin(H[n](this.slip)); if (Math.random() < 0.3) g.later(rand(0.2, 1.2), () => { if (!this.dead) g.audio.play('sniff', { gain: 0.45, wet: 0.05, rate: rand(0.9, 1.1) }); });
   }
   /** A short answer on the radio when a team-mate has said something and there is time for it. */
   copy() { if (this.act || this.dead || this.sinceDanger < 2 || this.ads > 0.1 || this.sprint > 0.1) return; this.begin(H.radioCall(0.55)); this.g.later(0.45, () => { if (!this.dead) this.g.say('You', pick(['Copy.', 'Roger.', 'Got it.', 'Moving.']), 1.3); }); }
 
   poseGun(dt, T, load, breathe, ph, camM, camQ, fwd, right) {
-    const gs = this.gs, a = this.ads, s = this.sprint;
+    const gs = this.gs, a = this.ads, s = this.sprint, ch = this.ch, cg = this.cg;
     // Wall proximity pulls the gun into a compressed ready.
     t1.set(-Math.sin(this.aimYaw) * Math.cos(this.aimPitch), Math.sin(this.aimPitch), -Math.cos(this.aimYaw) * Math.cos(this.aimPitch)); this.aimDir = (this.aimDir || V()).copy(t1);
     let block = 0; for (const d of [0.72, 0.55, 0.38]) if (!this.world.clear(this.eye, t2.copy(this.eye).addScaledVector(t1, d), 0.03)) block += 1 / 3; this.ready = damp(this.ready, block, 10, dt);
@@ -261,8 +280,9 @@ export class Player {
     const H0 = POSE0.hip, A0 = POSE0.ads; let x = lerp(H0[0], A0[0], a), y = lerp(H0[1], A0[1], a), z = lerp(H0[2], A0[2], a), pi = 0, yw = lerp(0.02, 0, a), ro = lerp(0.05, 0, a);
     // sprint: gun comes in and down across the chest
     x = lerp(x, -0.02, s); y = lerp(y, -0.215, s); z = lerp(z, -0.30, s); pi = lerp(pi, -0.62, s); yw = lerp(yw, 0.62, s); ro = lerp(ro, 0.22, s);
+    { const r = smooth(clamp((this.rest - 0.15) / 0.85, 0, 1)); x += 0.002 * r; y -= 0.022 * r; z += 0.018 * r; pi -= 0.13 * r; yw += 0.08 * r; ro += 0.06 * r; const hu = this.hu.x; y -= 0.020 * hu; z += 0.038 * hu; pi -= 0.05 * hu; } // tired arms let it hang; a fright pulls it in
     const c = smooth(this.ready); x = lerp(x, 0.03, c); y = lerp(y, -0.20, c); z = lerp(z, -0.235, c); pi = lerp(pi, 0.86, c); yw = lerp(yw, 0.12, c); ro = lerp(ro, 0.1, c);
-    x += gs.x.x + R[0] + (Math.sin(ph) * 0.011 * w + noise1(T * 0.7, 11) * 0.0035 * sw) * lerp(1, 0.4, a) + Math.sin(ph) * 0.02 * s; y += gs.y.x * 0.6 + rc.y.x + R[1] + (-Math.abs(Math.sin(ph)) * 0.010 * w + breathe * 0.0022) * lerp(1, 0.4, a) + Math.abs(Math.sin(ph)) * 0.03 * s - this.lens0; z += gs.z.x + rc.z.x + R[2] + this.nod * 0.25;
+    x += gs.x.x + R[0] + (cg[0] * 0.75 - ch[0] + noise1(T * 0.7, 11) * 0.0035 * sw) * lerp(1, 0.55, a) + Math.sin(ph) * 0.02 * s; y += gs.y.x * 0.6 + rc.y.x + R[1] + (cg[1] * 0.75 - ch[1] + breathe * 0.0022) * lerp(1, 0.55, a) + Math.abs(Math.sin(ph)) * 0.03 * s - this.lens0; z += gs.z.x + rc.z.x + R[2] - this.nod * 0.3;
     const slow = T * 0.62, fig = 0.0102 * sw; // a lazy, never-repeating figure of eight
     x -= this.bal.x * 0.35; z -= this.bal.z * 0.20; ro += this.bal.x * 1.1; pi += this.bal.z * 0.5; yw += this.bal.x * 0.5; // the arms lag behind a body that is going over
     pi += gs.p.x + rc.p.x + R[3] + (Math.sin(slow * 2.1 + noise1(T * 0.21, 17) * 2) * 0.6 + noise1(T * 0.83, 12)) * fig + breathe * 0.0036 * sw + beat + noise1(T * 10.5, 13) * trem + noise1(T * 17, 18) * trem * 0.5 + Math.cos(ph * 2) * 0.007 * w * sw;
@@ -275,8 +295,8 @@ export class Player {
     this.gunRoot.matrix.compose(pos, gq, YONE); this.gunRoot.updateMatrixWorld(true); this.trig = Math.max(0, this.trig - dt * 8); this.gun.update(dt);
     // --- arms: shoulders sit behind and below the lens and follow the reach
     const M = this.gunRoot.matrixWorld, root = this.armsRoot, by = this.yaw + fY * 0.45; root.quaternion.setFromEuler(E.set(-(this.pitch * 0.55 + fP * 0.3) , by + Math.PI, this.lean * 0.1, 'YXZ'));
-    root.position.copy(this.eye).add(t3.fromArray(POSE0.chest).add(t1.set(0, rc.push.x * 0.25, rc.push.x)).applyEuler(E.set(this.pitch * 0.55, by, 0, 'YXZ'))).sub(t3.set(0, 1.428, 0).applyQuaternion(root.quaternion)); root.updateMatrixWorld(true);
-    let hand = null; if (this.act) { hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); this.lastPose = nearest(this.act, this.actT); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
+    root.position.copy(this.eye).add(t3.fromArray(POSE0.chest).add(t1.set(0, rc.push.x * 0.25 + this.hu.x * 0.030, rc.push.x)).applyEuler(E.set(this.pitch * 0.55, by, 0, 'YXZ'))).sub(t3.set(0, 1.428, 0).applyQuaternion(root.quaternion)); root.updateMatrixWorld(true);
+    let hand = null; if (this.act) { H.LENS.m.copy(this.cam.matrixWorld); H.LENS.q.copy(this.cam.quaternion); hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); this.lastPose = nearest(this.act, this.actT); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
     // Bring the shoulders forward if either hand would overreach.
     const need = Math.max(this.reach('R', t3.copy(GRIP.R.p).applyMatrix4(M)), hand ? this.reach('L', hand.p) * 0.8 : this.reach('L', t3.copy(GRIP.L.p).applyMatrix4(M))); if (need > 0) { root.position.addScaledVector(this.aimDir, need); root.updateMatrixWorld(true); }
     this.finger = damp(this.finger ?? 0, a > 0.4 || this.sinceShot < 1.2 ? 1 : 0, 12, dt); const cur = CURL.R.map((r, i) => (i ? r : r.map((v, j) => lerp(INDEXED[j], TRIGGER[j] + this.trig * 9, this.finger)))); this.rig.fingers('R', cur, THUMB.R, lerp(SPLAY[0], SPLAY[1], this.finger));

@@ -26,7 +26,7 @@ export class Soldier extends Hostile {
   sense(dt) {
     this.lost += dt; this.alertT = Math.max(0, this.alertT - dt); if ((this.senseT -= dt) > 0) return; const step = rand(0.09, 0.13), w = this.world; this.senseT = step; let best = null, bs = 1e9, bd = 0;
     for (const e of this.m.foes(this.team)) {
-      a.copy(e.eye).sub(this.eye); const d = a.length(), off = Math.abs(angDiff(Math.atan2(a.x, a.z), this.aimYaw)); let vis = d < 48 && (off < 1.25 || d < 1.5), k = this.aw.get(e) || 0; if (vis) { b.copy(e.eye); b.y -= 0.35; vis = w.clear(this.eye, e.eye) || w.clear(this.eye, b); }
+      a.copy(e.eye).sub(this.eye); const d = a.length(), off = Math.abs(angDiff(Math.atan2(a.x, a.z), this.lookYaw)); let vis = d < 48 && (off < 1.25 || d < 1.5), k = this.aw.get(e) || 0; if (vis) { b.copy(e.eye); b.y -= 0.35; vis = w.clear(this.eye, e.eye) || w.clear(this.eye, b); }
       // Peripheral vision is slow, distance is slow, stillness and darkness hide people.
       if (vis) k += step * this.lv.see * (this.alertT > 0 ? 2.1 : 1) * lerp(1, 0.28, clamp(off / 1.25, 0, 1)) * (e.speed > 1.5 ? 1.35 : e.speed < 0.2 ? 0.8 : 1) * lerp(1, 0.75, e.crouch || 0) * (e.torchState?.on ? 1.7 : 1) * lerp(0.6, 1, e.lit ?? 1) / (0.11 + d * 0.028); else k -= step * 0.4;
       k = clamp(k, 0, 1); this.aw.set(e, k); if (!vis || k < 1) continue; this.m.report(this, e); const s = d + off * 4 - (e === this.target ? 5 : 0) - (e === this.hurtBy ? 6 : 0); if (s < bs) { bs = s; best = e; bd = d; }
@@ -38,7 +38,7 @@ export class Soldier extends Hostile {
   // ------------------------------------------------------------------ every frame
   brain(dt) {
     const g = this.g, M = this.m; this.stateT += dt; this.fear = clamp(this.fear - dt * 0.03, 0, 1); this.low = damp(this.low, 0, 3, dt); this.hurtSlow = Math.max(0, this.hurtSlow - dt * 0.5); this.shotT -= dt; this.react -= dt; this.pauseT = Math.max(0, this.pauseT - dt);
-    this.waiting = M.phase === 'prep'; if (this.waiting) { this.scanFrom ??= this.yaw; if ((this.fuss ??= rand(0.3, 3)) > 0 && (this.fuss -= dt) <= 0 && Math.random() < 0.7) this.touch(Math.random() < 0.6 ? 'cam' : 'radio', rand(0.8, 1.5)); this.steer(dt, 0); this.homeYaw = this.scanFrom; this.orient(dt, null, false, false); return; }
+    this.waiting = M.phase === 'prep'; if (this.waiting) { this.scanFrom ??= this.yaw; this.getReady(dt); this.steer(dt, 0); this.homeYaw = this.scanFrom; this.orient(dt, null, false, false); return; } this.nod = 0;
     this.sense(dt); if (this.target && (this.target.dead || M.phase === 'post')) { this.target = null; this.state = 'guard'; this.goal = null; this.pauseT = rand(0.4, 1.0); this.stateT = 0; }
     let want = 0, look = null, aim = false; if (this.target) [want, look, aim] = this.fight(dt); else if (M.phase === 'live') [want, look, aim] = this.duty(dt); else aim = this.alertT > 0;
     if (this.hurtSlow > 0) want *= 1 - this.hurtSlow * 0.6; if (this.pauseT > 0) want = 0;
@@ -81,13 +81,23 @@ export class Soldier extends Hostile {
   }
   /** Holding a spot the way a tense person does: looks from one thing to the next, lowers the gun, shuffles, fidgets. */
   keepWatch(dt, J) {
-    const calm = this.alertT <= 0, G = (this.gaze ||= { t: 0, to: 0, at: 0, low: false, step: rand(1.5, 5), hand: rand(2, 9) });
-    if ((G.t -= dt) < 0) { const r = Math.random(); G.t = r < 0.55 ? rand(0.6, 1.6) : rand(1.6, 3.2); G.to = r < 0.55 ? rand(-0.45, 0.45) : r < 0.88 ? rand(-1.0, 1.0) : rand(-2.1, 2.1); G.low = calm && Math.random() < 0.45; }
-    G.at = damp(G.at, G.to, 5.5, dt); if (!calm) G.low = false;
+    const calm = this.alertT <= 0, G = (this.gaze ||= { t: 0, to: 0, low: false, step: rand(1.5, 5), hand: rand(2, 9) });
+    if ((G.t -= dt) < 0) { // most looks are only the head; a long one takes the shoulders and the gun with it
+      const r = Math.random(); G.t = r < 0.55 ? rand(0.6, 1.6) : rand(1.6, 3.2); const to = r < 0.55 ? rand(-0.45, 0.45) : r < 0.88 ? rand(-1.0, 1.0) : rand(-2.1, 2.1); G.to = Math.abs(to) > 0.6 ? to * 0.8 : to * 0.25; this.glance.yaw = to - G.to; this.glance.pitch = rand(-0.08, 0.12); this.glance.t = G.t; G.low = calm && Math.random() < 0.45;
+    }
+    if (!calm) G.low = false;
     if (this.goal) { if (this.follow()) this.goal = null; } else if ((G.step -= dt) < 0) { G.step = J.crouch ? rand(5, 9) : rand(2.8, 6.5); const an = rand(6.283), d = rand(0.5, 1.15); a.set(this.pos.x + Math.cos(an) * d, 0, this.pos.z + Math.sin(an) * d); if (this.world.walkable(a.x, a.z) && this.world.clear(this.eye, b.set(a.x, 1.4, a.z))) this.go(a.clone()); }
-    if (G.low && (G.hand -= dt) < 0) { G.hand = rand(7, 16); this.touch(Math.random() < 0.5 ? 'radio' : 'cam', rand(0.7, 1.4)); }
-    const base = J.look ? Math.atan2(J.look.x - this.pos.x, J.look.z - this.pos.z) : (G.base ??= this.homeYaw ?? this.yaw), y = base + G.at;
+    if (G.low && (G.hand -= dt) < 0) { G.hand = rand(6, 14); if (Math.random() < 0.55 || J.crouch) this.touch(Math.random() < 0.5 ? 'radio' : 'cam', rand(0.7, 1.4)); else this.fidget(pick(['roll', 'scan', 'shakeleg'])); }
+    const base = J.look ? Math.atan2(J.look.x - this.pos.x, J.look.z - this.pos.z) : (G.base ??= this.homeYaw ?? this.yaw), y = base + G.to;
     return [this.goal ? 0.85 : 0, c.set(this.pos.x + Math.sin(y) * 6, 0, this.pos.z + Math.cos(y) * 6), !G.low];
+  }
+  /** The last seconds before it starts: loosen up, check the kit, catch a friend's eye. Returns where to look. */
+  getReady(dt) {
+    if ((this.fuss = (this.fuss ?? rand(0.1, 1.3)) - dt) < 0 && !this.gest && !this.fid) {
+      this.fuss = rand(0.5, 1.8); const r = Math.random(); if (r < 0.26) this.touch(Math.random() < 0.5 ? 'cam' : 'radio', rand(0.7, 1.4)); else if (r < 0.72) this.fidget(pick(['roll', 'shakearms', 'shakeleg', 'fret', 'scan'].filter((n) => n !== this.lastFid))); else { const m = this.m.mates(this).filter((x) => x.pos.distanceTo(this.pos) < 7); if (m.length) { this.eyeOn = pick(m); this.eyeT = rand(0.9, 1.7); this.nodT = Math.random() < 0.6 ? 0.8 : 0; } } if (this.fid) this.lastFid = this.fid.n;
+    }
+    if (this.nodT > 0) { this.nodT -= dt; const u = 1 - this.nodT / 0.8; this.nod = Math.sin(u * Math.PI * 3) * 0.13 * Math.sin(u * Math.PI); } else this.nod = 0;
+    this.glance.t = 1; this.glance.yaw = 0; if ((this.eyeT = (this.eyeT || 0) - dt) > 0) { const y = Math.atan2(this.eyeOn.pos.x - this.pos.x, this.eyeOn.pos.z - this.pos.z); this.glance.yaw = clamp(angDiff(y, this.aimYaw), -1.2, 1.2); }
   }
   /** Standing still: eyes and muzzle wander over the likely directions, never frozen. */
   sweep() { const t = this.g.time * 0.35 + this.scan, base = this.homeYaw ?? this.yaw, y = base + noise1(t, this.seed) * 0.9; return c.set(this.pos.x + Math.sin(y) * 6, 0, this.pos.z + Math.cos(y) * 6); }
@@ -96,11 +106,12 @@ export class Soldier extends Hostile {
 
   // ------------------------------------------------------------------ events
   hear(p, kind, dist, src) {
+    if (kind === 'shot' && src?.team !== this.team && !this.target) this.startle((this.alertT > 0 ? 0.28 : 0.6) * clamp(1.25 - dist / 34, 0.2, 1));
     if (this.down || !src || src.team === this.team || src.team === undefined) return; if (kind === 'voice') return; const err = kind === 'shot' ? 0.07 : 0.14; this.alertT = Math.max(this.alertT, kind === 'shot' ? 7 : 4); this.m.heard(this, src, a.copy(p).add(b.set(rand(-1, 1) * dist * err, 0, rand(-1, 1) * dist * err)), kind);
     if (!this.target && dist < 12) this.homeYaw = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
   }
   command() { /* orders mean nothing to the other team */ }
-  suppress(d, from) { if (this.down || from?.team === this.team) return; this.fear = clamp(this.fear + 0.2 * (1.2 - this.nerve * 0.6), 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.022); this.alertT = 9; if (from && !this.target) { this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); this.goal = null; } if (Math.random() < 0.4) this.think = 0; }
+  suppress(d, from) { if (this.down || from?.team === this.team) return; this.startle(1.05 - d * 0.55 - this.nerve * 0.15); this.fear = clamp(this.fear + 0.2 * (1.2 - this.nerve * 0.6), 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.022); this.alertT = 9; if (from && !this.target) { this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); this.goal = null; } if (Math.random() < 0.4) this.think = 0; }
   afterHit(h, d, from) { this.alertT = 10; this.think = Math.min(this.think, 0.4); if (from && from.team !== this.team) { this.hurtBy = from; if (!this.target) { this.last.copy(from.pos); this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); } } if (this.job?.work) this.job = null; }
   shout() { /* the radio does the talking */ }
 }

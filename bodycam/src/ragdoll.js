@@ -91,7 +91,7 @@ export class Ragdoll {
       if (it % 3 === 2) for (let i = 0; i < p.length; i++) { e.copy(p[i]); this.w.resolve(p[i], RAD[i] * 0.8, Math.max(0.02, p[i].y - RAD[i] * 0.6), p[i].y + RAD[i] * 0.6); e.subVectors(p[i], e); o[i].x += e.x * 0.96; o[i].z += e.z * 0.96; } // walls stop a body, they do not throw it
     }
     for (let i = 0; i < p.length; i++) if (p[i].y <= RAD[i] + 0.002) { // ground friction and impact sound
-      const vy = (o[i].y - p[i].y) / h; if ((i === PEL || i === CH || i === HD) && vy > 0.9 && this.t - this.lastFall > 0.25) { this.lastFall = this.t; this.audio.play(i === HD ? 'step' : 'fall', { gain: clamp(vy * 0.42, 0.2, 1.3), pos: p[i], wet: 0.6 }); this.onLand?.(p[i], vy); }
+      const vy = (o[i].y - p[i].y) / h; if ((i === PEL || i === CH || i === HD) && vy > 0.9 && this.t - this.lastFall > 0.25) { this.lastFall = this.t; this.audio.play(i === HD ? 'step' : 'fall', { gain: clamp(vy * 0.42, 0.2, 1.3), pos: p[i], wet: 0.6 }); if (i !== HD) { this.audio.play('thud', { gain: clamp(vy * 0.3, 0.15, 0.9), pos: p[i], wet: 0.5 }); this.audio.play('gear', { gain: clamp(vy * 0.3, 0.1, 0.7), pos: p[i], wet: 0.5 }); } this.onLand?.(p[i], vy); }
       const k = 0.42; o[i].x += (p[i].x - o[i].x) * k; o[i].z += (p[i].z - o[i].z) * k; o[i].y = lerp(o[i].y, p[i].y, 0.7);
     }
     if (this.t > this.T + 0.8 && mv < 3.2e-6) { if (++this.still > 45) this.done = true; } else this.still = 0; if (this.t > 11) this.done = true;

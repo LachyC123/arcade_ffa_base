@@ -50,10 +50,19 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/bodycam.js` | Camera simulation: lens, sensor, exposure, compression |
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
 | `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
-| `src/fx.js`, `src/blood.js`, `src/audio.js` | Muzzle flash, smoke, dust, blood, sound |
+| `src/gait.js`, `src/legs.js` | Walking from motion capture, feet that stay where they are put |
+| `src/fx.js`, `src/blood.js` | Muzzle flash, smoke, dust, blood |
+| `src/audio.js` | Recorded and synthesised sounds, and where they come from |
+| `src/mic.js` | The camera's microphone, and the noise of the camera being moved |
 
 ## The pistol
 
 It follows a Walther P38: 8 rounds, an open-topped slide, and cases thrown to the left. The slide opens in 11 ms and shuts by 31 ms. The gun gets three separate blows (the shot, the slide reaching its stop, the slide closing), peaks about 50 ms after the shot and is back on target after about a quarter of a second.
+
+## The sound
+
+Wear headphones. A shot in the open comes from where it was fired; one behind a wall comes from the doorway its sound arrives through, duller and later. Distance changes loudness, tone, echo and the delay after the flash (343 m/s). What is behind you is muffled by your own body.
+
+Everything passes through a model of a small microphone in a plastic case: no bass, nothing above 7 kHz, a preamp that overloads on gunshots, a gain control that collapses after them and creeps back, and a low-bitrate recorder. Turning rubs webbing on the case, stopping knocks it, and touching the camera covers the microphone.
 
 Licences are in `CREDITS.md`.

@@ -4,9 +4,11 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Rig } from './ik.js';
 import { Ragdoll } from './ragdoll.js';
+import { Legs } from './legs.js';
+import { GAIT } from './gait.js';
 const LIMP = [[16, 24, 14], [22, 30, 16], [26, 34, 18], [30, 38, 20]];
 import { makePistol, holdGun, GRIP, MUZZLE, EJECT, CURL, THUMB, ON_TRIGGER, SPLAY } from './weapon.js';
-import { Spring, angDiff, clamp, damp, gauss, lerp, noise1, pick, rand } from './util.js';
+import { Spring, angDiff, clamp, damp, gauss, lerp, noise1, pick, rand, smooth } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = new THREE.Euler(), YUP = V(0, 1, 0), ONE = V(1, 1, 1);
 const X2FWD = Q().setFromAxisAngle(YUP, -Math.PI / 2); // gun +X onto a body's +Z
@@ -16,7 +18,13 @@ const RELAXED = [[18, 24, 14], [24, 30, 16], [28, 34, 18], [32, 38, 20]], TH_R =
 // The head is separate: it is tested first, it wins over the neck and shoulders, and it always kills.
 const HEAD = [[0, 0.045, 0.026], [0, 0.132, 0.016]];
 const VOL = [['Spine2', 'Neck', 0.155, 74, 1], ['Spine', 'Spine2', 0.165, 62, 1], ['Pelvis', 'Spine', 0.155, 54, 0], ['L_UpperArm', 'L_Forearm', 0.062, 30, 5], ['R_UpperArm', 'R_Forearm', 0.062, 34, 6], ['L_Forearm', 'L_Hand', 0.05, 26, 7], ['R_Forearm', 'R_Hand', 0.05, 30, 8], ['L_Thigh', 'L_Calf', 0.088, 40, 11], ['R_Thigh', 'R_Calf', 0.088, 40, 12], ['L_Calf', 'L_Foot', 0.062, 32, 13], ['R_Calf', 'R_Foot', 0.062, 32, 14]];
-const GAIT = { walk: 1.0, walkfast: 1.5, run: 2.9 };
+/** Things a body does by itself. `free` lets go of the gun with the left hand and lets the arms hang. */
+const FIDGET = { roll: { free: 0 }, scan: { free: 0 }, fret: { free: 0.9 }, shakeleg: { free: 0.9 }, shakearms: { free: 1 } }, GAITS = Object.keys(GAIT);
+/** Chases an angle the way a joint does: it has to get moving, and it has to stop again. */
+const swing = (S, x, goal, w, z, max, dt) => { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { S.v = clamp(S.v + (angDiff(goal, x) * w * w - 2 * z * w * S.v) * h, -max, max); x += S.v * h; } return x; };
+const FP = V(), FQ = Q(), FM = new THREE.Matrix4(), HELD = new THREE.Matrix4(); let held = false;
+/** Where the gun sits in the right hand that holds it. */
+const heldBy = (rig) => { if (!held) { held = true; HELD.compose(GRIP.R.p, rig.handQuat('R', GRIP.R.f, GRIP.R.s, Q()), ONE).invert(); } return HELD; };
 
 const NONE = { dip: 0, k: 0, well: 0, seat: 0 };
 
@@ -38,7 +46,8 @@ export class Hostile {
     this.w = Object.fromEntries(Object.keys(clips).map((n) => [n, 0])); this.w.idle = 1;
     this.gun = makePistol(gunGltf, 'b', dress); this.gunRoot = this.gun.root; this.gunRoot.matrixAutoUpdate = false; w.scene.add(this.gunRoot);
     this.soak = skin.soak; this.wounds = null; if (this.soak) this.soak.uWounds.value = 0; this.pos = pos.clone(); this.vel = V(); this.yaw = yaw; this.aimYaw = yaw; this.aimPitch = 0; this.lookYaw = yaw; this.home = pos.clone();
-    this.sp = { p: new Spring(120, 11), y: new Spring(120, 11), r: new Spring(120, 11), g: new Spring(240, 15) };
+    this.sp = { p: new Spring(120, 11), y: new Spring(120, 11), r: new Spring(120, 11), g: new Spring(240, 15), gy: new Spring(150, 14), s: new Spring(210, 15), lf: new Spring(70, 11), ls: new Spring(70, 11) };
+    this.legs = new Legs(this.rig); for (const n of GAITS) this.act[n].timeScale = 0; this.ph = rand(1); this.lap = 0; this.psi = 0; this.head = { v: 0 }; this.trunk = { v: 0 }; this.hip = { v: 0 }; this.jolt = { t: 9, k: 0 }; this.glance = { t: rand(1, 3), yaw: 0, pitch: 0 }; this.lookPitch = 0; this.exert = 0; this.br = rand(1); this.free = 0; this.fid = null; this.seek = yaw; this.pv = V(); this.af = this.as = 0;
     Object.assign(this, { health: 100, down: false, armed: true, state: 'idle', stateT: 0, aware: 0, raise: 0, low: 0, fear: rand(0.05, 0.35), nerve: rand(0.2, 1), skill: rand(0.55, 1), think: rand(1), seen: false, seenT: 99, lost: 99, burst: 0, shotT: 0, react: 0, path: null, goal: null, speed: 0, wait: rand(1, 6), idleClip: pick(['idle', 'look', 'nervous']), hands: 0, cuffed: false, kneel: 0, fired: 0, mag: 7, seed: rand(100), hurtSlow: 0, zone: null, id: 0 });
     this.last = V(); this.eye = V(); this.fingerPose(); this.animate(0.016);
   }
@@ -56,7 +65,7 @@ export class Hostile {
     if (this.down || this.cuffed || this.state === 'surrender' || this.state === 'engage') return; this.last.copy(p).add(a.set(gauss() * dist * 0.10, 0, gauss() * dist * 0.10));
     if (kind === 'shot') { this.fear = clamp(this.fear + 0.10, 0, 1); this.set('alert'); this.react = rand(0.4, 1.1); if (Math.random() < 0.35) this.shout(['What was that?', 'Someone\'s here!', 'You hear that?']); } else if (kind === 'step') { this.aware = Math.min(0.85, this.aware + 0.22); if (this.state === 'idle' && this.aware > 0.5) this.set('alert'); } else this.set('alert');
   }
-  shout(lines) { this.g.audio.play('shoutThem', { gain: 0.9, pos: this.eye, wet: 1.2, lp: this.world.clear(this.eye, this.ear) ? 0 : 1100 }); const d = this.eye.distanceTo(this.ear); if (d < 24) this.g.say('Unknown male', d < 14 ? pick(lines) : '[indistinct shouting]', 2); }
+  shout(lines) { this.g.audio.play('shoutThem', { gain: 0.9, pos: this.eye, wet: 1.2, carry: 1.3 }); const d = this.eye.distanceTo(this.ear); if (d < 24) this.g.say('Unknown male', d < 14 ? pick(lines) : '[indistinct shouting]', 2); }
   sense(dt) {
     const P = this.foe; if (P.dead) { this.seen = false; return; } a.copy(P.eye).sub(this.eye); const d = a.length(), dir = Math.atan2(a.x, a.z), off = Math.abs(angDiff(dir, this.lookYaw)), alert = this.state !== 'idle', cone = alert ? 1.45 : 1.05;
     let vis = d < 45 && (off < cone || (d < 1.6 && alert)); if (vis) { b.copy(P.eye); b.y -= 0.35; vis = this.world.clear(this.eye, P.eye) || this.world.clear(this.eye, b); }
@@ -101,15 +110,31 @@ export class Hostile {
     if (this.hurtSlow > 0) want *= 1 - this.hurtSlow * 0.7;
     this.steer(dt, want); this.orient(dt, look, aim, this.state === 'engage');
   }
-  /** Turns the body, aim and head. `look` is a point to face, or null to face where the feet are going. */
+  /**
+   * Turns the body the way people turn: eyes and head first, then the shoulders and the gun, then the hips, and the feet last.
+   * `look` is a point to face, or null to face where the feet are going.
+   */
   orient(dt, look, aim, hot) {
-    const g = this.g, P = this.foe;
-    const moving = this.speed > 0.35, mvYaw = Math.atan2(this.vel.x, this.vel.z); let tgt = look ? Math.atan2(look.x - this.pos.x, look.z - this.pos.z) : moving ? mvYaw : this.state === 'search' || this.state === 'idle' ? this.homeYaw ?? this.yaw : this.aimYaw;
-    if (!look && !moving) tgt += noise1(g.time * 0.23, this.seed) * (this.state === 'search' ? 1.5 : 0.75);
-    if (moving) this.homeYaw = mvYaw; const turn = (hot ? 7.5 : 4) * (this.turnK || 1); this.aimYaw += clamp(angDiff(tgt, this.aimYaw), -turn * dt, turn * dt) * 0.9; const pt = look && this.seen ? Math.atan2(P.aimAt(a).y - 1.45, Math.max(1, this.dist)) : 0; this.aimPitch = damp(this.aimPitch, pt, 7, dt); this.lookYaw = this.aimYaw;
-    if (moving) { const back = Math.abs(angDiff(mvYaw, this.aimYaw)) > 1.75 && (aim || look); this.back = back; const by = back ? mvYaw + Math.PI : mvYaw; this.yaw += angDiff(by, this.yaw) * (1 - Math.exp(-dt * 7)); } else { this.back = false; const off = angDiff(this.aimYaw, this.yaw); if (Math.abs(off) > 0.75) this.turning = true; if (this.turning) { this.yaw += clamp(off, -3.4 * dt, 3.4 * dt); if (Math.abs(off) < 0.12) this.turning = false; } }
-    this.raise = damp(this.raise, aim && this.armed ? 1 : 0, hot ? 8.5 : 5, dt);
+    const g = this.g, P = this.foe, k = this.turnK || 1, moving = this.speed > 0.35, mvYaw = Math.atan2(this.vel.x, this.vel.z); let tgt = look ? Math.atan2(look.x - this.pos.x, look.z - this.pos.z) : moving ? mvYaw : this.state === 'search' || this.state === 'idle' ? this.homeYaw ?? this.yaw : this.aimYaw;
+    if (!look && !moving) tgt += noise1(g.time * 0.23, this.seed) * (this.state === 'search' ? 1.5 : 0.75); if (moving) this.homeYaw = mvYaw;
+    const G = this.glance; if ((G.t -= dt) < 0) { const w = hot ? 0.35 : moving ? 0.8 : 0.95; if (hot && this.seen) { G.yaw = G.pitch = 0; G.t = 0.3; } else if (Math.random() < 0.5) { G.yaw = 0; G.pitch = rand(-0.05, 0.05); G.t = rand(0.5, hot || aim ? 1.5 : 2.6); } else { G.yaw = rand(-w, w); G.pitch = rand(-0.10, 0.16); G.t = rand(0.35, 1.2); } } if (hot && this.seen) G.yaw = G.pitch = 0;
+    this.lookYaw = swing(this.head, this.lookYaw, tgt + G.yaw, hot ? 22 : 13, 0.95, 9, dt); this.lookPitch = damp(this.lookPitch, G.pitch, 9, dt);
+    this.seek += angDiff(tgt, this.seek) * (1 - Math.exp(-dt * (hot ? 18 : 8))); this.aimYaw = swing(this.trunk, this.aimYaw, this.seek, (hot ? 11.5 : 5.6) * k, 0.84, (hot ? 7.6 : 3.4) * k, dt);
+    const pt = look && this.seen ? Math.atan2(P.aimAt(a).y - 1.45, Math.max(1, this.dist)) : 0; this.aimPitch = damp(this.aimPitch, pt, 7, dt);
+    if (moving) { // hips halfway between where we look and where we go; past a quarter turn it is easier to walk backwards
+      const go = angDiff(mvYaw, this.aimYaw), A = Math.abs(go), ahead = this.speed > 2.15 || !(aim || look); if (this.back ? A < 1.4 || ahead : A > 1.9 && !ahead) this.back = !this.back; if (ahead && A > 1.5) aim = false;
+      this.yaw = swing(this.hip, this.yaw, ahead ? mvYaw : this.aimYaw + (this.back ? angDiff(go, Math.PI) : go) * 0.5, 8.5, 0.95, 6, dt);
+    } else {
+      this.back = false; const off = angDiff(this.aimYaw, this.yaw), A = Math.abs(off); this.square = A > 0.24 ? (this.square || 0) + dt : 0; if (A > 0.62 || this.square > 1.3) this.turning = true; else if (A < 0.07) this.turning = false;
+      this.yaw = swing(this.hip, this.yaw, this.turning ? this.aimYaw : this.yaw, hot ? 8.5 : 5, 1, 3.8, dt);
+    }
+    const w = hot ? 11 : 6.5; this.rv = (this.rv || 0) + (((aim && this.armed ? 1 : 0) - this.raise) * w * w - 1.6 * w * (this.rv || 0)) * dt; this.raise = clamp(this.raise + this.rv * dt, 0, 1.04);
   }
+  /** Something bangs or cracks past: shoulders up, head down, knees give. Mostly over in half a second. */
+  startle(k) { const j = this.jolt; if (k < 0.08 || (j.t < 0.4 && k <= j.k)) return; j.t = 0; j.k = Math.min(1, k); this.fid = null; this.sp.gy.kick(rand(-1.6, 1.6) * k); }
+  get jump() { const { t, k } = this.jolt; return t > 4 ? 0 : k * (t < 0.05 ? 0 : t < 0.15 ? smooth((t - 0.05) / 0.10) : 0.8 * Math.exp(-(t - 0.15) * 3.6) + 0.2 * Math.exp(-(t - 0.15) * 0.8)); }
+  /** Plays one of the little things from the clips once. */
+  fidget(n) { if (this.fid || !this.act[n]) return; this.act[n].time = 0; this.fid = { n, t: 0, dur: Math.min(8, this.act[n].getClip().duration) }; }
   decide() {
     const P = this.foe, r = Math.random(); this.behind = false; this.running = false; if (r < 0.34 + this.fear * 0.4 && this.cover(P)) return;
     if (r < 0.74) this.strafe(); else if (this.nerve > 0.6 && this.dist > 7) this.press(P);
@@ -126,14 +151,14 @@ export class Hostile {
   steer(dt, want) {
     a.set(0, 0, 0); if (this.path && this.goal && want > 0) { const p = this.path[Math.min(this.pi, this.path.length - 1)]; a.set(p.x - this.pos.x, 0, p.z - this.pos.z); if (a.lengthSq() > 1e-4) a.normalize().multiplyScalar(want); }
     for (const h of this.g.hostiles) if (h !== this && !h.down) { b.copy(this.pos).sub(h.pos).setY(0); const d = b.length(); if (d < 0.7 && d > 1e-3) a.addScaledVector(b, (0.7 - d) * 2 / d); }
-    this.vel.x = damp(this.vel.x, a.x, 5.5, dt); this.vel.z = damp(this.vel.z, a.z, 5.5, dt); const ox = this.pos.x, oz = this.pos.z; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.world.resolve(this.pos, 0.24, 0.3, 1.6); this.speed = damp(this.speed, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3), 10, dt);
+    const grip = a.lengthSq() > this.vel.lengthSq() ? 4.6 : 6.5; this.vel.x = damp(this.vel.x, a.x, grip, dt); this.vel.z = damp(this.vel.z, a.z, grip, dt); const ox = this.pos.x, oz = this.pos.z; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.world.resolve(this.pos, 0.24, 0.3, 1.6); this.speed = damp(this.speed, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3), 10, dt);
     if (this.goal && this.speed < 0.15) { if ((this.stuck = (this.stuck || 0) + dt) > 1.2) { this.stuck = 0; this.goal = null; this.running = false; } } else this.stuck = 0;
   }
 
   shoot() {
     const P = this.foe, M = this.gunRoot.matrixWorld, o = V().copy(MUZZLE).applyMatrix4(M), t = P.aimAt(V()); t.y += rand(-0.17, 0.17); const s = (0.052 / this.skill) * (1 + this.fear * 0.8) * (this.speed > 0.6 ? 1.5 : 1) * (this.seenT < 1.2 ? 1.65 : 1) * (P.speed > 2 ? 1.35 : 1) + this.fireErr, d = t.sub(o).normalize();
-    d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.38; d.z += gauss() * s * 0.5; d.normalize(); this.fired++; this.gun.fire(false); this.sp.g.kick(5.5); this.sp.p.kick(rand(0.6, 1.3)); this.fireErr = Math.min(0.045, this.fireErr + 0.012);
-    q.setFromRotationMatrix(M); this.g.fx.muzzle(o, q, false); this.g.fx.casing(a.copy(EJECT).applyMatrix4(M).clone(), b.set(0, 0.4, 1).applyQuaternion(q).normalize().clone(), this.vel); this.g.audio.farShot(o, !this.world.clear(o, this.ear), o.distanceTo(this.ear)); this.g.noise(this.pos, 40, 'shot', this); this.g.player.heardShot(this); this.g.bullet(o, d, this);
+    d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.38; d.z += gauss() * s * 0.5; d.normalize(); this.fired++; this.gun.fire(false); this.sp.g.kick(5.5); this.sp.p.kick(-rand(0.9, 1.6)); this.sp.gy.kick(rand(-0.4, 0.4)); this.fireErr = Math.min(0.045, this.fireErr + 0.012);
+    q.setFromRotationMatrix(M); this.g.fx.muzzle(o, q, false); this.g.fx.casing(a.copy(EJECT).applyMatrix4(M).clone(), b.set(0, 0.4, 1).applyQuaternion(q).normalize().clone(), this.vel); this.g.audio.farShot(o); this.g.noise(this.pos, 40, 'shot', this); this.g.player.heardShot(this); this.g.bullet(o, d, this);
     if (this.burst <= 0) this.burst = 1 + ((Math.random() * (2 + this.fear * 4)) | 0); this.burst--; this.shotT = this.burst > 0 ? rand(0.17, 0.36) : rand(0.65, 1.9); if (--this.mag <= 0) this.reload();
   }
   /** Old magazine out, left hand to the pouch, new one in. The animation follows `rl`. */
@@ -169,47 +194,66 @@ export class Hostile {
     const R = this.phys, B = this.rig.bones, p = R.p; R.update(dt); this.stateT += dt; this.fear = clamp(this.fear + dt * 0.05, 0, 1); this.pos.set(p[0].x, 0, p[0].z); this.eye.setFromMatrixPosition(B.Head.matrixWorld); this.eye.y += 0.08; this.carry();
     if (R.lost) { this.phys = null; this.fallDown({ i: 1, dir: V(0, 0, 0), power: 0, head: false, rag: R }); return; } if (!R.steady) return;
     a.copy(p[9]).sub(p[10]).setY(0); const yaw = Math.atan2(-a.z, a.x), P = B.Pelvis, wp = V().setFromMatrixPosition(P.matrixWorld), wq = P.getWorldQuaternion(Q()); this.yaw = yaw; this.vel.set(0, 0, 0); this.speed = 0; this.root.position.set(this.pos.x, 0, this.pos.z); this.root.rotation.set(0, yaw, 0); this.root.updateMatrixWorld(true);
-    P.position.copy(wp).applyMatrix4(m.copy(P.parent.matrixWorld).invert()); P.quaternion.copy(P.parent.getWorldQuaternion(q).invert().multiply(wq)); this.from = Object.entries(B).map(([n, b2]) => [b2, b2.quaternion.clone(), b2.position.clone()]); for (const n in this.pre) { B[n].quaternion.copy(this.pre[n][0]); B[n].position.copy(this.pre[n][1]); } this.phys = null; this.ease = 1; this.raise = 0; this.fingerPose(); this.animate(1e-4); this.settle(1e-4);
+    P.position.copy(wp).applyMatrix4(m.copy(P.parent.matrixWorld).invert()); P.quaternion.copy(P.parent.getWorldQuaternion(q).invert().multiply(wq)); this.legs.adopt(yaw); this.from = Object.entries(B).map(([n, b2]) => [b2, b2.quaternion.clone(), b2.position.clone()]); for (const n in this.pre) { B[n].quaternion.copy(this.pre[n][0]); B[n].position.copy(this.pre[n][1]); } this.phys = null; this.ease = 1; this.raise = 0; this.fingerPose(); this.animate(1e-4); this.settle(1e-4);
   }
   carry() { if (this.armed && this.gunRel) { this.gunRoot.matrix.copy(this.rig.bones.R_Hand.matrixWorld).multiply(this.gunRel); this.gunRoot.updateMatrixWorld(true); } }
   fallDown(hit) { this.down = true; this.state = 'down'; this.rl = 0; this.downT = this.g.time; this.dropGun(V(hit.dir.x * 0.9 + rand(-0.5, 0.5), rand(0.3, 1.1), hit.dir.z * 0.9 + rand(-0.5, 0.5))); const v = this.vel.clone(); for (const k of ['L', 'R']) this.rig.fingers(k, LIMP, THUMB[k]); const was = hit.rag || this.phys; this.phys = null; this.ease = 0; if (was) { if (!hit.rag) { was.fate(hit.head || Math.random() < 0.4 ? 'cut' : 'legs'); was.push(hit.i, hit.dir, hit.power * 1.15 / 90); } this.rag = was; } else this.rag = new Ragdoll(this.rig, this.world, v, hit, this.g.audio); this.rag.onLand = (p) => { this.g.fx.scuff(p); this.g.fx.scuff(p); }; if (!hit.head && !this.own) this.g.audio.play('grunt', { gain: 0.9, pos: this.eye, wet: 0.9, rate: 0.9 }); this.g.onDown(this, hit); }
-  suppress(d, from) { if (this.down) return; this.fear = clamp(this.fear + 0.16, 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.03); if (this.state === 'idle' || this.state === 'alert') { this.set('engage'); this.react = 0.4; this.last.copy((from || this.g.player).pos); } if (Math.random() < 0.5) this.think = 0; }
+  suppress(d, from) { if (this.down) return; this.startle(1 - d * 0.55); this.fear = clamp(this.fear + 0.16, 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.03); if (this.state === 'idle' || this.state === 'alert') { this.set('engage'); this.react = 0.4; this.last.copy((from || this.g.player).pos); } if (Math.random() < 0.5) this.think = 0; }
   arrest() { this.cuffed = true; this.root.updateMatrixWorld(); }
 
   // -------------------------------------------------------------- animation
   animate(dt) {
-    const B = this.rig.bones, sp = this.speed, W = this.w, T = this.g.time; this.fireErr = Math.max(0, (this.fireErr || 0) - dt * 0.05); const tgt = { idle: 0, look: 0, nervous: 0, walk: 0, walkfast: 0, run: 0, crouch: 0 };
-    const mv = clamp((sp - 0.12) / 0.45, 0, 1), cr = Math.max(this.low, this.kneel) * (1 - mv); if (mv > 0) { if (sp < 1.0) tgt.walk = mv; else if (sp < 1.5) { const k = (sp - 1) / 0.5; tgt.walk = mv * (1 - k); tgt.walkfast = mv * k; } else { const k = clamp((sp - 1.5) / 1.1, 0, 1); tgt.walkfast = mv * (1 - k); tgt.run = mv * k; } } tgt[this.state === 'idle' || this.waiting ? this.idleClip : 'idle'] += (1 - mv) * (1 - cr); tgt.crouch = cr;
-    let sum = 0; for (const n in W) { W[n] = damp(W[n], tgt[n], 9, dt); sum += W[n]; } for (const n in W) { this.act[n].setEffectiveWeight(W[n] / sum); if (GAIT[n]) this.act[n].timeScale = clamp(sp / GAIT[n], 0.5, 1.7) * (this.back ? -1 : 1); }
-    // Keep the three gaits in step with each other so blends do not trip.
-    const lead = W.run > W.walkfast && W.run > W.walk ? 'run' : W.walkfast > W.walk ? 'walkfast' : 'walk', ph = this.act[lead].time / this.act[lead].getClip().duration; for (const n in GAIT) if (n !== lead) this.act[n].time = ph * this.act[n].getClip().duration;
-    this.mixer.update(dt); const half = Math.floor(ph * 2); if (sp > 0.5 && half !== this.half) { this.half = half; const d = this.pos.distanceTo(this.ear); this.g.onStep(this); if (d < 26) { this.g.audio.play('step', { gain: clamp(0.34 * sp, 0.2, 0.9), pos: this.pos, wet: 0.8, lp: this.world.clear(this.eye, this.ear) ? 0 : 900 }); } }
-    this.root.position.set(this.pos.x, 0, this.pos.z); this.root.rotation.set(0, this.yaw, 0); this.root.updateMatrixWorld(true);
-    // --- spine: twist to the aim, lean into it, soak up hits
-    for (const k in this.sp) this.sp[k].step(dt); const aimK = Math.max(this.raise, this.hands * 0.5), tw = clamp(angDiff(this.aimYaw, this.yaw), -1.35, 1.35) * lerp(0.55, 1, aimK), hunch = this.raise * 0.13 + this.fear * 0.08 + this.low * 0.05, side = q2.setFromAxisAngle(YUP, this.yaw + tw); const right = a.set(1, 0, 0).applyQuaternion(side).clone(), fw = b.set(0, 0, 1).applyQuaternion(side).clone();
-    for (const [n, k] of [['Spine', 0.28], ['Spine1', 0.34], ['Spine2', 0.38]]) this.turn(B[n], tw * k + this.sp.y.x * 0.55 * k, right, (hunch - this.aimPitch * this.raise * 0.8 + this.sp.p.x * 0.5 + noise1(T * 0.5, this.seed) * 0.03) * k, fw, this.sp.r.x * 0.5 * k);
-    const bow = this.cuffed || this.kneel > 0.5 ? 0.35 : 0; this.turn(B.Head, angDiff(this.lookYaw, this.yaw + tw) * 0.5 + noise1(T * 0.6, this.seed + 5) * 0.12 * (1 - this.raise), right, -hunch * 0.7 - this.aimPitch * 0.3 + bow, fw, this.raise * 0.07); this.eye.setFromMatrixPosition(B.Head.matrixWorld); this.eye.y += 0.08;
+    const B = this.rig.bones, sp = this.speed, W = this.w, T = this.g.time, tgt = (this.tg ||= {}); this.fireErr = Math.max(0, (this.fireErr || 0) - dt * 0.05); this.jolt.t += dt; for (const n in W) tgt[n] = 0;
+    const e = this.jump, mv = clamp((sp - 0.12) / 0.45, 0, 1), cr = Math.max(this.low, this.kneel) * (1 - mv), sore = sp < 1.7 ? clamp((52 - this.health) / 25, 0, 0.9) : 0; if (mv > 0) { if (sp < 1.0) tgt.walk = mv; else if (sp < 1.5) { const k = (sp - 1) / 0.5; tgt.walk = mv * (1 - k); tgt.walkfast = mv * k; } else { const k = clamp((sp - 1.5) / 1.1, 0, 1); tgt.walkfast = mv * (1 - k); tgt.run = mv * k; } tgt.limp = (tgt.walk + tgt.walkfast) * sore; tgt.walk *= 1 - sore; tgt.walkfast *= 1 - sore; }
+    if (this.fid) { this.fid.t += dt; if (this.fid.t > this.fid.dur || mv > 0.2 || cr > 0.4 || this.raise > 0.6 || this.down) this.fid = null; } tgt[this.fid ? this.fid.n : this.state === 'idle' || this.waiting ? this.idleClip : 'idle'] += (1 - mv) * (1 - cr); tgt.crouch = cr;
+    let sum = 0; for (const n in W) { W[n] = damp(W[n], tgt[n], this.fid ? 5 : 9, dt); sum += W[n]; } for (const n in W) this.act[n].setEffectiveWeight(W[n] / sum);
+    // One stride for all the gaits, so blends between them do not trip. Its speed and length come from how fast the body really moves.
+    let gw = 0, rate = 0, pace = 0; const win = (this.win ||= { L: [0, 0], R: [0, 0] }); win.L[0] = win.L[1] = win.R[0] = win.R[1] = 0; for (const n of GAITS) { const G = GAIT[n], w = W[n] + 1e-6, ts = clamp(sp / G.speed, 0.55, 1.65); gw += w; rate += w * ts / G.dur; pace += w * ts * G.speed; for (const s of 'LR') { win[s][0] += w * G[s][0]; win[s][1] += w * G[s][1]; } } for (const s of 'LR') { win[s][0] /= gw; win[s][1] /= gw; }
+    if (mv > 0.03 && !this.going) { this.going = true; const [L, R] = this.legs.feet, first = (L.out.x - R.out.x) * this.vel.x + (L.out.z - R.out.z) * this.vel.z <= 0; this.ph = (first ? 0.46 : 0.96) + (this.back ? 0.08 : 0); L.first = R.first = true; } else if (mv <= 0) this.going = false; // the foot that is behind goes first
+    const short = (1 - this.low * mv * 0.22) * (1 - mv * (0.30 * Math.abs(Math.sin(this.psi)) + (this.back ? 0.16 : 0))); // side steps and steps back are shorter and quicker
+    this.ph += dt * rate / gw / short * (this.back ? -1 : 1); if (this.ph >= 1) { this.ph -= 1; this.lap ^= 1; } else if (this.ph < 0) { this.ph += 1; this.lap ^= 1; } for (const n of GAITS) { const G = GAIT[n]; this.act[n].time = ((this.lap + this.ph + G.off) % (G.strides || 1)) * G.dur; }
+    // The mixer skips bones whose clip did not change, so hand it back exactly what it left behind.
+    if (this.raw) for (const r of this.raw) { r.b.quaternion.copy(r.q); if (r.p) r.b.position.copy(r.p); } else this.raw = Object.entries(B).filter(([n]) => !/Finger/.test(n)).map(([n, x]) => ({ b: x, q: Q(), p: n === 'Pelvis' ? V() : null })); this.mixer.update(dt); for (const r of this.raw) { r.q.copy(r.b.quaternion); if (r.p) r.p.copy(r.b.position); }
+    this.root.position.set(this.pos.x, 0, this.pos.z); this.root.rotation.set(0, this.yaw, 0); this.root.updateMatrixWorld(true); this.legs.read(this.root.position, this.yaw);
+    // --- spine: twist to the aim, lean into it, soak up hits, lean into a start and back out of a stop
+    const S = this.sp, tw = clamp(angDiff(this.aimYaw, this.yaw), -1.35, 1.35) * lerp(0.55, 1, Math.max(this.raise, this.hands * 0.5)), face = this.yaw + tw, right = V(Math.cos(face), 0, -Math.sin(face)), fw = V(Math.sin(face), 0, Math.cos(face)); if (dt > 0.004) { a.copy(this.vel).sub(this.pv).divideScalar(dt); this.pv.copy(this.vel); this.af = clamp(a.dot(fw) * 0.022, -0.13, 0.13); this.as = clamp(a.dot(right) * 0.020, -0.10, 0.10); } for (const k in S) S[k].step(dt, k === 'lf' ? this.af : k === 'ls' ? this.as : k === 'gy' ? clamp(-this.trunk.v * 0.017, -0.12, 0.12) : 0);
+    this.exert = clamp(this.exert + (sp > 2 ? dt * 0.16 : -dt * 0.05), 0, 1); const puff = Math.max(this.exert, this.fear * 0.55, sore * 0.7); this.br += dt * lerp(0.25, 0.8, puff); const air = Math.sin(this.br * Math.PI * 2) * lerp(0.009, 0.036, puff);
+    const hunch = this.raise * 0.13 + this.fear * 0.08 + this.low * (0.05 + mv * 0.24) + e * 0.26 + S.lf.x + sore * 0.10 + mv * clamp(sp - 1.6, 0, 1.4) * 0.05, kinds = [['Spine', 0.28], ['Spine1', 0.34], ['Spine2', 0.38]];
+    for (const [n, k] of kinds) this.turn(B[n], tw * k + S.y.x * 0.55 * k, right, (hunch - this.aimPitch * this.raise * 0.8 + S.p.x * 0.5 + noise1(T * 0.5, this.seed) * 0.03) * k - (n === 'Spine2' ? air : 0), fw, (S.r.x * 0.5 - S.ls.x + sore * 0.05) * k);
+    const shrug = e * 0.34 + this.raise * 0.07 + this.fear * 0.06 + air * 0.9; this.turn(B.L_Clavicle, 0, right, 0, fw, shrug); this.turn(B.R_Clavicle, 0, right, 0, fw, -shrug);
+    const bow = this.cuffed || this.kneel > 0.5 ? 0.35 : 0, hy = clamp(angDiff(this.lookYaw, face), -1.25, 1.25) * (this.fid ? 0.35 : 0.95); this.turn(B.Head, hy + noise1(T * 0.6, this.seed + 5) * 0.08 * (1 - this.raise), right, -hunch * 0.72 - this.aimPitch * 0.3 + bow + e * 0.34 + this.lookPitch * (1 - this.raise * 0.5) + (this.rlk || 0) * (this.seen ? 0.16 : 0.36) + (this.nod || 0), fw, this.raise * 0.07 - hy * 0.07);
+    if (sp > 0.15) { const p = angDiff(Math.atan2(this.vel.x, this.vel.z), this.yaw); this.psi += angDiff(clamp(this.back ? angDiff(p, Math.PI) : p, -1.4, 1.4), this.psi) * (1 - Math.exp(-dt * 12)); }
+    this.legs.solve(dt, { pos: this.root.position, yaw: this.yaw, mv, psi: this.psi, amp: clamp(sp * gw / pace, 0.3, 1.35) * short, phase: this.ph, win, stance: clamp(this.raise, 0, 1) * (1 - cr), hot: this.state === 'engage' || this.jolt.t < 0.6, drop: clamp(this.raise, 0, 1) * (0.028 + mv * 0.034) * (1 - cr) + this.low * mv * 0.17 + e * 0.085 * (1 - cr), onFoot: this.foot ||= () => this.footfall() });
+    this.eye.setFromMatrixPosition(B.Head.matrixWorld); this.eye.y += 0.08;
     if (this.down) return;
     const sh = V().setFromMatrixPosition(B.L_UpperArm.matrixWorld).add(a.setFromMatrixPosition(B.R_UpperArm.matrixWorld)).multiplyScalar(0.5), k = this.height;
     if (this.armed) {
-      this.gun.update(dt); const rl = this.reloading(dt), r = this.raise * (1 - rl.dip * 0.35), idle = this.state === 'idle' || this.state === 'cower', wob = 0.012 + this.fear * 0.03, ya = this.aimYaw + noise1(T * 1.1, this.seed + 1) * wob * 2, pi = lerp(idle ? -1.15 : -0.72, this.aimPitch, r) + rl.dip * 0.42 + this.sp.g.x * 0.62 + noise1(T * 1.3, this.seed + 2) * wob, ow = lerp(idle ? this.yaw + tw - 0.12 : ya + 0.25, ya, r);
-      q.setFromEuler(E.set(-pi, ow, lerp(-0.15, -0.05, r) - rl.dip * 0.45, 'YXZ')).multiply(X2FWD); a.set(Math.sin(ow), 0, Math.cos(ow)); c.set(-a.z, 0, a.x); const dist = lerp(idle ? 0.16 : 0.31, 0.45, r), yOff = lerp(idle ? -0.46 : -0.25, 0.085 + Math.sin(this.aimPitch) * 0.45, r); const gp = sh.clone().addScaledVector(a, dist * k).addScaledVector(c, lerp(idle ? 0.16 : 0.04, 0.015, r)); gp.y += yOff * k; gp.addScaledVector(a, -this.sp.g.x * 0.14);
-      m.compose(gp, q, ONE); this.gunRoot.matrix.copy(m); this.gunRoot.updateMatrixWorld(true); holdGun(this.rig, 'R', m, c.multiplyScalar(0.55).add(V(0, -1, 0)).clone()); if (!idle || r > 0.25) { c.set(-a.z, 0, a.x).multiplyScalar(-0.55); c.y = -1; holdGun(this.rig, 'L', m, c.clone(), rl.k > 0 ? this.pouch(rl, right, fw, m) : this.gest ? this.gesture(dt, right, fw) : null); }
+      this.gun.update(dt); const rl = this.reloading(dt), r = this.raise * (1 - rl.dip * 0.35), idle = this.state === 'idle' || this.state === 'cower', wob = 0.012 + this.fear * 0.03, ya = this.aimYaw + S.gy.x + noise1(T * 1.1, this.seed + 1) * wob * 2, pi = lerp(idle ? -1.15 : -0.72, this.aimPitch, r) + rl.dip * 0.42 + S.g.x * 0.62 + S.s.x * 0.25 - e * 0.16 + noise1(T * 1.3, this.seed + 2) * wob, ow = lerp(idle ? face - 0.12 : ya + 0.25, ya, r); this.rlk = rl.k;
+      q.setFromEuler(E.set(-pi, ow, lerp(-0.15, -0.05, r) - rl.dip * 0.45 - S.gy.x * 0.5, 'YXZ')).multiply(X2FWD); a.set(Math.sin(ow), 0, Math.cos(ow)); c.set(-a.z, 0, a.x); const dist = lerp(idle ? 0.16 : 0.31, 0.45, r) - e * 0.06, yOff = lerp(idle ? -0.46 : -0.25, 0.085 + Math.sin(this.aimPitch) * 0.45, r) + S.s.x * 0.12; const gp = sh.clone().addScaledVector(a, dist * k).addScaledVector(c, lerp(idle ? 0.16 : 0.04, 0.015, r)); gp.y += yOff * k; gp.addScaledVector(a, -S.g.x * 0.14);
+      // Running, or shaking the arms out: the gun goes wherever the filmed hand goes.
+      this.free = damp(this.free, rl.k > 0 || this.gest ? 0 : this.fid ? FIDGET[this.fid.n].free : idle ? 0.92 : sp > 2.3 ? 0.9 : 0, 5.5, dt); const fr = this.free * (1 - smooth(this.raise * 2.2)), rp = c.clone().multiplyScalar(0.55).add(V(0, -1, 0)); let lh = null;
+      if (fr > 0.01) { const hand = B.R_Hand.matrixWorld.decompose(FP, FQ, b) && FM.compose(FP, FQ, ONE).multiply(heldBy(this.rig)); hand.decompose(FP, FQ, b); gp.lerp(FP, fr); q.slerp(FQ, fr * (sp > 1 ? 0.5 : 0.85)); rp.lerp(this.elbow('R'), fr); const el = this.elbow('L'), L = { p: V(), q: Q(), k: fr }; B.L_Hand.matrixWorld.decompose(L.p, L.q, b); lh = L; lh.pole = el; }
+      m.compose(gp, q, ONE); this.gunRoot.matrix.copy(m); this.gunRoot.updateMatrixWorld(true); holdGun(this.rig, 'R', m, rp); if (!idle || r > 0.25) { c.set(-a.z, 0, a.x).multiplyScalar(-0.55); c.y = -1; if (lh) c.lerp(lh.pole, fr); holdGun(this.rig, 'L', m, c.clone(), rl.k > 0 ? this.pouch(rl, right, fw, m) : this.gest ? this.gesture(dt, right, fw) : lh); }
     } else if (this.hands > 0.02) for (const s of ['L', 'R']) {
       const g = s === 'L' ? 1 : -1, h = this.hands, side2 = V().copy(right).multiplyScalar(g), cu = this.cuffT = damp(this.cuffT || 0, this.cuffed ? 1 : 0, 1.6, dt), S = V().setFromMatrixPosition(B[s + '_UpperArm'].matrixWorld), jit = noise1(T * 2.2, this.seed + g) * 0.012 * (1 + this.fear);
       const hi = S.clone().addScaledVector(side2, 0.15).addScaledVector(fw, 0.16).add(V(0, 0.30 + jit, 0)), lo = V().setFromMatrixPosition(B.Pelvis.matrixWorld).addScaledVector(fw, -0.17).addScaledVector(side2, 0.045).add(V(0, 0.07, 0)), H0 = V().setFromMatrixPosition(B[s + '_Hand'].matrixWorld), HQ = B[s + '_Hand'].getWorldQuaternion(Q());
       const f = V(0, 1, 0).addScaledVector(side2, -0.12).lerp(V(0, -0.8, 0).addScaledVector(side2, -0.6), cu).normalize(), idx = side2.clone().multiplyScalar(-1).lerp(fw.clone().multiplyScalar(-1), cu); const hq = this.rig.handQuat(s, f, idx, Q()); H0.lerp(hi.lerp(lo, cu), h); HQ.slerp(hq, h); this.rig.solve(s, H0, HQ, V(0, -1, 0).addScaledVector(side2, 0.7).addScaledVector(fw, -0.5 * cu));
     }
   }
+  /** Which way an elbow points in the clip. */
+  elbow(s) { const B = this.rig.bones, S = V().setFromMatrixPosition(B[s + '_UpperArm'].matrixWorld), H = V().setFromMatrixPosition(B[s + '_Hand'].matrixWorld); return V().setFromMatrixPosition(B[s + '_Forearm'].matrixWorld).sub(S.lerp(H, 0.5)).normalize(); }
+  /** A foot comes down. */
+  footfall() { const sp = this.speed, d = this.pos.distanceTo(this.ear), t = this.g.time; if (this.down || t - (this.stepAt ?? -1) < 0.14) return; this.stepAt = t; this.sp.s.kick(-0.35 - sp * 0.35); if (sp > 0.5) this.g.onStep(this); if (d < 26) this.g.audio.play('step', { gain: sp > 0.5 ? clamp(0.34 * sp, 0.2, 0.9) : 0.10, pos: a.copy(this.pos).setY(0.1), wet: 0.8 }); if (sp > 1.6 && d < 14 && Math.random() < 0.6) this.g.audio.play('gear', { gain: 0.5, pos: this.eye, wet: 0.6, rate: rand(0.9, 1.15) }); }
   reloading(dt) {
     if (!(this.rl > 0)) return NONE; this.rl -= dt; const u = clamp(1 - this.rl / this.rlen, 0, 1), up = (x, y) => { const k = clamp((u - x) / (y - x), 0, 1); return k * k * (3 - 2 * k); }, mag = this.gun.parts.mag;
     if (u > 0.08 && mag.visible && !this.rlDone) { this.rlDone = true; const o = mag.clone(true); mag.matrixWorld.decompose(o.position, o.quaternion, o.scale); this.world.scene.add(o); this.g.fx.drop(o, V(this.vel.x * 0.6, -0.5, this.vel.z * 0.6), 0.01); mag.visible = false; } if (u > 0.78 && this.rlDone) mag.visible = true;
     return { dip: up(0, 0.16) * (1 - up(0.86, 1)), k: up(0.06, 0.16) * (1 - up(0.9, 1)), well: up(0.5, 0.72), seat: up(0.72, 0.80) };
   }
   /** Left hand up to the radio on the shoulder, or to the camera on the chest. */
-  touch(what, dur) { if (!(this.rl > 0) && !this.gest) this.gest = { what, t: 0, dur }; }
+  touch(what, dur) { if (this.rl > 0 || this.gest) return; this.gest = { what, t: 0, dur }; this.fid = null; if (what === 'go') this.rig.fingers('L', FLAT, TH_R); }
   gesture(dt, right, fw) {
-    const G = this.gest, B = this.rig.bones; G.t += dt; if (G.t > G.dur + 0.75 || this.rl > 0) { this.gest = null; return null; } const s = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); }, k = s(G.t / 0.38) * s((G.dur + 0.75 - G.t) / 0.42), left = V().copy(right), chest = V().setFromMatrixPosition(B.Spine2.matrixWorld), wig = G.what === 'cam' ? Math.sin(G.t * 9) * 0.012 : 0;
+    const G = this.gest, B = this.rig.bones; G.t += dt; if (G.t > G.dur + 0.75 || this.rl > 0) { this.gest = null; this.fingerPose(); return null; } const s = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); }, k = s(G.t / 0.38) * s((G.dur + 0.75 - G.t) / 0.42), left = V().copy(right), chest = V().setFromMatrixPosition(B.Spine2.matrixWorld), wig = G.what === 'cam' ? Math.sin(G.t * 9) * 0.012 : 0;
+    if (G.what === 'go') { const chop = Math.sin(clamp((G.t - 0.3) / 0.6, 0, 1) * Math.PI * 4) * 0.05, idx2 = V(0, 1, 0).addScaledVector(left, 0.25); return { p: V().setFromMatrixPosition(B.L_UpperArm.matrixWorld).addScaledVector(fw, 0.44 + chop).addScaledVector(left, 0.03).add(V(0, 0.03 + chop * 0.5, 0)), q: this.rig.handQuat('L', V().copy(fw).add(V(0, 0.10, 0)).normalize(), idx2, Q()), k }; } // a flat hand: that way, go
     const p = G.what === 'radio' ? chest.addScaledVector(left, 0.10).addScaledVector(fw, 0.17).add(V(0, 0.02, 0)) : chest.addScaledVector(left, 0.06 + wig).addScaledVector(fw, 0.26).add(V(0, -0.08 + wig * 0.6, 0)), f = V(0, 0.92, 0).addScaledVector(left, -0.30).addScaledVector(fw, -0.12).normalize(), idx = V().copy(left).multiplyScalar(-0.9).addScaledVector(V(0, 1, 0), -0.25); return { p, q: this.rig.handQuat('L', f, idx, Q()), k };
   }
   /** Where the left hand is while it fetches a magazine. */

@@ -21,10 +21,9 @@ export const POSE = {
   slide: pose('gun', [-0.064, 0.098, -0.080], [0.30, 0.02, 0.95], [0.05, -1, 0.06], [[44, 52, 28], [46, 54, 28], [48, 56, 30], [50, 58, 30]], TH_OPEN),
   // body business
   radio: pose('cam', [-0.215, -0.105, -0.045], [-0.15, 0.93, 0.32], [0.35, 0.2, 0.9], [[8, 10, 6], [62, 70, 38], [66, 74, 40], [70, 78, 42]], TH_MAG),
-  lens: pose('cam', [-0.085, -0.185, -0.135], [0.42, 0.88, 0.22], [0.10, -0.24, 0.97], LOOSE, TH_OPEN),
-  shield: pose('cam', [-0.075, -0.05, -0.215], [0.86, 0.50, 0.10], [0.1, 0.1, -1], OPEN, TH_OPEN),
-  wipe: pose('cam', [-0.060, -0.075, -0.112], [0.80, 0.58, -0.06], [0.05, -0.05, 1], OPEN, TH_OPEN),
-  clip: pose('cam', [-0.092, -0.108, -0.100], [0.50, 0.86, -0.06], [0.06, -0.08, 1], LOOSE, TH_OPEN),
+  // Holding the camera itself. `lens` space moves with the picture, so the fingers stay put in it while the world turns.
+  clip: pose('lens', [-0.143, -0.114, -0.060], [0.65, 0.66, -0.37], [0.68, -0.38, 0.62], [[20, 26, 14], [24, 30, 16], [28, 34, 18], [34, 40, 20]], TH_OPEN),
+  reach: pose('cam', [-0.185, -0.165, -0.165], [0.50, 0.70, -0.50], [0.70, -0.42, 0.58], LOOSE, TH_OPEN),
   flex: pose('cam', [-0.135, -0.150, -0.285], [0.10, 0.55, -0.83], [0.55, -0.70, -0.25], LOOSE, TH_OPEN),
   point: pose('cam', [-0.150, -0.060, -0.390], [0.12, 0.10, -0.98], [0.75, -0.62, 0], OPEN, TH_OPEN),
   low: pose('cam', [-0.23, -0.46, -0.20], [0.1, -0.75, -0.65], [0.95, 0, 0.1], LOOSE, TH_OPEN),
@@ -95,20 +94,13 @@ const simple = (name, dur, keys, events = [], gun = null) => ({ name, dur, keys,
 
 /** Re-seats the support hand after a string of fire. */
 export const regrip = () => { const a = rand(0.8, 1.3); return simple('regrip', 0.5, [{ t: 0, pose: POSE.grip }, { t: 0.13, pose: off(POSE.grip, -0.012 * a, -0.020 * a, -0.036 * a, { curl: OPEN, thumb: TH_OPEN }) }, { t: 0.24, pose: off(POSE.grip, 0.012, -0.008, -0.026, { curl: LOOSE }) }, { t: 0.40, pose: off(POSE.grip, 0.002, 0.002, 0.001) }, { t: 0.5, pose: POSE.grip }], [{ t: 0.08, name: 'cloth' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.2, v: [0.004, -0.008, 0.012, -0.03, 0.01, -0.05] }, { t: 0.5, v: [0, 0, 0, 0, 0, 0] }]); };
-/** Reaches up and straightens the camera after hard movement knocked it crooked. */
-export const fixCamera = () => simple('lens', 1.35, [{ t: 0, pose: POSE.grip }, { t: 0.40, pose: POSE.lens }, { t: 0.58, pose: off(POSE.lens, 0.018, 0.012, 0.004, { curl: MAGC }) }, { t: 0.76, pose: off(POSE.lens, -0.004, -0.008, 0.006) }, { t: 0.90, pose: off(POSE.lens, 0.006, 0.004, 0) }, { t: 1.35, pose: POSE.grip }], [{ t: 0.40, name: 'lensTouch' }, { t: 0.60, name: 'lensTurn' }, { t: 0.80, name: 'lensSet' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.02, -0.05, 0.05, -0.30, -0.12, -0.10] }, { t: 0.95, v: [0.02, -0.05, 0.05, -0.26, -0.10, -0.08] }, { t: 1.35, v: [0, 0, 0, 0, 0, 0] }]);
 /** Takes hold of the camera and works it round on its clip. The picture goes with the hand and never comes back quite where it was. */
-export const adjustCamera = () => {
-  const s = Math.random() < 0.5 ? 1 : -1, n = Math.random() < 0.4 ? 2 : 1, k = [{ t: 0, pose: POSE.grip }, { t: 0.46, pose: off(POSE.clip, -0.020, -0.012, -0.020) }, { t: 0.60, pose: off(POSE.clip, 0.004, 0.006, 0.004, { curl: MAGC }) }], cam = [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.56, v: [0, 0, 0, 0, 0, 0] }, { t: 0.64, v: [0.030, 0.022, 0.012 * s, 0, 0, 0.004] }], ev = [{ t: 0.56, name: 'lensGrab' }]; let t = 0.62;
-  for (let i = 0; i < n; i++) { const a = rand(0.10, 0.17) * (i ? 0.5 : 1), up = rand(-0.055, 0.035); t += rand(0.20, 0.30); k.push({ t, pose: off(POSE.clip, 0.018 * s, 0.014, 0.002, { curl: MAGC }) }); cam.push({ t, v: [up, 0.030 * s, a * s, 0.003, 0.004, 0] }); ev.push({ t: t - 0.05, name: 'lensCreak' }); t += rand(0.22, 0.34); k.push({ t, pose: off(POSE.clip, -0.012 * s, 0.002, 0.004, { curl: MAGC }) }); cam.push({ t, v: [up * -0.5, -0.018 * s, -a * 0.55 * s, -0.002, 0, 0] }); }
-  t += 0.16; k.push({ t, pose: off(POSE.clip, 0, 0, 0.010, { curl: LOOSE }) }); cam.push({ t, v: [0.010, 0, 0, 0, -0.003, 0.006] }); ev.push({ t, name: 'lensPress' }); cam.push({ t: t + 0.18, v: [0, 0, 0, 0, 0, 0] }); k.push({ t: t + 0.14, pose: off(POSE.clip, -0.03, -0.01, -0.02) }, { t: t + 0.62, pose: POSE.grip });
-  return { ...simple('adjust', t + 0.62, k, ev, [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.45, v: [0.022, -0.055, 0.045, -0.32, -0.14, -0.12] }, { t, v: [0.018, -0.050, 0.045, -0.27, -0.10, -0.08] }, { t: t + 0.62, v: [0, 0, 0, 0, 0, 0] }]), cam };
-};
-/** A gloved hand across the glass. */
-export const wipeLens = () => {
-  const again = Math.random() < 0.55, L = (x, y) => off(POSE.wipe, x, y, 0), k = [{ t: 0, pose: POSE.grip }, { t: 0.44, pose: L(-0.075, 0.004) }, { t: 0.66, pose: L(0.045, 0.012) }], ev = [{ t: 0.48, name: 'wipe' }], cam = [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.44, v: [0, 0, 0, 0, 0, 0] }, { t: 0.56, v: [0.012, -0.026, -0.016, 0, 0, 0] }, { t: 0.74, v: [0, 0, 0, 0, 0, 0] }]; let t = 0.66;
-  if (again) { k.push({ t: 0.90, pose: L(-0.055, -0.006) }); ev.push({ t: 0.72, name: 'wipe' }); cam.push({ t: 0.84, v: [0.008, 0.022, 0.014, 0, 0, 0] }, { t: 1.0, v: [0, 0, 0, 0, 0, 0] }); t = 0.90; } k.push({ t: t + 0.52, pose: POSE.grip });
-  return { ...simple('wipe', t + 0.52, k, ev, [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.42, v: [0.03, -0.06, 0.05, -0.34, -0.12, -0.12] }, { t, v: [0.03, -0.055, 0.05, -0.30, -0.10, -0.10] }, { t: t + 0.52, v: [0, 0, 0, 0, 0, 0] }]), cam };
+export const adjustCamera = (slip = { p: 0, r: 0 }) => {
+  const s = Math.sign(-slip.r) || (Math.random() < 0.5 ? 1 : -1), n = Math.abs(slip.r) + Math.abs(slip.p) > 0.06 || Math.random() < 0.35 ? 2 : 1, hold = (x, y, z) => off(POSE.clip, x, y, z);
+  const k = [{ t: 0, pose: POSE.grip }, { t: 0.12, pose: off(POSE.grip, -0.014, -0.034, 0.010, { curl: LOOSE }) }, { t: 0.46, pose: POSE.reach }, { t: 0.64, pose: hold(0, 0, 0) }], cam = [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.62, v: [0, 0, 0, 0, 0, 0] }, { t: 0.70, v: [0.028, 0.018, 0.010 * s, 0, 0, 0.004] }], ev = [{ t: 0.62, name: 'lensGrab' }]; let t = 0.72;
+  for (let i = 0; i < n; i++) { const a = rand(0.10, 0.16) * (i ? 0.45 : 1), up = rand(-0.05, 0.045); ev.push({ t: t + 0.03, name: 'lensCreak' }); t += rand(0.22, 0.30); k.push({ t, pose: hold(0.003 * s, 0.003, 0) }); cam.push({ t, v: [up, 0.022 * s, a * s, 0.003, 0.004, 0] }); t += rand(0.24, 0.36); k.push({ t, pose: hold(-0.002 * s, 0, 0) }); cam.push({ t, v: [up * -0.4, -0.014 * s, -a * 0.4 * s, -0.002, 0, 0] }); }
+  t += 0.18; k.push({ t, pose: hold(0, 0, 0) }); cam.push({ t, v: [0.008, 0, 0, 0, -0.003, 0.005] }); ev.push({ t, name: 'lensPress' }); cam.push({ t: t + 0.16, v: [0, 0, 0, 0, 0, 0] }); k.push({ t: t + 0.24, pose: POSE.reach }, { t: t + 0.60, pose: off(POSE.grip, -0.010, -0.022, 0.004, { curl: LOOSE }) }, { t: t + 0.72, pose: POSE.grip });
+  return { ...simple('adjust', t + 0.72, k, ev, [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.45, v: [0.022, -0.045, 0.035, -0.26, -0.12, -0.10] }, { t, v: [0.018, -0.042, 0.035, -0.22, -0.08, -0.07] }, { t: t + 0.65, v: [0, 0, 0, 0, 0, 0] }]), cam };
 };
 /** Slide back a finger's width: is there one in the chamber? */
 export const chamberCheck = () => simple('chamber', 1.75, [{ t: 0, pose: POSE.grip }, { t: 0.34, pose: off(POSE.grip, 0.066, 0.030, -0.014, { curl: LOOSE }) }, { t: 0.44, pose: off(POSE.grip, 0.066, 0.036, -0.004) }, { t: 0.60, pose: off(POSE.grip, 0.054, 0.036, -0.004) }, { t: 1.10, pose: off(POSE.grip, 0.054, 0.036, -0.004) }, { t: 1.20, pose: off(POSE.grip, 0.066, 0.036, -0.004) }, { t: 1.32, pose: off(POSE.grip, 0.050, 0.010, -0.022, { curl: OPEN }) }, { t: 1.75, pose: POSE.grip }], [{ t: 0.48, name: 'slideBack' }, { t: 1.14, name: 'slideHome' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.34, v: [-0.030, 0.036, 0.050, 0.10, 0.26, 0.50] }, { t: 1.10, v: [-0.034, 0.044, 0.058, 0.06, 0.24, 0.58] }, { t: 1.75, v: [0, 0, 0, 0, 0, 0] }]);
@@ -121,15 +113,16 @@ export const hitchVest = () => ({ name: 'hitch', dur: 1.35, stay: true, keys: [{
 /** Two fingers forward: that way. */
 export const signal = () => { const F = (dx, dy, dz, c) => off(POSE.point, dx, dy, dz, { curl: c }), TWO = [[8, 8, 4], [8, 8, 4], [72, 88, 48], [74, 88, 48]]; return simple('signal', 1.35, [{ t: 0, pose: POSE.grip }, { t: 0.30, pose: F(-0.02, 0.03, 0.09, LOOSE) }, { t: 0.46, pose: F(0, 0, 0, TWO) }, { t: 0.62, pose: F(-0.006, 0.012, 0.05, TWO) }, { t: 0.76, pose: F(0.004, 0, -0.01, TWO) }, { t: 0.92, pose: F(0, 0.004, 0.02, TWO) }, { t: 1.35, pose: POSE.grip }], [{ t: 0.28, name: 'cloth' }]); };
 export const radioCall = (len = 1.7) => simple('radio', len + 0.75, [{ t: 0, pose: POSE.grip }, { t: 0.42, pose: POSE.radio }, { t: 0.42 + len, pose: off(POSE.radio, 0.006, -0.004, 0) }, { t: 0.75 + len, pose: POSE.grip }], [{ t: 0.40, name: 'radioKey' }, { t: 0.42 + len, name: 'radioEnd' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.01, -0.03, 0.03, -0.12, -0.06, -0.08] }, { t: 0.42 + len, v: [0.01, -0.03, 0.03, -0.10, -0.05, -0.06] }, { t: 0.75 + len, v: [0, 0, 0, 0, 0, 0] }]);
-export const shieldEyes = () => simple('shield', 0.85, [{ t: 0, pose: POSE.grip }, { t: 0.14, pose: POSE.shield }, { t: 0.42, pose: off(POSE.shield, 0.012, -0.012, 0.01) }, { t: 0.85, pose: POSE.grip }], [], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.14, v: [0.03, -0.05, 0.06, -0.12, -0.1, -0.15] }, { t: 0.85, v: [0, 0, 0, 0, 0, 0] }]);
 /** One-handed work: reaching out to cuff someone. */
 export const cuff = () => simple('cuff', 2.3, [{ t: 0, pose: POSE.grip }, { t: 0.4, pose: POSE.low }, { t: 0.8, pose: pose('cam', [-0.06, -0.24, -0.36], [0.2, -0.35, -0.9], [0.5, -0.8, 0], LOOSE, TH_OPEN) }, { t: 1.2, pose: pose('cam', [-0.02, -0.26, -0.42], [0.3, -0.3, -0.9], [0.6, -0.8, 0], FIST, TH_MAG) }, { t: 1.75, pose: pose('cam', [-0.05, -0.24, -0.38], [0.1, -0.35, -0.9], [0.5, -0.8, 0], FIST, TH_MAG) }, { t: 2.3, pose: POSE.grip }], [{ t: 0.75, name: 'cloth' }, { t: 1.2, name: 'zip' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.05, -0.04, 0.10, 0.25, -0.35, 0.1] }, { t: 1.8, v: [0.05, -0.04, 0.10, 0.25, -0.35, 0.1] }, { t: 2.3, v: [0, 0, 0, 0, 0, 0] }]);
 
+/** The camera as it really hangs, shake and all. */
+export const LENS = { m: new THREE.Matrix4(), q: new THREE.Quaternion() };
 const hA = { p: V(), q: new THREE.Quaternion() }, hB = { p: V(), q: new THREE.Quaternion() }, f = V(), s = V();
 /** Turns a named-space pose into a world wrist position and hand rotation. */
 export function resolve(rig, P, gunM, gunQ, camM, camQ, out) {
-  const gun = P.space === 'gun', q = gun ? gunQ : camQ;
-  out.p.copy(P.p).applyMatrix4(gun ? gunM : camM); f.copy(P.f).applyQuaternion(q); s.copy(P.s).applyQuaternion(q); rig.handQuat('L', f, s, out.q); return out;
+  const S = P.space, q = S === 'gun' ? gunQ : S === 'lens' ? LENS.q : camQ;
+  out.p.copy(P.p).applyMatrix4(S === 'gun' ? gunM : S === 'lens' ? LENS.m : camM); f.copy(P.f).applyQuaternion(q); s.copy(P.s).applyQuaternion(q); rig.handQuat('L', f, s, out.q); return out;
 }
 /** Samples an action at time t. Writes the wrist target to `out` and the finger pose to the rig. */
 export function sample(rig, act, t, gunM, gunQ, camM, camQ, out) {

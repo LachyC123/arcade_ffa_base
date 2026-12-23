@@ -8,9 +8,14 @@
 
 **Microsoft Rocketbox**, MIT. People, soldiers, the officer's arms and the motion-captured walks. Reduced and recompressed; the black kit is a recoloured copy of the camouflage one. Licence text below.
 
+**Sounds**, all CC0 1.0. Cut, equalised and packed into `assets/audio/bank.bin`.
+
+- Gunshots, slide, magazine and safety: [The Free Firearm Sound Library](https://github.com/buddingmonkey/freefirearmssfxlibrary) (Walther PPQ for the shots, 1911 for the handling)
+- Boots, breath, water, glass, wind and the rubbing on the camera, taken from the clips of [ESC-50](https://github.com/karolpiczak/ESC-50) that are marked CC0: ["Footsteps in Factory Hall on Wood and Concrete.wav"](http://www.freesound.org/people/RutgerMuller/sounds/155858/) by RutgerMuller, ["breath.wav"](http://www.freesound.org/people/UncleSigmund/sounds/30709/) by UncleSigmund, ["brushing teeth.wav"](http://www.freesound.org/people/cognito%20perceptu/sounds/61534/) by cognito perceptu, ["Door Open and Close - Close Mic.wav"](http://www.freesound.org/people/E-Audio/sounds/118624/) by E-Audio, ["water dripping 2"](http://www.freesound.org/people/hybu/sounds/139749/) by hybu, ["CLICKING_MOUSE_1-2.aif"](http://www.freesound.org/people/mistorcaveman/sounds/154688/) by mistorcaveman, ["002.wav"](http://www.freesound.org/people/gevaroy/sounds/173559/) by gevaroy, ["kast_extreem_kraken.mp3"](http://www.freesound.org/people/stijnjobse/sounds/103401/) by stijnjobse, ["Typing Laptop Keyboard 1.wav"](http://www.freesound.org/people/BigKahuna360/sounds/155570/) by BigKahuna360, ["Water_dripping_echoing.wav"](http://www.freesound.org/people/Adam_N/sounds/166326/) by Adam_N, ["glass-shattering_02.ogg"](http://www.freesound.org/people/C_Rogers/sounds/203374/) by C_Rogers, ["glass-shattering_01.ogg"](http://www.freesound.org/people/C_Rogers/sounds/203375/) by C_Rogers, ["Brushing of the Teeth.wav"](http://www.freesound.org/people/steviebones/sounds/144468/) by steviebones, ["111224_04 wind.WAV"](http://www.freesound.org/people/toiletrolltube/sounds/179496/) by toiletrolltube, ["brushing teeth"](http://www.freesound.org/people/edhutschek/sounds/218196/) by edhutschek
+
 **three.js**, MIT. Licence text in `vendor/three/LICENSE`.
 
-Everything else (building, baked light, sounds, camera, physics, code) was made for this project. The place, the police unit and the camera brand are fictional.
+Everything else (building, baked light, voices, impacts, camera, physics, code) was made for this project. The place, the police unit and the camera brand are fictional.
 
 ---
 

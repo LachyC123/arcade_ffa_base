@@ -1,7 +1,19 @@
-// All sound is synthesised here, then pushed through a chain that mimics the
-// tiny microphone on a body-worn camera: no low end, clipped transients, and an
-// automatic gain control that ducks everything after a gunshot.
+// Recordings (a 9 mm pistol, boots on a factory floor, breath, water) with synthesis
+// for what nobody records, placed around the listener and then pushed through the
+// microphone of a body-worn camera (see mic.js).
 import { clamp, lerp, rand } from './util.js';
+import { BodyMic } from './mic.js';
+
+const BANK = new URL('../assets/audio/bank.bin', import.meta.url).href, SOUND = 343;
+/** What to play instead until the recordings have arrived, or if they never do. */
+const SPARE = { shotMid: 'shotFar', rack: 'slide', dry: 'click', gear: 'cloth', thud: 'fall', inhale: 'breath', exhale: 'breath', pantIn: 'breath', pantOut: 'breath', creak: 'cloth', tick: 'click', bump: 'step' };
+const IDX = [-1, -1, -1, -1, 2, 4, 6, 8], STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+/** Four bits a sample back to sound. */
+function unpack(b, at, n, gain) {
+  const y = new Float32Array(n); let p = 0, i = 0; gain /= 32000;
+  for (let k = 0; k < n; k++) { const c = (b[at + (k >> 1)] >> ((k & 1) << 2)) & 15, s = STEPS[i]; let d = s >> 3; if (c & 4) d += s; if (c & 2) d += s >> 1; if (c & 1) d += s >> 2; p = clamp(c & 8 ? p - d : p + d, -32768, 32767); i = clamp(i + IDX[c & 7], 0, 88); y[k] = p * gain; }
+  return y;
+}
 
 function biquad(x, sr, type, f, q = 0.707) {
   const w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), a = Math.sin(w) / (2 * q);
@@ -17,23 +29,17 @@ const mix = (n, ...parts) => { const y = new Float32Array(n); for (const [p, g, 
 const drive = (x, k, g = 1) => { for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k) * g; return x; };
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 1; this.agcHit = 0; }
+  constructor(simple = false) { this.ctx = null; this.volume = 1; this.simple = simple; this.world = null; this.ear = { x: 0, y: 1.4, z: 0 }; this.fwd = { x: 0, z: -1 }; this.right = { x: 1, z: 0 }; this.known = new Map(); this.bank = fetch(BANK).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); this.knock = (n, gain, rate = 1, delay = 0) => this.play(n, { gain, rate, delay, body: true }); }
 
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = (this.ctx = new AC({ latencyHint: 'interactive' })), sr = (this.sr = c.sampleRate);
-    this.bus = c.createGain();
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95;
-    const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2300; pk.gain.value = 4.5; pk.Q.value = 0.8;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8200;
-    const ws = c.createWaveShaper(), curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = (i / 511.5 - 1) * 1.6; curve[i] = Math.tanh(x * 1.35) * 0.82; }
-    ws.curve = curve; ws.oversample = '2x';
-    const cp = c.createDynamicsCompressor(); cp.threshold.value = -22; cp.ratio.value = 5; cp.attack.value = 0.002; cp.release.value = 0.35; cp.knee.value = 10;
-    this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 18000;
-    this.agc = c.createGain(); this.master = c.createGain(); this.master.gain.value = 0.9 * this.volume;
-    this.bus.connect(hp).connect(pk).connect(lp).connect(ws).connect(cp).connect(this.agc).connect(this.muffle).connect(this.master).connect(c.destination);
+    this.mic = new BodyMic(c); this.bus = this.mic.air;
+    // What the wearer's own ears do to it after a blast, and the volume control.
+    this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 18000; this.master = c.createGain(); this.master.gain.value = 0.9 * this.volume;
+    this.mic.out.connect(this.muffle).connect(this.master).connect(c.destination);
+    if (!this.simple) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.connect(this.master); } // the tables for hearing direction take a moment to load
     // Two rooms, cross-faded as the player moves between them.
     this.sendHall = c.createGain(); this.sendRoom = c.createGain(); this.sendHall.gain.value = 0; this.sendRoom.gain.value = 1;
     this.wet = c.createGain(); this.wet.gain.value = 1;
@@ -42,6 +48,14 @@ export class Audio {
     }
     this.build();
     this.ambience();
+    this.bank.then((b) => b && this.recordings(b));
+  }
+
+  /** Real recordings take the place of the synthesised ones of the same name. */
+  recordings(b) {
+    const n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), bytes = new Uint8Array(b, 4 + n), out = {};
+    for (const [name, list] of Object.entries(head.s)) out[name] = list.map(([at, len, gain]) => { const y = unpack(bytes, at, len, gain), x = this.ctx.createBuffer(1, len, head.rate); x.copyToChannel(y, 0); return x; });
+    const { rub, wind, ...rest } = out; Object.assign(this.s, rest); this.mic.loops(rub, wind[0]); this.real = true;
   }
 
   buf(x) { const b = this.ctx.createBuffer(1, x.length, this.sr); b.copyToChannel(x, 0); return b; }
@@ -85,7 +99,7 @@ export class Audio {
     S.cloth = many(5, (i) => { const n = N(0.42), s = rand(0, 60); return env(biquad(biquad(white(n), sr, 'hp', 1100), sr, 'lp', 4200), sr, (t) => 0.5 * Math.sin(Math.min(1, t / 0.42) * 3.14) * (0.45 + 0.55 * Math.sin(t * 47 + s) * Math.sin(t * 91 + s * i))); });
     S.concrete = many(4, () => { const n = N(0.55); return mix(n, [env(biquad(white(n), sr, 'bp', 1900, 0.5), sr, (t) => Math.exp(-t / 0.012)), 2.4], [env(biquad(white(n), sr, 'lp', 500), sr, (t) => Math.exp(-t / 0.03)), 2], [grains(n, 60, 1400, 7000, 0.0016), 0.35]); });
     S.metal = many(3, () => { const n = N(0.8), b = rand(0.8, 1.3); return mix(n, [ring(n, [620 * b, 1130 * b, 1910 * b, 2870 * b, 4300 * b], [0.22, 0.16, 0.12, 0.07, 0.04], [0.6, 0.9, 1, 0.8, 0.5]), 0.28], [env(white(n), sr, (t) => Math.exp(-t / 0.004)), 0.9]); });
-    S.whiz = many(4, () => { const n = N(0.2); return mix(n, [env(white(n), sr, (t) => Math.exp(-t / 0.0016)), 1.4], [env(biquad(white(n), sr, 'bp', rand(3000, 4600), 1.4), sr, (t) => Math.exp(-t / 0.045)), 1.1]); });
+    S.whiz = many(4, () => { const n = N(0.2), f = rand(2400, 3400), hi = biquad(white(n), sr, 'bp', f * 1.25, 2.2), lo = biquad(white(n), sr, 'bp', f * 0.8, 2.2), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr - 0.05, k = clamp(t / 0.02 + 0.5, 0, 1); y[i] = lerp(hi[i], lo[i], k) * (t < 0 ? Math.exp(t / 0.006) * 0.5 : Math.exp(-t / 0.026)) * 2.6 + (t > 0 ? (Math.random() * 2 - 1) * Math.exp(-t / 0.0011) * 1.1 : 0); } return y; });
     S.flesh = many(3, () => { const n = N(0.2); return mix(n, [env(biquad(white(n), sr, 'lp', 420), sr, (t) => Math.exp(-t / 0.03)), 4], [env(biquad(white(n), sr, 'bp', 1300, 0.6), sr, (t) => Math.exp(-t / 0.012)), 1]); });
     S.fall = many(3, () => { const n = N(0.6), o = N(rand(0.12, 0.2)); const th = env(biquad(white(n), sr, 'lp', 150), sr, (t) => Math.exp(-t / 0.06)); return mix(n, [th, 9], [th, 5, o], [env(biquad(white(n), sr, 'bp', 1500, 0.5), sr, (t) => Math.exp(-t / 0.09)), 0.5]); });
     S.drip = many(4, () => { const n = N(0.12), f = rand(900, 1900), y = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * f * (1 + t * 7) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.018) * 0.4; } return y; });
@@ -116,33 +130,61 @@ export class Audio {
     return env(out, sr, (t) => Math.min(1, t * 60, (T - t) * 14));
   }
 
+  // ------------------------------------------------------------ where a sound comes from
+  /**
+   * Straight to the ear if nothing is in the way. Otherwise round the corner: the sound has further
+   * to go, loses its edge at every bend, and seems to come from the doorway it arrives through.
+   */
+  hear(pos) {
+    const e = this.ear, w = this.world, dx = pos.x - e.x, dy = (pos.y ?? 1) - e.y, dz = pos.z - e.z, d = Math.hypot(dx, dy, dz) || 0.01, open = { x: pos.x, y: pos.y ?? 1, z: pos.z, d, g: 1, lp: 0, vis: true };
+    if (!w || d < 1.2 || w.clear(e, pos)) return open;
+    const key = [pos.x, pos.z, e.x, e.z].map((v) => Math.round(v * 1.25)).join(), old = this.known.get(key); if (old) return old;
+    const wall = { x: pos.x, y: pos.y ?? 1, z: pos.z, d, g: 0.16, lp: 380, vis: false }, P = d < 60 ? w.path(e, pos) : null; let r = wall;
+    if (P && P.length > 1) {
+      let c = 1; const q = { x: 0, y: 1.45, z: 0 }; for (let i = P.length - 1; i > 0; i--) { q.x = P[i].x; q.z = P[i].z; if (w.clear(e, q)) { c = i; break; } }
+      let L = Math.hypot(P[c].x - e.x, P[c].z - e.z), turn = 0, ax = P[c].x - e.x, az = P[c].z - e.z; for (let i = c + 1; i < P.length; i++) { const bx = P[i].x - P[i - 1].x, bz = P[i].z - P[i - 1].z, l = Math.hypot(bx, bz); L += l; if (l > 0.4) { turn += Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)); ax = bx; az = bz; } }
+      const D = Math.max(d, L), k = Math.exp(-turn * 0.42), l = Math.hypot(P[c].x - e.x, P[c].z - e.z) || 1; if (k * d / D > wall.g) r = { x: e.x + (P[c].x - e.x) / l * D, y: e.y, z: e.z + (P[c].z - e.z) / l * D, d: D, g: k, lp: 5200 * Math.exp(-turn * 0.75) + 420, vis: false };
+    }
+    if (this.known.size > 160) this.known.clear(); this.known.set(key, r); return r;
+  }
+
   // ------------------------------------------------------------ playback
-  play(name, { gain = 1, pos = null, rate = 1, wet = 0.35, delay = 0, lp = 0 } = {}) {
-    if (!this.ctx || !this.s[name] || this.ctx.state !== 'running') return null;
-    const c = this.ctx, list = this.s[name], src = c.createBufferSource(), g = c.createGain();
-    src.buffer = list[(Math.random() * list.length) | 0]; src.playbackRate.value = rate * rand(0.965, 1.035);
-    let out = g;
-    if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); out = f; }
+  /**
+   * `pos` places it in the building, `to` is where it has moved to a tenth of a second later,
+   * `body` sends it through the case of the camera instead of the air, `carry` is how slowly it fades with distance.
+   */
+  play(name, { gain = 1, pos = null, rate = 1, wet = 0.35, delay = 0, lp = 0, body = false, to = null, carry = 1, h = null } = {}) {
+    if (!this.ctx || this.ctx.state !== 'running') return null; const list = this.s[name] || this.s[SPARE[name]]; if (!list) return null;
+    const c = this.ctx, src = c.createBufferSource(), g = c.createGain(); src.buffer = list[(Math.random() * list.length) | 0]; src.playbackRate.value = rate * rand(0.965, 1.035); src.connect(g); let out = g, send = wet; g.gain.value = gain;
+    if (body) { g.connect(this.mic.body); src.start(c.currentTime + delay); return src; }
     if (pos) {
-      const p = c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 1.6; p.rolloffFactor = 1.1;
-      p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; out.connect(p); p.connect(this.bus);
-    } else out.connect(this.bus);
-    const w = c.createGain(); w.gain.value = wet; out.connect(w).connect(this.wet);
-    g.gain.value = gain; src.connect(g); src.start(c.currentTime + delay);
-    return src;
+      h ||= this.hear(pos); const e = this.ear, near = h.g * 1.6 / (1.6 + Math.max(0, h.d - 1.6) * 1.1 / carry); if (near * gain < 0.003) return null;
+      // The wearer's own body stands between the microphone and whatever is behind.
+      const l = Math.hypot(h.x - e.x, h.z - e.z) || 1, back = h.d < 0.7 ? 0 : clamp(-((h.x - e.x) * this.fwd.x + (h.z - e.z) * this.fwd.z) / l * 1.25 + 0.05, 0, 1);
+      const top = Math.min(lp || 2e4, h.lp || 2e4, (1300 + 13500 * Math.exp(-h.d / 13)) * 0.2 ** back), f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = top; g.connect(f); out = f;
+      const a = c.createGain(), p = c.createPanner(); a.gain.value = near * (1 - 0.32 * back); p.panningModel = this.simple ? 'equalpower' : 'HRTF'; p.rolloffFactor = 0; p.positionX.value = h.x; p.positionY.value = h.y; p.positionZ.value = h.z; f.connect(a).connect(p); let q = p;
+      // A small microphone hears less of a side than a head does, but the player needs to know where to look.
+      if (!this.simple && c.createStereoPanner && h.d > 0.7) { q = c.createStereoPanner(); q.pan.value = clamp(((h.x - e.x) * this.right.x + (h.z - e.z) * this.right.z) / l * 0.62, -0.62, 0.62); p.connect(q); if (to) q.pan.linearRampToValueAtTime(clamp(((to.x - e.x) * this.right.x + (to.z - e.z) * this.right.z) / 3 * 0.62, -0.62, 0.62), c.currentTime + delay + 0.1); } q.connect(this.bus);
+      if (h.d > 4) delay += h.d / SOUND; send *= near ** 0.8 * (h.vis ? 1 : 0.7);
+      if (to) { const t = c.currentTime + delay; for (const [q, u, v] of [[p.positionX, h.x, to.x], [p.positionY, h.y, to.y], [p.positionZ, h.z, to.z]]) { q.setValueAtTime(u, t); q.linearRampToValueAtTime(v, t + 0.1); } }
+    } else if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); out = f; f.connect(this.bus); } else g.connect(this.bus);
+    if (send > 0.01) { const w = c.createGain(); w.gain.value = send; out.connect(w).connect(this.wet); }
+    src.start(c.currentTime + delay); return src;
   }
 
   ownShot() {
-    this.play('shot', { gain: 1.5, wet: 1.1 }); this.play('action', { gain: 0.5, delay: 0.03, wet: 0.2 });
-    this.duck(0.34);
+    this.play('shot', { gain: 1.5, wet: 0.85 }); this.play('action', { gain: 0.45, delay: 0.035, wet: 0.2 }); this.knock('bump', 0.45, rand(0.8, 0.95), 0.03); this.knock('tick', 0.5, 1, 0.045);
+    this.duck(0.5, 0.09);
   }
-  farShot(pos, blocked, dist) {
-    const near = clamp(1 - dist / 22, 0, 1);
-    this.play(near > 0.35 && !blocked ? 'shot' : 'shotFar', { gain: 1.3 + near * 1.3, pos, wet: 1.6, lp: blocked ? 1500 : 0 });
-    this.duck(0.65 - near * 0.25);
+  /** Somebody else's shot, either side's: loud and torn close by, a flat crack across the hall, a thud through a wall. */
+  farShot(pos) {
+    const h = this.hear(pos), near = clamp(1 - h.d / 22, 0, 1); this.play(h.vis && h.d < 4.5 ? 'shot' : h.d < 20 ? 'shotMid' : 'shotFar', { gain: 0.72 + near * 0.1, pos, h, wet: 1.1, carry: 1.45, rate: rand(0.97, 1.03) });
+    this.duck(1 - (0.12 + 0.5 * near * near) * h.g, 0.05 + h.d / SOUND);
   }
-  blast(pos, d) { this.play('boom', { gain: 3.4, pos, wet: 2 }); this.duck(0.12); if (d < 26) this.ring(1.5 - d / 26); }
-  duck(k) { this.agcHit = Math.max(this.agcHit, 1 - k); }
+  /** A bullet going by: the small crack of something just faster than sound, and the tear of the air behind it. */
+  whiz(from, to) { this.play('whiz', { gain: 2.2, wet: 0.25, pos: from, to, h: { ...from, d: 1.4, g: 1, lp: 0, vis: true } }); }
+  blast(pos, d) { this.play('boom', { gain: 3.4, pos, wet: 2, carry: 3 }); this.duck(0.12); if (d < 26) this.ring(1.5 - d / 26); this.mic?.jolt(clamp(1.6 - d / 24, 0.2, 1.4), this.knock, 1); }
+  duck(k, wait) { this.mic?.duck(k, wait); }
 
   /** 0..1 how deafened the wearer is: low-passes the world and adds a faint ring. */
   ring(k) { this.deaf = Math.max(this.deaf || 0, k); }
@@ -151,7 +193,7 @@ export class Audio {
     const c = this.ctx, sr = this.sr, n = sr * 9, w = white(n), y = biquad(biquad(w, sr, 'lp', 210), sr, 'hp', 60), h = biquad(white(n), sr, 'bp', 5200, 0.4), wind = biquad(white(n), sr, 'bp', 420, 0.7);
     for (let i = 0; i < n; i++) { const t = i / sr, k = 6.2832 / 9; y[i] = y[i] * 0.9 + h[i] * 0.022 + wind[i] * 0.14 * (0.5 + 0.5 * Math.sin(t * k * 2) * Math.sin(t * k * 3 + 1)); }
     const f = (0.4 * sr) | 0; for (let i = 0; i < f; i++) { const k = i / f; y[i] = y[i] * k + y[n - f + i] * (1 - k); }
-    const s = c.createBufferSource(); s.buffer = this.buf(y.subarray(0, n - f)); s.loop = true; const g = c.createGain(); g.gain.value = 0.34; s.connect(g).connect(this.bus); s.start();
+    const s = c.createBufferSource(); s.buffer = this.buf(y.subarray(0, n - f)); s.loop = true; const g = c.createGain(); g.gain.value = 0.15; s.connect(g).connect(this.bus); s.start();
     this.tone = c.createOscillator(); this.tone.frequency.value = 4300; this.toneG = c.createGain(); this.toneG.gain.value = 0; this.tone.connect(this.toneG).connect(this.master); this.tone.start();
     this.buzz = c.createOscillator(); this.buzz.type = 'sawtooth'; this.buzz.frequency.value = 100; const bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 1900; bf.Q.value = 0.8;
     this.buzzP = c.createPanner(); this.buzzP.refDistance = 0.8; this.buzzP.rolloffFactor = 1.8; const bg = c.createGain(); bg.gain.value = 0.05; this.buzz.connect(bf).connect(bg).connect(this.buzzP).connect(this.bus); this.buzz.start();
@@ -160,12 +202,12 @@ export class Audio {
 
   update(dt, listener, zone, lamps) {
     const c = this.ctx; if (!c || c.state !== 'running') return;
-    const L = c.listener, p = listener.position, m = listener.matrixWorld.elements;
+    const L = c.listener, p = listener.position, m = listener.matrixWorld.elements, l = Math.hypot(m[8], m[10]) || 1; Object.assign(this.ear, { x: m[12], y: m[13], z: m[14] }); this.fwd.x = -m[8] / l; this.fwd.z = -m[10] / l; this.right.x = -this.fwd.z; this.right.z = this.fwd.x;
     const set = (a, v) => { if (a) a.value = v; };
-    if (L.positionX) { set(L.positionX, p.x); set(L.positionY, p.y); set(L.positionZ, p.z); set(L.forwardX, -m[8]); set(L.forwardY, -m[9]); set(L.forwardZ, -m[10]); set(L.upX, m[4]); set(L.upY, m[5]); set(L.upZ, m[6]); } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(-m[8], -m[9], -m[10], m[4], m[5], m[6]); }
+    if (L.positionX) { set(L.positionX, m[12]); set(L.positionY, m[13]); set(L.positionZ, m[14]); set(L.forwardX, -m[8]); set(L.forwardY, -m[9]); set(L.forwardZ, -m[10]); set(L.upX, m[4]); set(L.upY, m[5]); set(L.upZ, m[6]); } else { L.setPosition(m[12], m[13], m[14]); L.setOrientation(-m[8], -m[9], -m[10], m[4], m[5], m[6]); }
+    this.mic.move(dt, m, this.knock); this.mic.update(dt);
     const big = zone === 'hall' ? 1 : zone === 'bay' ? 0.7 : zone === 'corr' ? 0.32 : 0.12, t = c.currentTime;
     this.sendHall.gain.setTargetAtTime(big, t, 0.25); this.sendRoom.gain.setTargetAtTime(1 - big * 0.75, t, 0.25);
-    this.agcHit *= Math.exp(-dt * 1.5); this.agc.gain.setTargetAtTime(1 - this.agcHit, t, this.agcHit > 0.3 ? 0.012 : 0.09);
     this.deaf = (this.deaf || 0) * Math.exp(-dt * 0.42);
     this.muffle.frequency.setTargetAtTime(lerp(18000, 900, clamp(this.deaf, 0, 1) ** 0.5), t, 0.05); this.toneG.gain.setTargetAtTime(clamp(this.deaf, 0, 1) ** 1.5 * 0.05, t, 0.05);
     let best = null, bd = 1e9; for (const l of lamps) { if (!l.on) continue; const d = Math.hypot(l.x - p.x, -l.y - p.z); if (d < bd) { bd = d; best = l; } }
