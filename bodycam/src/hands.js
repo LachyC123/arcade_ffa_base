@@ -1,0 +1,118 @@
+// Left-hand choreography. Every action is a list of hand poses in gun space or
+// body space with timing jitter, so no two reloads look the same. Which list is
+// used depends on how stressed the operator is.
+import * as THREE from 'three';
+import { basis } from './ik.js';
+import { GRIP, CURL, THUMB } from './weapon.js';
+import { clamp, rand, smooth, smoother } from './util.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+/** pose from wrist position, knuckle direction and palm direction (left hand). */
+const pose = (space, p, f, palm, curl, thumb) => { const F = V(...f).normalize(), P = V(...palm); P.addScaledVector(F, -P.dot(F)).normalize(); return { space, p: V(...p), f: F, s: P.clone().cross(F).normalize(), curl, thumb }; };
+
+const OPEN = [[14, 16, 8], [12, 16, 8], [14, 18, 10], [18, 22, 12]], LOOSE = [[26, 34, 18], [30, 38, 20], [34, 42, 22], [38, 46, 24]], MAGC = [[20, 26, 12], [52, 62, 30], [58, 68, 34], [60, 70, 36]], FIST = [[70, 90, 50], [72, 92, 50], [74, 92, 50], [76, 92, 50]];
+const TH_OPEN = [[0.55, 0.75, 0.25], [0.7, 0.68, 0.1], [0.8, 0.58, 0.05]], TH_MAG = [[0.45, 0.55, 0.7], [0.72, 0.3, 0.62], [0.85, 0.1, 0.5]];
+
+export const POSE = {
+  grip: { space: 'gun', p: GRIP.L.p, f: GRIP.L.f.clone().normalize(), s: GRIP.L.s.clone().normalize(), curl: CURL.L, thumb: THUMB.L },
+  // magazine work (gun space). `in` is the hand position when the magazine is seated.
+  in: pose('gun', [-0.052, -0.150, -0.048], [0.16, 0.92, 0.34], [-0.55, 0.25, 0.79], MAGC, TH_MAG),
+  belt: pose('cam', [-0.205, -0.50, -0.06], [0.05, -0.92, -0.35], [0.95, 0, 0.25], LOOSE, TH_OPEN),
+  slide: pose('gun', [-0.064, 0.098, -0.080], [0.30, 0.02, 0.95], [0.05, -1, 0.06], [[44, 52, 28], [46, 54, 28], [48, 56, 30], [50, 58, 30]], TH_OPEN),
+  // body business
+  radio: pose('cam', [-0.215, -0.105, -0.045], [-0.15, 0.93, 0.32], [0.35, 0.2, 0.9], [[8, 10, 6], [62, 70, 38], [66, 74, 40], [70, 78, 42]], TH_MAG),
+  lens: pose('cam', [-0.085, -0.185, -0.135], [0.42, 0.88, 0.22], [0.10, -0.24, 0.97], LOOSE, TH_OPEN),
+  shield: pose('cam', [-0.075, -0.05, -0.215], [0.86, 0.50, 0.10], [0.1, 0.1, -1], OPEN, TH_OPEN),
+  low: pose('cam', [-0.23, -0.46, -0.20], [0.1, -0.75, -0.65], [0.95, 0, 0.1], LOOSE, TH_OPEN),
+};
+const off = (base, dx = 0, dy = 0, dz = 0, extra = {}) => ({ ...base, p: base.p.clone().add(V(dx, dy, dz)), ...extra });
+export const MAG_AXIS = V(0.262, 0.965, 0).normalize();
+const along = (d, dx = 0, dz = 0) => off(POSE.in, -MAG_AXIS.x * d + dx, -MAG_AXIS.y * d, dz);
+
+/** Builds one reload. stress 0..1, empty = slide locked, noMag = resuming after an interrupted reload. */
+export function reload(stress, empty, noMag) {
+  const k = [], ev = [], g = [], T = 1.12 - 0.46 * clamp(stress * 1.25, 0, 1), j = () => rand(0.92, 1.1);
+  let kind = stress < 0.32 ? 'steady' : stress < 0.68 ? 'quick' : 'frantic', t = 0;
+  const key = (dt, p, ease) => { t += dt * T * j(); k.push({ t, pose: p, ease }); return t; };
+  const e = (at, name) => ev.push({ t: at, name });
+  // How the gun is brought in: [x, y, z, pitch, yaw, roll]. Different every time.
+  // Nobody frames a reload for a chest camera. It is done by feel, eyes on the threat: usually half
+  // out of the bottom of the picture, often jammed up against the lens, now and then in plain view.
+  const f = Math.random() + stress * 0.12, stage = f < 0.24 ? 'clear' : f < 0.70 ? 'low' : 'close';
+  const tilt = stage === 'clear' ? [rand(-0.05, -0.022), rand(0.070, 0.115), rand(-0.095, -0.055), rand(0.26, 0.42), rand(0.12, 0.28), rand(0.36, 0.74)]
+    : stage === 'low' ? [rand(-0.055, 0.035), rand(-0.045, 0.030), rand(0.01, 0.075), rand(0.08, 0.34), rand(0.08, 0.38), rand(0.25, 0.75)]
+    : [rand(-0.045, 0.030), rand(0.045, 0.105), rand(0.065, 0.115), rand(0.18, 0.46), rand(0.05, 0.40), rand(0.25, 0.80)];
+  // The chest turns towards the pouch and rocks with the work, and the picture goes with it.
+  const bt = [rand(-0.055, 0.02), rand(0.02, 0.085), rand(-0.075, 0.03)].map((v) => v * (0.75 + stress * 0.7)), body = [{ t: 0, v: [0, 0, 0] }, { t: 0.32 * T, v: bt }];
+  const hold = tilt.map((v, i) => v + rand(-0.02, 0.02) * (i > 2 ? 2 : 0.4));
+  g.push({ t: 0, v: [0, 0, 0, 0, 0, 0] });
+  key(0, POSE.grip);
+  key(0.07, off(POSE.grip, -0.01, -0.03, -0.035, { curl: LOOSE }));
+  if (!noMag) e(0.10 * T, 'release');
+  g.push({ t: 0.24 * T, v: tilt });
+  key(kind === 'steady' ? 0.40 : 0.30, POSE.belt); e(t - 0.02, 'grab');
+  key(kind === 'steady' ? 0.13 : 0.06, off(POSE.belt, 0.01, -0.02, 0.01, { curl: MAGC }));
+  const dropIt = kind === 'frantic' && Math.random() < 0.28;
+  if (dropIt) { // the magazine slips on the way up
+    key(0.22, { ...off(POSE.belt, 0.08, 0.20, -0.13), curl: MAGC }); e(t, 'slip');
+    key(0.10, { ...off(POSE.belt, 0.07, 0.15, -0.12), curl: OPEN }); key(0.20, POSE.belt); e(t, 'grab'); key(0.06, off(POSE.belt, 0, 0, 0, { curl: MAGC }));
+  }
+  key(kind === 'steady' ? 0.40 : 0.29, along(0.125, rand(-0.012, 0.012), rand(-0.012, 0.006)));
+  const fumble = !dropIt && ((kind === 'frantic' && Math.random() < 0.6) || (kind === 'quick' && Math.random() < 0.14));
+  if (fumble) for (let n = Math.random() < 0.3 ? 2 : 1; n--;) { // misses the well, clacks off the lip
+    key(0.09, along(0.088, rand(0.014, 0.024) * (Math.random() < 0.5 ? -1 : 1), rand(-0.012, 0.012))); e(t, 'clack');
+    g.push({ t, v: hold.map((v, i) => v + rand(-1, 1) * (i > 2 ? 0.10 : 0.008)) });
+    key(0.12, along(0.128, rand(-0.01, 0.01), rand(-0.01, 0.01))); key(0.05, along(0.118));
+  }
+  key(0.09, along(0.085)); g.push({ t, v: hold }); body.push({ t, v: bt.map((v) => v * rand(-0.35, 0.5)) });
+  if (kind === 'frantic' || Math.random() < 0.35) { key(0.09, along(0.012)); key(0.06, along(0.034)); key(0.05, POSE.in); } else key(0.13, POSE.in, 'in');
+  e(t, 'seat'); g.push({ t: t + 0.03, v: hold.map((v, i) => v + (i === 1 ? 0.016 : i === 3 ? 0.05 : 0)) });
+  key(kind === 'steady' ? 0.10 : 0.05, off(POSE.in, 0, 0.002, 0));
+  if (empty) {
+    if (kind !== 'steady' && Math.random() < 0.5) { e(t + 0.07, 'drop'); key(0.10, along(0.02, 0, -0.03)); } // thumb on the slide stop
+    else {
+      g.push({ t: t + 0.16 * T, v: [hold[0] * 0.6, hold[1] - 0.060, hold[2] - 0.035, rand(0.06, 0.16), rand(0.04, 0.14), rand(0.12, 0.26)] });
+      key(0.24, off(POSE.slide, 0, 0.012, 0)); key(0.05, POSE.slide); key(0.07, off(POSE.slide, -0.036, 0.004, 0)); e(t, 'drop'); key(0.07, off(POSE.slide, -0.075, 0.03, -0.02, { curl: OPEN }));
+    }
+  }
+  g.push({ t: t + 0.05 * T, v: g[g.length - 1].v }); key(0.21, off(POSE.grip, 0.004, -0.012, -0.02, { curl: LOOSE })); key(0.08, POSE.grip);
+  if (kind === 'frantic') { key(0.07, off(POSE.grip, 0, -0.006, -0.008)); key(0.07, POSE.grip); }
+  g.push({ t, v: [0, 0, 0, 0, 0, 0] }); body.push({ t, v: [0, 0, 0] });
+  return { name: 'reload', kind, stage, body, keys: k, events: ev, gun: g, dur: t, reload: true };
+}
+
+/** Pulls the magazine out far enough to see the rounds, looks, and seats it again. */
+export function magCheck() {
+  const g = [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.32, v: [-0.035, 0.055, 0.10, 0.30, 0.34, 0.74] }, { t: 1.55, v: [-0.030, 0.050, 0.10, 0.26, 0.30, 0.70] }, { t: 2.0, v: [0, 0, 0, 0, 0, 0] }];
+  return { name: 'check', keys: [{ t: 0, pose: POSE.grip }, { t: 0.30, pose: along(0.004, 0, -0.012) }, { t: 0.40, pose: POSE.in }, { t: 0.62, pose: along(0.052) }, { t: 1.22, pose: along(0.050, 0.002, 0.002) }, { t: 1.40, pose: POSE.in }, { t: 1.52, pose: POSE.in }, { t: 1.90, pose: POSE.grip }], events: [{ t: 0.40, name: 'unseat' }, { t: 0.85, name: 'read' }, { t: 1.40, name: 'seatcheck' }], gun: g, dur: 1.95 };
+}
+
+const simple = (name, dur, keys, events = [], gun = null) => ({ name, dur, keys, events, gun: gun || [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: dur, v: [0, 0, 0, 0, 0, 0] }] });
+
+/** Re-seats the support hand after a string of fire. */
+export const regrip = () => { const a = rand(0.8, 1.3); return simple('regrip', 0.5, [{ t: 0, pose: POSE.grip }, { t: 0.13, pose: off(POSE.grip, -0.012 * a, -0.020 * a, -0.036 * a, { curl: OPEN, thumb: TH_OPEN }) }, { t: 0.24, pose: off(POSE.grip, 0.012, -0.008, -0.026, { curl: LOOSE }) }, { t: 0.40, pose: off(POSE.grip, 0.002, 0.002, 0.001) }, { t: 0.5, pose: POSE.grip }], [{ t: 0.08, name: 'cloth' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.2, v: [0.004, -0.008, 0.012, -0.03, 0.01, -0.05] }, { t: 0.5, v: [0, 0, 0, 0, 0, 0] }]); };
+/** Reaches up and straightens the camera after hard movement knocked it crooked. */
+export const fixCamera = () => simple('lens', 1.35, [{ t: 0, pose: POSE.grip }, { t: 0.40, pose: POSE.lens }, { t: 0.58, pose: off(POSE.lens, 0.018, 0.012, 0.004, { curl: MAGC }) }, { t: 0.76, pose: off(POSE.lens, -0.004, -0.008, 0.006) }, { t: 0.90, pose: off(POSE.lens, 0.006, 0.004, 0) }, { t: 1.35, pose: POSE.grip }], [{ t: 0.40, name: 'lensTouch' }, { t: 0.60, name: 'lensTurn' }, { t: 0.80, name: 'lensSet' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.02, -0.05, 0.05, -0.30, -0.12, -0.10] }, { t: 0.95, v: [0.02, -0.05, 0.05, -0.26, -0.10, -0.08] }, { t: 1.35, v: [0, 0, 0, 0, 0, 0] }]);
+export const radioCall = (len = 1.7) => simple('radio', len + 0.75, [{ t: 0, pose: POSE.grip }, { t: 0.42, pose: POSE.radio }, { t: 0.42 + len, pose: off(POSE.radio, 0.006, -0.004, 0) }, { t: 0.75 + len, pose: POSE.grip }], [{ t: 0.40, name: 'radioKey' }, { t: 0.42 + len, name: 'radioEnd' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.01, -0.03, 0.03, -0.12, -0.06, -0.08] }, { t: 0.42 + len, v: [0.01, -0.03, 0.03, -0.10, -0.05, -0.06] }, { t: 0.75 + len, v: [0, 0, 0, 0, 0, 0] }]);
+export const shieldEyes = () => simple('shield', 0.85, [{ t: 0, pose: POSE.grip }, { t: 0.14, pose: POSE.shield }, { t: 0.42, pose: off(POSE.shield, 0.012, -0.012, 0.01) }, { t: 0.85, pose: POSE.grip }], [], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.14, v: [0.03, -0.05, 0.06, -0.12, -0.1, -0.15] }, { t: 0.85, v: [0, 0, 0, 0, 0, 0] }]);
+/** One-handed work: reaching out to cuff someone. */
+export const cuff = () => simple('cuff', 2.3, [{ t: 0, pose: POSE.grip }, { t: 0.4, pose: POSE.low }, { t: 0.8, pose: pose('cam', [-0.06, -0.24, -0.36], [0.2, -0.35, -0.9], [0.5, -0.8, 0], LOOSE, TH_OPEN) }, { t: 1.2, pose: pose('cam', [-0.02, -0.26, -0.42], [0.3, -0.3, -0.9], [0.6, -0.8, 0], FIST, TH_MAG) }, { t: 1.75, pose: pose('cam', [-0.05, -0.24, -0.38], [0.1, -0.35, -0.9], [0.5, -0.8, 0], FIST, TH_MAG) }, { t: 2.3, pose: POSE.grip }], [{ t: 0.75, name: 'cloth' }, { t: 1.2, name: 'zip' }], [{ t: 0, v: [0, 0, 0, 0, 0, 0] }, { t: 0.4, v: [0.05, -0.04, 0.10, 0.25, -0.35, 0.1] }, { t: 1.8, v: [0.05, -0.04, 0.10, 0.25, -0.35, 0.1] }, { t: 2.3, v: [0, 0, 0, 0, 0, 0] }]);
+
+const hA = { p: V(), q: new THREE.Quaternion() }, hB = { p: V(), q: new THREE.Quaternion() }, f = V(), s = V();
+/** Turns a named-space pose into a world wrist position and hand rotation. */
+export function resolve(rig, P, gunM, gunQ, camM, camQ, out) {
+  const gun = P.space === 'gun', q = gun ? gunQ : camQ;
+  out.p.copy(P.p).applyMatrix4(gun ? gunM : camM); f.copy(P.f).applyQuaternion(q); s.copy(P.s).applyQuaternion(q); rig.handQuat('L', f, s, out.q); return out;
+}
+/** Samples an action at time t. Writes the wrist target to `out` and the finger pose to the rig. */
+export function sample(rig, act, t, gunM, gunQ, camM, camQ, out) {
+  const K = act.keys; let i = 0; while (i < K.length - 1 && K[i + 1].t <= t) i++;
+  const a = K[i], b = K[Math.min(i + 1, K.length - 1)], span = Math.max(1e-4, b.t - a.t), u = a === b ? 0 : clamp((t - a.t) / span, 0, 1), e = b.ease === 'in' ? u * u : span > 0.16 ? smoother(u) : smooth(u);
+  resolve(rig, a.pose, gunM, gunQ, camM, camQ, hA); resolve(rig, b.pose, gunM, gunQ, camM, camQ, hB);
+  out.p.lerpVectors(hA.p, hB.p, e); out.q.slerpQuaternions(hA.q, hB.q, e);
+  // Long reaches travel in an arc rather than a straight line.
+  const d = hA.p.distanceTo(hB.p); if (d > 0.12) { f.set(-0.35, 0.1, -0.5).applyQuaternion(camQ); out.p.addScaledVector(f, Math.sin(e * Math.PI) * d * 0.16); }
+  const cu = a.pose.curl.map((r, j) => r.map((x, m) => x + (b.pose.curl[j][m] - x) * e)), th = a.pose.thumb.map((r, j) => r.map((x, m) => x + (b.pose.thumb[j][m] - x) * e));
+  rig.fingers('L', cu, th); return out;
+}
+export { basis };
