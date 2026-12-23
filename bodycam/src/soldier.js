@@ -70,13 +70,24 @@ export class Soldier extends Hostile {
       if (!this.goal && !near) { a.copy(this.chase.p); a.x += rand(-0.8, 0.8); a.z += rand(-0.8, 0.8); this.go(this.world.walkable(a.x, a.z) ? a.clone() : this.chase.p.clone()); this.wait = rand(0.8, 2.2); if (!this.goal) { this.chase = null; return [0, null, true]; } }
       if (this.goal && this.follow()) this.goal = null; const d = Math.hypot(this.chase.p.x - this.pos.x, this.chase.p.z - this.pos.z); return [this.goal ? (d > 14 ? 2.6 : 1.45) : 0, d < 9 ? this.chase.p : null, true];
     }
-    if (!J || J.done?.(this)) { this.job = M.job(this); this.goal = null; this.holdT = 0; this.arrived = false; return [0, null, this.alertT > 0]; }
+    if (!J || J.done?.(this)) { this.job = M.job(this); this.goal = null; this.gaze = null; this.holdT = 0; this.arrived = false; return [0, null, this.alertT > 0]; }
     if (!this.arrived) {
       if (!this.goal) { if (Math.hypot(J.p.x - this.pos.x, J.p.z - this.pos.z) < (J.near || 0.7)) { this.arrived = true; this.holdT = J.hold ?? rand(1, 4); return [0, J.look || null, this.alertT > 0]; } this.go(J.p.clone()); if (!this.goal) { this.job = null; return [0, null, false]; } }
       if (this.follow()) { this.goal = null; this.arrived = true; this.holdT = J.hold ?? rand(1, 4); } const careful = this.alertT > 0 || J.slow; return [J.wait > this.m.t ? 0 : careful ? 1.5 : J.run ? 2.9 : 1.75, null, careful];
     }
     if (J.work) { this.low = damp(this.low, 1, 7, dt); this.kneel = damp(this.kneel, 0.4, 5, dt); if (!M.working(this, J.work, dt)) { this.job = null; this.kneel = 0; } return [0, J.look, false]; }
-    this.kneel = 0; if ((this.holdT -= dt) < 0) this.job = null; if (J.crouch) this.low = damp(this.low, 0.8, 4, dt); return [0, J.look || null, this.alertT > 0 || !!J.look];
+    this.kneel = 0; if ((this.holdT -= dt) < 0) { this.job = null; this.goal = null; } if (J.crouch && !this.goal) this.low = damp(this.low, 0.8, 4, dt);
+    return this.keepWatch(dt, J);
+  }
+  /** Holding a spot the way a tense person does: looks from one thing to the next, lowers the gun, shuffles, fidgets. */
+  keepWatch(dt, J) {
+    const calm = this.alertT <= 0, G = (this.gaze ||= { t: 0, to: 0, at: 0, low: false, step: rand(1.5, 5), hand: rand(2, 9) });
+    if ((G.t -= dt) < 0) { const r = Math.random(); G.t = r < 0.55 ? rand(0.6, 1.6) : rand(1.6, 3.2); G.to = r < 0.55 ? rand(-0.45, 0.45) : r < 0.88 ? rand(-1.0, 1.0) : rand(-2.1, 2.1); G.low = calm && Math.random() < 0.45; }
+    G.at = damp(G.at, G.to, 5.5, dt); if (!calm) G.low = false;
+    if (this.goal) { if (this.follow()) this.goal = null; } else if ((G.step -= dt) < 0) { G.step = J.crouch ? rand(5, 9) : rand(2.8, 6.5); const an = rand(6.283), d = rand(0.5, 1.15); a.set(this.pos.x + Math.cos(an) * d, 0, this.pos.z + Math.sin(an) * d); if (this.world.walkable(a.x, a.z) && this.world.clear(this.eye, b.set(a.x, 1.4, a.z))) this.go(a.clone()); }
+    if (G.low && (G.hand -= dt) < 0) { G.hand = rand(7, 16); this.touch(Math.random() < 0.5 ? 'radio' : 'cam', rand(0.7, 1.4)); }
+    const base = J.look ? Math.atan2(J.look.x - this.pos.x, J.look.z - this.pos.z) : (G.base ??= this.homeYaw ?? this.yaw), y = base + G.at;
+    return [this.goal ? 0.85 : 0, c.set(this.pos.x + Math.sin(y) * 6, 0, this.pos.z + Math.cos(y) * 6), !G.low];
   }
   /** Standing still: eyes and muzzle wander over the likely directions, never frozen. */
   sweep() { const t = this.g.time * 0.35 + this.scan, base = this.homeYaw ?? this.yaw, y = base + noise1(t, this.seed) * 0.9; return c.set(this.pos.x + Math.sin(y) * 6, 0, this.pos.z + Math.cos(y) * 6); }

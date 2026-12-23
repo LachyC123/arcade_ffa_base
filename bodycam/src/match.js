@@ -96,15 +96,15 @@ export class Match {
     if (this.kind === 'bomb') {
       const D = this.dev, att = me.team === this.attack, fromS = me.team === this.attack, enemy = at(...(this.sideOf(other(me.team)) === 'south' ? SPAWN.south : SPAWN.north).mid);
       if (D.state === 'set') {
-        if (att) return { p: near(D.p, [3, 8.5]), look: a.copy(D.p).lerp(enemy, 0.3).clone(), hold: rand(6, 14), run: true, stay: true, crouch: Math.random() < 0.5 };
+        if (att) return { p: near(D.p, [3, 8.5]), look: a.copy(D.p).lerp(enemy, 0.3).clone(), hold: rand(4, 10), run: true, stay: true, crouch: Math.random() < 0.5 };
         const mates = this.up[me.team].filter((x) => x !== this.g.player && !x.target).sort((x, y) => x.pos.distanceTo(D.p) - y.pos.distanceTo(D.p)); if (mates[0] === me && (!D.who || D.who === me)) return { p: D.p.clone(), look: D.p, near: 1.1, run: true, work: 'defuse' }; return { p: near(D.p, [2, 6]), look: null, hold: rand(2, 5), run: true };
       }
       if (att) {
         if (D.state === 'dropped') { const n = this.up[me.team].filter((x) => x !== this.g.player).sort((x, y) => x.pos.distanceTo(D.p) - y.pos.distanceTo(D.p))[0]; if (n === me) return { p: D.p.clone(), near: 0.8, run: true, work: 'pick' }; }
         if (D.by === me) { if (me.step === 0) { me.step = 1; return { p: at(...me.way[0]), wait: rand(2, 4), hold: rand(2, 4), run: true }; } return { p: near(this.site.p, [0, 1.3], 24, false), near: 0.8, slow: true, work: 'plant', look: enemy }; }
-        if (me.step < 2) { const p = me.way[me.step++]; return { p: at(p[0], p[1]), hold: p[2] ? rand(1.5, 4) : rand(0, 0.8), run: true }; } return { p: near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(6, 13), slow: true, stay: true, crouch: Math.random() < 0.4 };
+        if (me.step < 2) { const p = me.way[me.step++]; return { p: at(p[0], p[1]), hold: p[2] ? rand(1.5, 4) : rand(0, 0.8), run: true }; } return { p: near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(4, 9), slow: true, stay: true, crouch: Math.random() < 0.4 };
       }
-      const post = me.post; return { p: near(post.p, [2, 9]), look: a.copy(post.p).lerp(enemy, 0.25).clone(), hold: rand(9, 20), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
+      const post = me.post; return { p: near(post.p, [2, 9]), look: a.copy(post.p).lerp(enemy, 0.25).clone(), hold: rand(5, 11), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
     }
     if (me.step < me.way.length && this.t < 70) { const p = me.way[me.step++], nx = me.way[Math.min(me.step, me.way.length - 1)]; return { p: near(at(p[0], p[1]), [0, 1.4], 12, false), look: p[2] ? at(nx[0], nx[1]) : null, hold: p[2] ? rand(2.5, 9) * (1.3 - me.nerve * 0.6) : rand(0.2, 1.4), run: me.step === 1, crouch: p[2] && Math.random() < 0.35 }; }
     const F = this.foes(me.team), f = F.length ? pick(F) : null; return { p: f ? near(f.pos, [2, 9], 16, false) : w.randomPoint(w.zones.hall.rect), hold: rand(0.8, 3) }; // late in a round, go hunting

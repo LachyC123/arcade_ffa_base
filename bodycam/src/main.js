@@ -63,7 +63,7 @@ class Game {
 
   // ---------------------------------------------------------------- flow
   /** Out of the scene now, freed once their replacements have been drawn. */
-  retire(list) { for (const h of list) { h.root.visible = h.gunRoot.visible = false; this.gone.push([h, this.frame + 3]); } }
+  retire(list) { for (const h of list) { if (h.retired) continue; h.retired = true; h.root.visible = h.gunRoot.visible = false; this.gone.push([h, this.frame + 3]); } }
   clearTimers() { this.timers = []; $('say').replaceChildren(); }
   /** A few soldiers waiting in the hall behind the menu. */
   placeTitle() {
@@ -75,7 +75,8 @@ class Game {
     this.audio.start(); this.audio.volume = +$('o-vol').value; if (this.audio.master) this.audio.master.gain.value = 0.9 * this.audio.volume; this.input.sens = +$('o-sens').value; const resume = this.mode === 'pause', kind = this.kind;
     if (!resume && kind === 'solo' && !this.chars) { $('go').disabled = true; $('go').querySelector('span').textContent = 'Reading people'; this.input.lock(); try { await this.people(); } catch { this.crowd = null; $('go').disabled = false; $('go').querySelector('span').textContent = 'Could not load, try again'; this.input.unlock(); return; } $('go').disabled = false; }
     if (!resume) {
-      this.match?.dispose(); this.match = null; hud.clear(); ownUnit(); this.clearTimers(); this.fx.tidy(); this.peek = false; this.hudT = 0; this.score = this.blank(); this.shots = 0; this.distance = 0; this.over = false; this.cutting = null; $('cut').className = ''; this.reboot(0); this.pipe.hurt = 0; this.player.contact = undefined; this.player.team = 'blue';
+      this.match?.dispose(); this.match = null; this.retire(this.hostiles); this.hostiles = []; hud.clear(); // nobody from the menu scene or the last job stays behind
+      ownUnit(); this.clearTimers(); this.fx.tidy(); this.peek = false; this.hudT = 0; this.score = this.blank(); this.shots = 0; this.distance = 0; this.over = false; this.cutting = null; $('cut').className = ''; this.reboot(0); this.pipe.hurt = 0; this.player.contact = undefined; this.player.team = 'blue';
       if (kind === 'solo') this.solo(); else { this.player.calledIn = true; this.match = new Match(this, { kind, size: +$('o-size').value, target: +$('o-target').value, level: $('o-level').value }); }
     }
     if ($('o-gyro').checked) this.gyro(true); this.mode = 'play'; $('say').hidden = false; $('menu').className = 'playing'; $('report').hidden = true; $('touch').hidden = !TOUCH || this.player.dead; this.input.enable(true); this.input.lock(); $('view').focus?.(); showKeys();
