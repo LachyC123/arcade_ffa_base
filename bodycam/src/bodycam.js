@@ -339,7 +339,7 @@ void main() {
   float exposure = 0.27 / exp2(ev * mix(0.80, 0.92, smoothstep(-4.0, 1.0, ev)));
   // Wide dynamic range: each part of the picture is pulled towards the middle by what is around it.
   float around = log2(max(dot(texture2D(tLocal, uvG).rgb, vec3(0.2126, 0.7152, 0.0722)) / uAround, 1e-4));
-  exposure *= exp2(clamp((ev - around) * 0.42, -1.2, 1.5));
+  exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
   col *= exposure * (1.0 - uFlash * 0.18);
 
   // Lens falloff.
@@ -362,7 +362,7 @@ void main() {
   vec2 g = vUv * uRes;
   float fine = hash(floor(g) + seed * 17.13) - 0.5, soft = blot(g * 0.52 + seed * 3.71) - 0.5;
   vec3 tint = vec3(blot(g * 0.17 + seed * 5.1), blot(g * 0.17 + seed * 9.7 + 11.0), blot(g * 0.17 + seed * 2.3 + 47.0)) - 0.5;
-  col += (fine * 0.030 + soft * 0.050 + tint * 0.024) * gain * mix(0.22, 1.0, dark);
+  col += (fine * 0.030 + soft * 0.050 + tint * 0.013) * gain * mix(0.22, 1.0, dark);
 
   if (uStamp.z > 0.0) { vec2 q = (vUv - uStamp.xy) / uStamp.zw; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) { vec2 t = texture2D(tStamp, q).ra; col = mix(col, vec3(t.x), t.y); } }
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);

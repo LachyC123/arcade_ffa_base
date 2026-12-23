@@ -167,7 +167,7 @@ class Game {
   /** Every face is covered at all times, standing or down, like footage cleared for release. */
   mosaic() {
     const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.player.body?.down ? [...this.hostiles, this.player.body] : this.hostiles) { if (h.own && !this.match?.watch) continue; h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 60) continue; if (this.faceShows(c.position, this.faceV, h)) h.seenFace = this.time; else if (!(this.time - h.seenFace < 0.3)) continue; /* any part in view counts, and the blur lets go late */ a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
-    list.sort((x, y) => x[0] - y[0]); list.slice(0, F.length).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.156 / z * (1 + 0.10 / z) * c.projectionMatrix.elements[5] * 0.5 + 0.0018, 1); });
+    list.sort((x, y) => x[0] - y[0]); list.slice(0, F.length).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.156 / z * (1 + 0.13 / z) * c.projectionMatrix.elements[5] * 0.5 + 0.0018, 1); });
   }
   /** Soft shadows where people stand or lie, nearest first. */
   ground() {

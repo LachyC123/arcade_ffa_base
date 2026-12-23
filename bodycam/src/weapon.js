@@ -32,7 +32,7 @@ export function makePistol(gltf, variant, dress) {
     const src = gltf.scene.getObjectByName('service_pistol_' + n);
     if (!src) continue;
     const o = src.clone(true);
-    o.traverse((m) => { if (m.isMesh) { m.material = dress(m.material); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
+    o.traverse((m) => { if (m.isMesh) { m.material = dress(m.material); m.material.color.multiplyScalar(0.7); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
     o.position.y -= dy;
     if (k === 'mag') o.position.x += 0.1;
     parts[k] = o; o.userData.home = o.position.clone(); o.userData.rot = o.quaternion.clone();

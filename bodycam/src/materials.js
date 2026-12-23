@@ -61,20 +61,21 @@ float gDust;
   // Follow the reflection through last frame's picture. w tells how much of it was found.
   vec4 mirror(vec3 from, vec3 dir, float rough) {
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTick * 0.61803);
-    float t = 0.03, step_ = 0.10, last = 0.0; t += step_ * j; vec4 c; vec2 uv;
-    for (int i = 0; i < 26; i++) {
+    float t = 0.03, step_ = 0.10, last = 0.0; t += step_ * j * 0.2; vec4 c; vec2 uv; bool front = true; // hardly any scatter: it would show as a pattern of dots along bright edges
+    for (int i = 0; i < 36; i++) {
       c = uSeenFrom * vec4(from + dir * t, 1.0); if (c.w < 0.06) return vec4(0.0);
       uv = c.xy / c.w * 0.5 + 0.5; if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
-      float behind = c.w - texture2D(tFar, uv).r;
-      if (c.w < 0.0) return vec4(0.0);
-      if (behind > 0.0 && behind < max(0.30, step_ * 1.7)) {
-        float a = last, b = t;
-        for (int k = 0; k < 5; k++) { float m = (a + b) * 0.5; c = uSeenFrom * vec4(from + dir * m, 1.0); if (c.w - texture2D(tFar, c.xy / c.w * 0.5 + 0.5).r > 0.0) b = m; else a = m; }
-        c = uSeenFrom * vec4(from + dir * b, 1.0); uv = c.xy / c.w * 0.5 + 0.5;
-        vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv);
-        return vec4(min(texture2D(tSeen, uv).rgb, vec3(26.0)), e.x * e.y);
+      bool now = c.w < texture2D(tFar, uv).r;
+      if (front && !now) { // went behind something: find where, and see whether it met the surface or only passed out of sight
+        float a = last, b = t, d = 0.0;
+        for (int k = 0; k < 7; k++) { float m = (a + b) * 0.5; c = uSeenFrom * vec4(from + dir * m, 1.0); d = c.w - texture2D(tFar, c.xy / c.w * 0.5 + 0.5).r; if (d > 0.0) b = m; else a = m; }
+        c = uSeenFrom * vec4(from + dir * b, 1.0); uv = c.xy / c.w * 0.5 + 0.5; d = c.w - texture2D(tFar, uv).r;
+        if (d < 0.10 + 0.025 * c.w) {
+          vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv);
+          return vec4(min(texture2D(tSeen, uv).rgb, vec3(26.0)), e.x * e.y);
+        }
       }
-      last = t; t += step_; step_ *= 1.20;
+      front = now; last = t; t += step_; step_ *= 1.135;
     }
     if (texture2D(tFar, uv).r < 45.0) return vec4(0.0);
     vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv); return vec4(min(texture2D(tSeen, uv).rgb, vec3(26.0)), e.x * e.y);
@@ -136,10 +137,11 @@ vec3 col = mix(cA, cB, kB);
 col *= mix(0.74, 1.18, n3.r) * mix(0.86, 1.1, n1.b);
 if (!onFloor && vWNrm.y > -0.7) {
   float g = exp(-max(vWPos.y, 0.0) * 3.2) * (0.55 + 0.6 * n2.r);
-  // Runs are thin, start and stop, and only show where water once got in.
-  float streak = texture2D(tNoise, vec2(np.x * 2.35 + n2.r * 0.03 + n3.g * 0.05, np.y * 0.19)).g;
-  float damp = smoothstep(0.50, 0.68, n1.g * 0.7 + n3.b * 0.3);
-  col *= 1.0 - uExtra.w * clamp(g * 0.75 + smoothstep(0.58, 0.86, streak) * damp * (0.12 + 0.36 * n1.r), 0.0, 0.8);
+  // Runs start where water once got in, never at even distances, and fade on the way down.
+  float where = texture2D(tNoise, vec2(np.x * 0.17, 0.371)).r, bend = texture2D(tNoise, vec2(np.x * 0.093, 0.713)).b;
+  float streak = texture2D(tNoise, vec2(np.x * 0.62 + bend * 1.9 + n2.r * 0.02, np.y * 0.05 + 0.2)).g * 0.62 + texture2D(tNoise, vec2(np.x * 2.9 + where * 2.3 + n3.g * 0.04, np.y * 0.11)).r * 0.38;
+  float damp = smoothstep(0.50, 0.68, n1.g * 0.7 + n3.b * 0.3) * smoothstep(0.46, 0.66, where * 0.6 + bend * 0.4);
+  col *= 1.0 - uExtra.w * clamp(g * 0.75 + smoothstep(0.56, 0.78, streak) * damp * 0.40, 0.0, 0.8);
 } else if (onFloor) {
   col *= 1.0 - uExtra.w * (0.42 * fm.r * (0.5 + n2.r));
   float solid = (1.0 - kB);
