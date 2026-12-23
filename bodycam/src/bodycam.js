@@ -219,7 +219,7 @@ uniform vec3 uCover; // which edge still lets light in, and how much the floor c
 uniform sampler2D tPrev;
 uniform vec3 uBand; // rows lit by a muzzle flash while the sensor was reading out
 float gBand = 1.0;
-uniform vec4 uFaces[8]; // xy = centre uv, z = radius (fraction of height), w = active
+uniform vec4 uFaces[11]; // xy = centre uv, z = radius (fraction of height), w = active
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 
@@ -235,7 +235,7 @@ vec2 lens(vec2 uv, float k) {
 
 vec3 src(vec2 uv) {
   float asp = uRes.x / uRes.y;
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 11; i++) {
     vec4 f = uFaces[i];
     if (f.w < 0.5) continue;
     vec2 d = (uv - f.xy) * vec2(asp, 1.0);
@@ -375,7 +375,7 @@ export class BodycamPipeline {
     this.sun = null;      // DirectionalLight whose shadow map lights the dust
     this.haze = 0.05;
     this.frame = 0;
-    this.cover = new THREE.Vector3(); this.smudge = 0.22; this.drops = Array.from({ length: 12 }, () => new THREE.Vector4()); this.faces = Array.from({ length: 8 }, () => new THREE.Vector4());
+    this.cover = new THREE.Vector3(); this.smudge = 0.22; this.drops = Array.from({ length: 12 }, () => new THREE.Vector4()); this.faces = Array.from({ length: 11 }, () => new THREE.Vector4());
     this._reset = true;
     this._prevViewProj = new THREE.Matrix4();
     this._viewProj = new THREE.Matrix4();

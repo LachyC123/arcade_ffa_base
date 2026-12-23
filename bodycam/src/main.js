@@ -20,6 +20,7 @@ const KIT = { blue: [['entry1'], ['soldier3', 1], ['soldier1', 1], ['soldier2', 
 const CHARS = ['Male_Adult_05', 'Male_Adult_07', 'Male_Adult_11', 'Male_Adult_20'], ROOMS = [['hall', 5], ['offA', 1], ['offB', 1.4], ['offC', 1.4], ['offD', 1.4], ['wash', 1.5], ['bay', 2], ['corr', 1.1]];
 const store = { get(k, d) { try { return localStorage.getItem('halden.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('halden.' + k, v); } catch { /* private mode */ } } };
 const a = V(), b = V();
+const FACE = [[0, 0.13], [0, -0.09], [0.1, 0.02], [-0.1, 0.02], [0.07, 0.1], [-0.07, 0.1]];
 
 class Game {
   constructor() {
@@ -162,8 +163,13 @@ class Game {
   keeps(h) { return Object.values(this.slots).some((l) => l.includes(h.skin)); }
   /** Every face is covered at all times, standing or down, like footage cleared for release. */
   mosaic() {
-    const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.player.body?.down ? [...this.hostiles, this.player.body] : this.hostiles) { if (h.own && !this.match?.watch) continue; h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 60) continue; if (this.world.clear(c.position, this.faceV) || this.world.clear(c.position, b.copy(this.faceV).setY(this.faceV.y + 0.13)) || this.world.clear(c.position, h.eye)) h.seenFace = this.time; else if (!(this.time - h.seenFace < 0.3)) continue; /* any part in view counts, and the blur lets go late */ a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
-    list.sort((x, y) => x[0] - y[0]); list.slice(0, 8).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.150 / z * c.projectionMatrix.elements[5] * 0.5, 1); });
+    const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.player.body?.down ? [...this.hostiles, this.player.body] : this.hostiles) { if (h.own && !this.match?.watch) continue; h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 60) continue; if (this.faceShows(c.position, this.faceV, h)) h.seenFace = this.time; else if (!(this.time - h.seenFace < 0.3)) continue; /* any part in view counts, and the blur lets go late */ a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
+    list.sort((x, y) => x[0] - y[0]); list.slice(0, F.length).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.151 / z * (1 + 0.07 / z) * c.projectionMatrix.elements[5] * 0.5, 1); });
+  }
+  /** Whether any part of a face can be seen: the middle, the brow, the chin and both cheeks. */
+  faceShows(from, f, h) {
+    const w = this.world; if (w.clear(from, f) || w.clear(from, h.eye)) return true; const l = Math.hypot(f.x - from.x, f.z - from.z) || 1, x = -(f.z - from.z) / l, z = (f.x - from.x) / l;
+    for (const [s, y] of FACE) if (w.clear(from, b.set(f.x + x * s, f.y + y, f.z + z * s))) return true; return false;
   }
   /** Trade pixels for frame rate, slowly, and only when it is clearly needed. */
   adapt(ms) { this.avg = damp(this.avg ?? ms, ms, 1.2, ms / 1000); this.adaptT = (this.adaptT || 0) + ms / 1000; if (this.adaptT < 2.5 || window.__shots) return; this.adaptT = 0; const old = this.scale; if (this.avg > 27) { this.scale = Math.max(0.5, this.scale * 0.86); this.retry = this.time + 20; } else if (this.avg < 18 && this.scale < 1 && this.time > (this.retry || 0)) { this.scale = Math.min(1, this.scale * 1.08); this.retry = this.time + 12; } if (old !== this.scale) this.size(); }
