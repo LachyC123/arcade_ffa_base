@@ -37,7 +37,7 @@ export class Legs {
 
   /**
    * o: pos, yaw   the body; mv 0..1 walking; psi direction of travel seen from the hips; amp stride length against the clip's;
-   *    phase, win when each foot is down; stance 0..1 a shooting stance; hot quicker steps; drop metres to sink; onFoot(foot, hard)
+   *    phase, win when each foot is down; stance 0..1 a shooting stance; hot quicker steps; drop metres to sink; splay how far the knees point out; onFoot(foot, hard)
    */
   solve(dt, o) {
     const { pos, yaw, mv, psi, amp } = o, walking = mv > 0.4, F = this.feet, sp = Math.sin(psi), cp = Math.cos(psi); let worst = null, score = 1;
@@ -74,7 +74,7 @@ export class Legs {
     }
     need = Math.min(need, 0.22); this.sag = need > this.sag ? damp(this.sag, need, 45, dt) : damp(this.sag, need, 9, dt);
     up.matrixWorld.decompose(e, q, h); a.copy(this.lean).setY(-o.drop - this.sag).applyQuaternion(q.invert()).divide(h); P.position.add(a); P.updateMatrixWorld(true);
-    for (const f of F) this.leg(f, yaw);
+    for (const f of F) this.leg(f, yaw, o.splay);
   }
   strip(f) { return f.fq; }
 
@@ -83,9 +83,9 @@ export class Legs {
   begin(f, o, k) { const er = f.out.distanceTo(f.D); f.on = false; f.free = false; f.step = { t: 0, dur: (o.hot ? 0.23 : 0.33) * k * rand(0.92, 1.12) * (1 + Math.min(0.35, er * 0.5)), up: 0.035 + Math.min(0.06, er * 0.16), from: f.out.clone(), yaw: f.outYaw }; }
 
   /** Two bones from the hip to the ankle, keeping the knee and the twist the clip had. */
-  leg(f, yaw) {
+  leg(f, yaw, splay = 0) {
     const yl = yaw + angDiff(f.outYaw, yaw) * 0.55, H = a.setFromMatrixPosition(f.T.matrixWorld), D = b.copy(f.A).sub(H), L = clamp(D.length(), 0.25, (f.a + f.b) * 0.9985); D.normalize(); q.setFromAxisAngle(UP, yl);
-    const k = clamp((f.a * f.a + L * L - f.b * f.b) / (2 * f.a * L), -1, 1), pole = c.set(0, 0, 0.05).add(f.bend).applyQuaternion(q); pole.addScaledVector(D, -pole.dot(D)).normalize();
+    const k = clamp((f.a * f.a + L * L - f.b * f.b) / (2 * f.a * L), -1, 1), pole = c.set(f.g * splay, 0, 0.05).add(f.bend).applyQuaternion(q); pole.addScaledVector(D, -pole.dot(D)).normalize();
     const K = d.copy(H).addScaledVector(D, f.a * k).addScaledVector(pole, f.a * Math.sqrt(Math.max(0, 1 - k * k)));
     const o0 = e.copy(f.d0).normalize().applyQuaternion(q), n0 = h.copy(K).sub(H).normalize(), tq = f.nt || (f.nt = Q()), cq = f.nc || (f.nc = Q()); tq.setFromUnitVectors(o0, n0).multiply(q).multiply(f.tq);
     e.copy(f.d1).normalize().applyQuaternion(q); h.copy(H).addScaledVector(D, L).sub(K).normalize(); cq.setFromUnitVectors(e, h).multiply(q).multiply(f.cq);

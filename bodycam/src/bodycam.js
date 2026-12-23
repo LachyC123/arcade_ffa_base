@@ -229,9 +229,10 @@ void main() {
   float target = clamp(m.x / max(m.y, 1e-3), -7.0, 3.5);
   float prev = texture2D(tPrev, vec2(0.5)).r;
   // Stopping down for a bright doorway is quicker than recovering in the dark.
-  float speed = target > prev ? 3.2 : 1.3;
-  float v = uReset > 0.5 ? target : prev + (target - prev) * (1.0 - exp(-uDt * speed));
-  gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
+  // It works in steps, runs a little past the mark, and comes back, like every cheap camera does.
+  float rate = target > prev ? 5.4 : 2.7, was = texture2D(tPrev, vec2(0.5)).g, d = min(uDt, 0.05);
+  float speed = was + ((target - prev) * rate * rate - 1.35 * rate * was) * d;
+  gl_FragColor = uReset > 0.5 ? vec4(target, 0.0, 0.0, 1.0) : vec4(prev + speed * d, speed, 0.0, 1.0);
 }
 `;
 
@@ -257,7 +258,7 @@ uniform sampler2D tLocal;
 uniform sampler2D tExposure;
 ${LENS_FN}
 uniform float uTime;
-uniform float uHurt;
+uniform float uDazed; // stops the camera has closed down after a flash
 uniform float uGlitch;
 uniform float uFlash;
 uniform float uSmudge; // dust and grease on the glass
@@ -326,7 +327,7 @@ void main() {
   col = max(mix(mix(col, mean, 0.30 + 0.45 * corner), col * (1.0 + clamp(edge, -0.5, 0.65) * 0.62 * (1.0 - corner)), hard), 0.0);
 
   vec3 bloom = texture2D(tBloom, uvG).rgb / uLevels;
-  float haze = 0.075;
+  float haze = 0.075 + uFlash * 0.20; // a flash floods the glass
   if (uSmudge > 0.01) {
     vec2 sp = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
     float a1 = blot(sp * 3.1 + 4.0), a2 = blot(sp * vec2(5.0, 9.0) + sp.yx * 3.0), a3 = blot(sp * 26.0);
@@ -354,7 +355,10 @@ void main() {
   // Wide dynamic range: each part of the picture is pulled towards the middle by what is around it.
   float around = log2(max(dot(texture2D(tLocal, uvG).rgb, vec3(0.2126, 0.7152, 0.0722)) / uAround, 1e-4));
   exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
-  col *= exposure * (1.0 - uFlash * 0.18);
+  // Cheap wide glass bounces the brightest things back across the middle of the picture.
+  vec2 back = 1.0 - uvG; vec3 g1 = texture2D(tLocal, mix(vec2(0.5), back, 0.62)).rgb / uAround, g2 = texture2D(tLocal, mix(vec2(0.5), back, 1.35)).rgb / uAround;
+  float lift = 3.0 * exp2(ev); col += max(g1 - lift, 0.0) * vec3(0.0030, 0.0042, 0.0040) + max(g2 - lift, 0.0) * vec3(0.0034, 0.0026, 0.0030);
+  col *= exposure * exp2(-uDazed);
 
   // Lens falloff.
   col *= mix(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35));
@@ -364,10 +368,6 @@ void main() {
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(l), col, 0.93);
   col *= mix(vec3(0.965, 1.012, 1.02), vec3(1.02, 1.0, 0.965), smoothstep(0.10, 0.85, l));
-
-  // Damage: colour drains and the edges close in.
-  col = mix(col, vec3(l) * vec3(1.05, 0.82, 0.80), uHurt * 0.65);
-  col *= 1.0 - uHurt * smoothstep(0.10, 0.45, r2) * 0.75;
 
   col = mix(12.92 * col, 1.055 * pow(max(col, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
 
@@ -467,9 +467,8 @@ export class BodycamPipeline {
     this.levels = bloomLevels;
     this.samples = samples;
     this.fisheye = 0.42;
-    this.hurt = 0;
     this.glitch = 0;
-    this.flash = 0;
+    this.flash = this.dazed = 0;
     this.band = new THREE.Vector3();
     this.aoEnabled = true;
     this.sun = null;      // DirectionalLight whose shadow map lights the dust
@@ -500,7 +499,7 @@ export class BodycamPipeline {
     this.mAdapt = mat(ADAPT_FRAG, { tLum: U(null), tPrev: U(null), uDt: U(0), uReset: U(1) });
     this.mLens = mat(LENS_FRAG, {
       tSrc: U(null), tBloom: U(null), tExposure: U(null), uRes: U(new THREE.Vector2()), uTime: U(0),
-      uFisheye: U(0), uHurt: U(0), uGlitch: U(0), uFlash: U(0), uFaces: U(this.faces), uFaceN: U(0), tLocal: U(null), uLevels: U(bloomLevels), uAround: U(bloomLevels - 3), tStamp: U(null), uStamp: U(new THREE.Vector4()), uCover: U(this.cover), uSmudge: U(0), uDrops: U(null), uWetLens: U(0), tPrev: U(null), uBand: U(new THREE.Vector3()),
+      uFisheye: U(0), uDazed: U(0), uGlitch: U(0), uFlash: U(0), uFaces: U(this.faces), uFaceN: U(0), tLocal: U(null), uLevels: U(bloomLevels), uAround: U(bloomLevels - 3), tStamp: U(null), uStamp: U(new THREE.Vector4()), uCover: U(this.cover), uSmudge: U(0), uDrops: U(null), uWetLens: U(0), tPrev: U(null), uBand: U(new THREE.Vector3()),
     });
 
     this.mMove = mat(MOVE_FRAG, { tDepth: U(null), uInvViewProj: this.mBlur.uniforms.uInvViewProj, uPrevViewProj: this.mBlur.uniforms.uPrevViewProj, uRes: this.mLens.uniforms.uRes, uFisheye: this.mLens.uniforms.uFisheye });
@@ -529,6 +528,9 @@ export class BodycamPipeline {
     for (let i = 0; i < this.levels; i++) this.rtBloom.push(target(w >> (i + 1), h >> (i + 1)));
     this._reset = true;
   }
+
+  /** A muzzle flash, k how much of it the lens caught. The picture blows out, then the camera stops down too far and has to find its way back. */
+  burn(k) { this.flash = Math.max(this.flash, k); this.dazed = Math.min(0.95, this.dazed + 0.46 * Math.min(1, k)); }
 
   _pass(material, dst, clear = true) {
     this._quad.material = material;
@@ -628,7 +630,7 @@ export class BodycamPipeline {
     u.uRes.value.set(this.w, this.h);
     u.uTime.value = time % 1000;
     u.uFisheye.value = this.fisheye;
-    u.uHurt.value = this.hurt;
+    u.uDazed.value = this.dazed;
     u.uGlitch.value = this.glitch;
     u.uFlash.value = this.flash; u.uSmudge.value = this.smudge; u.uDrops.value = this.drops; u.uWetLens.value = this.drops.some((d) => d.w > 0.02) ? 1 : 0;
     u.tPrev.value = this.rtOld.texture;

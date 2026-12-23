@@ -101,6 +101,14 @@ export class Audio {
     S.metal = many(3, () => { const n = N(0.8), b = rand(0.8, 1.3); return mix(n, [ring(n, [620 * b, 1130 * b, 1910 * b, 2870 * b, 4300 * b], [0.22, 0.16, 0.12, 0.07, 0.04], [0.6, 0.9, 1, 0.8, 0.5]), 0.28], [env(white(n), sr, (t) => Math.exp(-t / 0.004)), 0.9]); });
     S.whiz = many(4, () => { const n = N(0.2), f = rand(2400, 3400), hi = biquad(white(n), sr, 'bp', f * 1.25, 2.2), lo = biquad(white(n), sr, 'bp', f * 0.8, 2.2), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr - 0.05, k = clamp(t / 0.02 + 0.5, 0, 1); y[i] = lerp(hi[i], lo[i], k) * (t < 0 ? Math.exp(t / 0.006) * 0.5 : Math.exp(-t / 0.026)) * 2.6 + (t > 0 ? (Math.random() * 2 - 1) * Math.exp(-t / 0.0011) * 1.1 : 0); } return y; });
     S.flesh = many(3, () => { const n = N(0.2); return mix(n, [env(biquad(white(n), sr, 'lp', 420), sr, (t) => Math.exp(-t / 0.03)), 4], [env(biquad(white(n), sr, 'bp', 1300, 0.6), sr, (t) => Math.exp(-t / 0.012)), 1]); });
+    // What a chest feels of its own pistol, a plate carrier taking a round, a helmet, a bullet leaving steel, and plaster coming down.
+    S.thump = many(3, () => { const n = N(0.34), y = new Float32Array(n), f = rand(44, 52); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * (f + 120 * Math.exp(-t / 0.016)) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.075); } return drive(mix(n, [y, 1.5], [env(biquad(white(n), sr, 'lp', 340), sr, (t) => Math.exp(-t / 0.022)), 2.2]), 1.6, 0.8); });
+    S.plate = many(3, () => { const n = N(0.3), b = rand(0.88, 1.14); return mix(n, [env(biquad(white(n), sr, 'lp', 520), sr, (t) => Math.exp(-t / 0.022)), 4.4], [ring(n, [410 * b, 905 * b, 1530 * b, 2480 * b], [0.030, 0.022, 0.014, 0.009], [1, 0.8, 0.5, 0.3]), 0.34], [env(white(n), sr, (t) => Math.exp(-t / 0.0022)), 0.8]); });
+    S.helmet = many(3, () => { const n = N(0.3), b = rand(0.9, 1.12); return mix(n, [ring(n, [760 * b, 1720 * b, 2930 * b, 4350 * b], [0.045, 0.034, 0.020, 0.012], [0.9, 1, 0.6, 0.3]), 0.32], [env(biquad(white(n), sr, 'bp', 1500, 0.6), sr, (t) => Math.exp(-t / 0.010)), 1.8], [env(biquad(white(n), sr, 'lp', 460), sr, (t) => Math.exp(-t / 0.03)), 2.4]); });
+    S.rico = many(4, () => { const n = N(0.62), y = new Float32Array(n), f0 = rand(2300, 3300), k = rand(0.16, 0.30), w = rand(38, 74); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * f0 * (0.36 + 0.64 * Math.exp(-t / k)) / sr; y[i] = (Math.sin(ph) + 0.35 * Math.sin(ph * 2.03)) * (0.6 + 0.4 * Math.sin(6.2832 * w * t)) * Math.min(1, t * 220) * Math.exp(-t / 0.15) * 0.34; } return mix(n, [y, 1], [env(biquad(white(n), sr, 'bp', 3600, 0.8), sr, (t) => Math.exp(-t / 0.05)), 0.25]); });
+    S.chips = many(4, () => { const n = N(0.95), y = grains(n, 34, 1500, 6200, 0.0022); return biquad(mix(n, [y, 0.7], [env(biquad(white(n), sr, 'bp', 3000, 0.4), sr, (t) => Math.min(1, t * 40) * Math.exp(-t / 0.16)), 0.18]), sr, 'hp', 900); });
+    // Just faster than sound: a hard tick with nothing in front of it.
+    S.crack = many(4, () => { const n = N(0.16), y = new Float32Array(n), L = N(rand(0.00025, 0.0004)); for (let i = 0; i < L; i++) y[i] = 1 - 2 * i / L; return drive(mix(n, [y, 3], [env(white(n), sr, (t) => Math.exp(-t / 0.0016)), 1.6], [env(biquad(white(n), sr, 'hp', 1900), sr, (t) => Math.exp(-t / 0.016)), 0.55]), 1.5, 0.95); });
     S.fall = many(3, () => { const n = N(0.6), o = N(rand(0.12, 0.2)); const th = env(biquad(white(n), sr, 'lp', 150), sr, (t) => Math.exp(-t / 0.06)); return mix(n, [th, 9], [th, 5, o], [env(biquad(white(n), sr, 'bp', 1500, 0.5), sr, (t) => Math.exp(-t / 0.09)), 0.5]); });
     S.drip = many(4, () => { const n = N(0.12), f = rand(900, 1900), y = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * f * (1 + t * 7) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.018) * 0.4; } return y; });
     S.splash = many(5, () => { // a boot into a film of water: a slap, then loose drops
@@ -175,9 +183,11 @@ export class Audio {
     src.start(c.currentTime + delay); return src;
   }
 
-  ownShot() {
-    this.play('shot', { gain: 1.5, wet: 0.85 }); this.play('action', { gain: 0.45, delay: 0.035, wet: 0.2 }); this.knock('bump', 0.45, rand(0.8, 0.95), 0.03); this.knock('tick', 0.5, 1, 0.045);
-    this.duck(0.5, 0.09);
+  ownShot(room = 0) {
+    this.play('shot', { gain: 1.7, wet: 1.05 }); this.play('action', { gain: 0.5, delay: 0.031, wet: 0.2 }); this.knock('thump', 1.15, rand(0.92, 1.06)); this.knock('bump', 0.6, rand(0.8, 0.95), 0.03); this.knock('tick', 0.6, 1, 0.045); if (Math.random() < 0.6) this.knock('cloth', 0.6, rand(1, 1.2), 0.05);
+    // In a big hall the far wall answers.
+    if (room) { this.play('shotFar', { gain: 0.34, wet: 0.9, delay: 0.10 + room * 0.05, rate: rand(0.94, 1.02), lp: 1900 }); this.play('shotFar', { gain: 0.17, wet: 1.1, delay: 0.23 + room * 0.08, rate: rand(0.88, 0.96), lp: 1100 }); }
+    this.duck(0.42, 0.10);
   }
   /** Somebody else's shot, either side's: loud and torn close by, a flat crack across the hall, a thud through a wall. */
   farShot(pos) {
@@ -185,7 +195,10 @@ export class Audio {
     this.duck(1 - (0.12 + 0.5 * near * near) * h.g, 0.05 + h.d / SOUND);
   }
   /** A bullet going by: the small crack of something just faster than sound, and the tear of the air behind it. */
-  whiz(from, to) { this.play('whiz', { gain: 2.2, wet: 0.25, pos: from, to, h: { ...from, d: 1.4, g: 1, lp: 0, vis: true } }); }
+  whiz(from, to, near = 0.5) {
+    const h = { x: from.x, y: from.y, z: from.z, d: 1.4, g: 1, lp: 0, vis: true }; this.play('crack', { gain: 0.9 + near * 1.7, wet: 0.7, pos: from, h: { ...h } }); this.play('whiz', { gain: 1.5 + near * 1.6, wet: 0.25, pos: from, to, h });
+    if (near > 0.45) { this.knock('tick', 0.5 * near, rand(0.8, 1.1)); this.duck(1 - 0.35 * near, 0.05); }
+  }
   blast(pos, d) { this.play('boom', { gain: 3.4, pos, wet: 2, carry: 3 }); this.duck(0.12); if (d < 26) this.ring(1.5 - d / 26); this.mic?.jolt(clamp(1.6 - d / 24, 0.2, 1.4), this.knock, 1); }
   duck(k, wait) { this.mic?.duck(k, wait); }
 

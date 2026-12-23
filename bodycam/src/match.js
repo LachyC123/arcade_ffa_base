@@ -7,6 +7,7 @@ import { Soldier } from './soldier.js';
 import { cuff } from './hands.js';
 import { ChestCam } from './chestcam.js';
 import * as hud from './hud.js';
+import { post, wayRound } from './tactics.js';
 import { clamp, pick, rand } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), at = (x, y) => V(x, 0, -y), a = V(), b = V();
@@ -83,7 +84,15 @@ export class Match {
   report(who, e) { const I = this.intel[who.team], r = I.get(e), now = this.g.time; if (r && now - r.t < 6 && r.sure) { r.p.copy(e.pos); r.t = now; } else I.set(e, { p: e.pos.clone(), t: now, first: now, by: who, sure: true }); }
   heard(who, e, p, kind) { const I = this.intel[who.team], r = I.get(e), now = this.g.time; if (r && r.sure && now - r.t < 2.5) return; if (kind === 'step' && r && now - r.t < 2) return; I.set(e, { p: p.clone(), t: now - (kind === 'step' ? 2 : 0), first: now, by: who, sure: false }); }
   /** Freshest thing this one could act on. News from the others takes a moment to arrive. */
-  hot(me) { let best = null, bs = 1e9; const now = this.g.time; for (const [e, r] of this.intel[me.team]) { if (e.dead || now - r.t > 7 || (r.by !== me && now - r.first < 0.8)) continue; const d = r.p.distanceTo(me.pos), s = d + (now - r.t) * 2; if (s < bs) { bs = s; best = { p: r.p, t: r.t, d }; } } return best; }
+  hot(me) { let best = null, bs = 1e9; const now = this.g.time; for (const [e, r] of this.intel[me.team]) { if (e.dead || now - r.t > 7 || (r.by !== me && now - r.first < 0.8)) continue; const d = r.p.distanceTo(me.pos), s = d + (now - r.t) * 2; if (s < bs) { bs = s; best = { p: r.p, t: r.t, d, e }; } } return best; }
+  /** Team-mates (not the player) already busy with this one. */
+  others(me, e) { return this.up[me.team].filter((x) => x !== me && x !== this.g.player && (x.target === e || x.job?.flank === e || (x.hold && x.lost < 8))); }
+  /** One goes round while the rest keep them looking the wrong way. Never two at once on the same side. */
+  flank(me, e, p) {
+    const now = this.g.time, T = this.talk, key = me.team + 'Flank'; if (now < (T[key] || 0) || me.job?.work || this.up[me.team].some((x) => x.job?.flank)) return false; T[key] = now + 1.2; const o = this.others(me, e)[0] || me, W = wayRound(this.w, me.pos, p, o.pos); if (!W) return false;
+    T[key] = now + rand(4, 8); me.job = { p: W.p, look: p.clone(), hold: rand(1.5, 3.5), near: 0.8, flank: e }; me.arrived = false; me.chase = null; me.hold = null; me.nest = null; me.goal = W.p; me.path = W.path; me.pi = 1; me.running = false; this.count('flank'); me.call('flank'); return true;
+  }
+  count(k) { const n = (this.did ||= {}); n[k] = (n[k] || 0) + 1; }
   contact(who, e) {
     if (who.team !== 'blue') return; const g = this.g, now = g.time; if (now < this.talk.blue) return; this.talk.blue = now + rand(4.5, 7); const z = this.w.zoneAt(e.pos).name, n = this.foes('blue').filter((x) => x !== e && x.pos.distanceTo(e.pos) < 5).length + 1;
     g.audio.play('radio', { gain: 0.42, wet: 0.03, rate: rand(1.0, 1.15) }); g.say(who.name, pick([`Contact, ${PLACE[z]}!`, `${n > 1 ? (n === 2 ? 'Two' : 'Three') : 'One'} in the ${PLACE[z]}!`, `They're in the ${PLACE[z]}!`]), 2.2); who.touch?.('radio', 1.7); if (Math.random() < 0.4) g.later(2, () => g.player.copy());
@@ -96,15 +105,15 @@ export class Match {
     if (this.kind === 'bomb') {
       const D = this.dev, att = me.team === this.attack, fromS = me.team === this.attack, enemy = at(...(this.sideOf(other(me.team)) === 'south' ? SPAWN.south : SPAWN.north).mid);
       if (D.state === 'set') {
-        if (att) return { p: near(D.p, [3, 8.5]), look: a.copy(D.p).lerp(enemy, 0.3).clone(), hold: rand(4, 10), run: true, stay: true, crouch: Math.random() < 0.5 };
+        if (att) return { p: post(w, D.p, [3, 8.5], enemy) || near(D.p, [3, 8.5]), look: a.copy(D.p).lerp(enemy, 0.3).clone(), hold: rand(4, 10), run: true, stay: true, crouch: Math.random() < 0.5 };
         const mates = this.up[me.team].filter((x) => x !== this.g.player && !x.target).sort((x, y) => x.pos.distanceTo(D.p) - y.pos.distanceTo(D.p)); if (mates[0] === me && (!D.who || D.who === me)) return { p: D.p.clone(), look: D.p, near: 1.1, run: true, work: 'defuse' }; return { p: near(D.p, [2, 6]), look: null, hold: rand(2, 5), run: true };
       }
       if (att) {
         if (D.state === 'dropped') { const n = this.up[me.team].filter((x) => x !== this.g.player).sort((x, y) => x.pos.distanceTo(D.p) - y.pos.distanceTo(D.p))[0]; if (n === me) return { p: D.p.clone(), near: 0.8, run: true, work: 'pick' }; }
         if (D.by === me) { if (me.step === 0) { me.step = 1; return { p: at(...me.way[0]), wait: rand(2, 4), hold: rand(2, 4), run: true }; } return { p: near(this.site.p, [0, 1.3], 24, false), near: 0.8, slow: true, work: 'plant', look: enemy }; }
-        if (me.step < 2) { const p = me.way[me.step++]; return { p: at(p[0], p[1]), hold: p[2] ? rand(1.5, 4) : rand(0, 0.8), run: true }; } return { p: near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(4, 9), slow: true, stay: true, crouch: Math.random() < 0.4 };
+        if (me.step < 2) { const p = me.way[me.step++]; return { p: at(p[0], p[1]), hold: p[2] ? rand(1.5, 4) : rand(0, 0.8), run: true }; } return { p: post(w, this.site.p, [2.5, 8], enemy) || near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(4, 9), slow: true, stay: true, crouch: Math.random() < 0.4 };
       }
-      const post = me.post; return { p: near(post.p, [2, 9]), look: a.copy(post.p).lerp(enemy, 0.25).clone(), hold: rand(5, 11), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
+      const S = me.post; return { p: post(w, S.p, [2, 9], enemy) || near(S.p, [2, 9]), look: a.copy(S.p).lerp(enemy, 0.25).clone(), hold: rand(5, 11), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
     }
     if (me.step < me.way.length && this.t < 70) { const p = me.way[me.step++], nx = me.way[Math.min(me.step, me.way.length - 1)]; return { p: near(at(p[0], p[1]), [0, 1.4], 12, false), look: p[2] ? at(nx[0], nx[1]) : null, hold: p[2] ? rand(2.5, 9) * (1.3 - me.nerve * 0.6) : rand(0.2, 1.4), run: me.step === 1, crouch: p[2] && Math.random() < 0.35 }; }
     const F = this.foes(me.team), f = F.length ? pick(F) : null; return { p: f ? near(f.pos, [2, 9], 16, false) : w.randomPoint(w.zones.hall.rect), hold: rand(0.8, 3) }; // late in a round, go hunting
@@ -140,6 +149,7 @@ export class Match {
   // ------------------------------------------------------------------ kills
   down(x, by, head) {
     const g = this.g; this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (x.team === 'blue' && x !== g.player && this.phase === 'live') { this.talk.blue = Math.min(this.talk.blue, g.time + 0.6); const m = this.mates(x).find((y) => y !== g.player); if (m && Math.random() < 0.7) g.later(rand(0.5, 1), () => { if (!m.dead) g.say(m.name, pick([`${x.name} is down!`, `We lost ${x.name}.`, `${x.name}'s hit, ${x.name}'s down!`]), 2); }); }
+    if (by && by.team !== x.team && this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && !m.target && m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)) { m.alertT = 10; m.startle(0.4); this.heard(m, by, V(by.pos.x + rand(-1.5, 1.5), 0, by.pos.z + rand(-1.5, 1.5)), 'shot'); }
     if (this.watch?.who === x) this.watch.t = 3.4; this.paint(true);
   }
 

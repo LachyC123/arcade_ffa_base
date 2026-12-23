@@ -465,7 +465,8 @@ export class World {
     for (let i = 0; i <= s; i++) if (!this.walkable(a.x + (b.x - a.x) * i / s, a.z + (b.z - a.z) * i / s)) return false;
     return true;
   }
-  path(from, to) {
+  /** `cost(x, z)` makes some floor less attractive than other floor. Shortcuts then stay off it too. */
+  path(from, to, cost = null) {
     const n = this.nav, s = this.nearestCell(from.x, from.z), e = this.nearestCell(to.x, to.z);
     if (s < 0 || e < 0) return null;
     const id = ++n.id, ex = e % n.nx, ey = (e / n.nx) | 0, heap = [[0, s]];
@@ -481,7 +482,7 @@ export class World {
         if (!i && !j) continue;
         const q = k + j * n.nx + i; if (!n.g[q] || n.closed[q] === id) continue;
         if (i && j && (!n.g[k + i] || !n.g[k + j * n.nx])) continue;
-        const c = n.cost[k] + (i && j ? 1.414 : 1) * (n.near[q] ? 1.7 : 1);
+        const c = n.cost[k] + (i && j ? 1.414 : 1) * ((n.near[q] ? 1.7 : 1) + (cost ? cost(n.x0 + (q % n.nx + 0.5) * n.c, -(n.y0 + (((q / n.nx) | 0) + 0.5) * n.c)) : 0));
         if (n.stamp[q] !== id || c < n.cost[q]) { n.cost[q] = c; n.stamp[q] = id; n.from[q] = k; push(c + h(q), q); }
       }
     }
@@ -489,8 +490,9 @@ export class World {
     const pts = [];
     for (let k = e; k >= 0; k = n.from[k]) pts.push(new THREE.Vector3(n.x0 + (k % n.nx + 0.5) * n.c, 0, -(n.y0 + (((k / n.nx) | 0) + 0.5) * n.c)));
     pts.reverse();
+    const at = (i) => cost(pts[i].x, pts[i].z), cheap = (a, b) => { const top = Math.max(at(a), at(b)); for (let k = 1; k < 6; k++) { const u = k / 6; if (cost(pts[a].x + (pts[b].x - pts[a].x) * u, pts[a].z + (pts[b].z - pts[a].z) * u) > top) return false; } return true; };
     const out = [pts[0]]; let a = 0;
-    while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 40); while (b > a + 1 && !this.lineWalkable(pts[a], pts[b])) b--; out.push(pts[b]); a = b; }
+    while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 40); while (b > a + 1 && !(this.lineWalkable(pts[a], pts[b]) && (!cost || cheap(a, b)))) b--; out.push(pts[b]); a = b; }
     return out;
   }
 }

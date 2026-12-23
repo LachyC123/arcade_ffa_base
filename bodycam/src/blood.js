@@ -113,7 +113,8 @@ export class Blood {
       this.mist(out, d.clone().multiplyScalar(head ? 4.6 : 3.2), head ? 13 : 6, head ? 1.6 : 1.05, (head ? 0.72 : 0.5) * k); for (let i = (head ? 24 : 11) * k; i > 0; i--) this.fling(out, this.cone(d, head ? 0.42 : 0.30).multiplyScalar(rand(1.2, head ? 7.5 : 5.5)), rand(0.0010, 0.0022) + 0.0028 * Math.random() ** 5);
       const h = this.w.raycast(out, this.cone(d, 0.06), head ? 3.6 : 2.6); if (h) { const l = h.distance; this.later.push({ t: this.now + l / 11, f: () => this.splash(h, d, clamp((head ? 0.24 : 0.15) + l * (head ? 0.17 : 0.13), 0.12, 0.62) * rand(0.85, 1.15), (head || l < 0.9) && !down) }); }
     }
-    if (own) { for (let i = rand(0, head ? 6 : 2.4) | 0; i > 0; i--) this.speck(); return; } this.onLens(p, back, 0.9, head ? 1.3 : 0.9); if (through) this.onLens(out, d, 0.75, head ? 2.1 : 1.5);
+    if (own) return; // our own lens faces the other way: none of it is ours
+    this.onLens(p, back, 0.9, head ? 1.3 : 0.9); if (through) this.onLens(out, d, 0.75, head ? 2.1 : 1.5);
   }
   cone(d, s) { return V(d.x + gauss() * s, d.y + gauss() * s, d.z + gauss() * s).normalize(); }
   /** Close enough, and in the way: it gets on the glass. */

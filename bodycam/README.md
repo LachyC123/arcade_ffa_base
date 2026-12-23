@@ -14,6 +14,12 @@ Team shooter for the browser, seen through a bodycam. Built with three.js. No bu
 
 Everyone but you is played by the computer. A hit to the head always kills, for both sides.
 
+They fight from cover: hide, lean or stand up to shoot, and move after a few looks. While one keeps you busy another may go round the side. They fire at the corner you ducked behind, reload out of sight, slow down before a blind bend, and call to each other. **Bots** in the menu sets how quickly they notice and how much of this they do.
+
+Nothing is drawn on the screen when you are hit. The blow throws the camera away from where the shot came from, the picture tears for a moment, the sound goes dull, and a leg, an arm or the plate each take it differently. A near miss cracks past the ear on its side and the body ducks away from it.
+
+If flashes bother you, set **Muzzle flash** in the menu to Softer.
+
 ## Controls
 
 | | Keyboard and mouse | Touch |
@@ -41,7 +47,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 |---|---|
 | `src/main.js`, `src/quality.js` | Game loop, menus, quality levels |
 | `src/match.js`, `src/hud.js` | Rounds, the bomb, radio calls, score |
-| `src/soldier.js` | Team-mates and opponents: routes, hunting, jobs |
+| `src/soldier.js`, `src/tactics.js` | Team-mates and opponents: cover, flanking, hunting, jobs |
 | `src/player.js` | Officer: body, camera mount, aim sway, recoil, balance |
 | `src/hands.js`, `src/ik.js`, `src/weapon.js` | Reloads, hand poses, pistol |
 | `src/motion.js`, `src/input.js` | Phone motion, touch, mouse and keyboard |
