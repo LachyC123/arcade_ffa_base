@@ -51,9 +51,17 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
 | `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
 | `src/gait.js`, `src/legs.js` | Walking from motion capture, feet that stay where they are put |
-| `src/fx.js`, `src/blood.js` | Muzzle flash, smoke, dust, blood |
+| `src/fx.js`, `src/blood.js`, `src/paper.js` | Muzzle flash, smoke, sparks, dust, dripping water, blood, loose paper |
 | `src/audio.js` | Recorded and synthesised sounds, and where they come from |
 | `src/mic.js` | The camera's microphone, and the noise of the camera being moved |
+
+## The picture
+
+The room is lit once, offline, by a path tracer, and the result is stored with the building. Sun, torch and muzzle flash are added live. Standing water mirrors what the camera saw a moment ago, so people and windows show up in it, and rings run out from feet, falling cases and drips.
+
+The camera then does what a small sensor and a cheap recorder do: a wide lens, one line of the picture after another, exposure that hunts, smeared noise in the shadows, over-sharpened edges, and compression that falls apart into blocks when things move fast.
+
+`?q=low`, `medium`, `high` or `ultra` in the address picks the quality by hand.
 
 ## The pistol
 

@@ -2,6 +2,7 @@
 // casings, dropped magazines and the dust that hangs in the sunbeams.
 import * as THREE from 'three';
 import { Blood } from './blood.js';
+import { MIRROR } from './materials.js';
 import { clamp, rand } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -82,6 +83,7 @@ export class FX {
       fragmentShader: 'varying vec3 vL; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vL * smoothstep(1.0, 0.2, d), 1.0); }',
     });
     this.motes = new THREE.Points(mg, this.moteMat); this.motes.frustumCulled = false; this.motes.renderOrder = 7; this.motes.visible = false; if (quality.name === 'low') mg.setDrawRange(0, 450); s.add(this.motes);
+    this.leaks = [[1.4, 3.6, 7.6, 2.3], [15.0, 1.4, 7.6, 1.6], [5.6, 16.7, 7.6, 3.1], [12.2, 15.8, 7.6, 1.1], [17.5, 3.6, 7.6, 4.0], [17.3, 40.5, 4.6, 2.0], [7.0, 37.5, 3.0, 1.4]].map(([x, n, top, every]) => ({ x, z: -n, top, every, t: rand(0, every), tone: rand(0.8, 1.25) }));
     this.loose = []; this.blood = new Blood(this, quality);
   }
 
@@ -96,7 +98,7 @@ export class FX {
   }
 
   muzzle(pos, quat, own) {
-    const dir = V(1, 0, 0).applyQuaternion(quat);
+    const dir = V(1, 0, 0).applyQuaternion(quat); if (pos.y < 1.1) this.papers?.push(tv.copy(pos).addScaledVector(dir, 0.5), 1.1, 1.2);
     // The burn lasts about a millisecond. Some frames catch it, some do not, and a
     // rolling shutter often catches it on only part of the picture.
     const seen = Math.random() < (own ? 0.78 : 0.88), power = seen ? rand(0.55, 1.15) : rand(0, 0.12);
@@ -120,17 +122,33 @@ export class FX {
     const n = hit.normal;
     const kind = hit.object.userData.surface, metal = /metal|steel|pipe|rust|beam|iron|cable|prop/.test(kind || ''), p = hit.point;
     if (kind !== 'prop') { tq.setFromUnitVectors(zz, n).multiply(new THREE.Quaternion().setFromAxisAngle(zz, rand(6.28))); this.holes.setMatrixAt(this.hi++ % HOLES, tm.compose(tv.copy(p).addScaledVector(n, 0.002), tq, ts.setScalar(rand(0.09, 0.15)))); this.holes.instanceMatrix.needsUpdate = true; ts.set(1, 1, 1); }
-    const c = metal ? [0.5, 0.46, 0.42] : [0.72, 0.68, 0.61];
+    const red = !metal && /brick/.test(kind || ''), wood = /wood|skirt/.test(kind || ''), c = metal ? [0.5, 0.46, 0.42] : wood ? [0.62, 0.50, 0.36] : red ? [0.74, 0.56, 0.47] : [0.72, 0.68, 0.61];
+    if (metal) for (let i = rand(5, 15) | 0; i > 0; i--) { const s = rand(1.5, 8), o = this.puff(tv.copy(p).addScaledVector(n, 0.01), V().copy(n).multiplyScalar(s * 0.7).addScaledVector(dir, -s * 0.15).add(V(rand(-0.6, 0.6), rand(-0.3, 0.8), rand(-0.6, 0.6)).multiplyScalar(s)), { size: rand(0.004, 0.008), grow: 0, life: rand(0.06, 0.34), a: 0.9, drag: 1.2, lift: -9.8 }); o.c.set(11, 5.2, 1.5); }
+    if (p.y > 1.2 && !metal && !wood && Math.abs(n.y) < 0.5) for (let i = 0; i < 5; i++) this.puff(tv.copy(p).addScaledVector(n, 0.04), V(rand(-0.1, 0.1), rand(-0.3, 0), rand(-0.1, 0.1)).addScaledVector(n, 0.1), { size: rand(0.02, 0.05), grow: rand(0.15, 0.4), life: rand(0.9, 1.9), a: rand(0.12, 0.28), c, drag: 1.2, lift: -1.6 }); // loosened plaster runs down the wall
     for (let i = 0; i < (metal ? 3 : 8); i++) this.puff(tv.copy(p).addScaledVector(n, 0.03), V().copy(n).multiplyScalar(rand(0.5, 3.6)).add(V(rand(-0.7, 0.7), rand(-0.4, 0.8), rand(-0.7, 0.7))), { size: rand(0.05, 0.12), grow: rand(0.5, 1.5), life: rand(0.6, 2.6), a: rand(0.3, 0.62), c, drag: 4, lift: -0.06 });
     for (let i = 0; i < (metal ? 3 : 9); i++) this.spawn(this.bits, tv.copy(p).addScaledVector(n, 0.02), V().copy(n).multiplyScalar(rand(0.8, 4)).add(V(rand(-1.6, 1.6), rand(-0.4, 2.2), rand(-1.6, 1.6))), 24, rand(0.4, 1.7));
     this.audio.play(metal ? 'metal' : 'concrete', { gain: metal ? 0.5 : 0.75, pos: p, wet: 0.8 });
+  }
+
+  /** A ring runs out over standing water. The oldest of eight makes room for it. */
+  ripple(x, z, k = 0.5) { const R = MIRROR.uRing.value; let o = R[0]; for (const r of R) { if (r.z < 0) { o = r; break; } if (r.z * 4 - r.w > o.z * 4 - o.w) o = r; } o.set(x, -z, 0, k); }
+  /** Rain is still finding its way through the roof. A drop hangs, falls, and lands in the same puddle every time. */
+  water(dt, camera) {
+    for (const r of MIRROR.uRing.value) if (r.z >= 0 && (r.z += dt) > 3.2) r.z = -1;
+    for (const d of this.leaks) {
+      if ((d.t -= dt) > 0) continue; const h = d.top, far = Math.hypot(d.x - camera.position.x, d.z - camera.position.z);
+      if (!d.fall) { d.fall = true; d.t = Math.sqrt(2 * h / 9.8); if (far < 13) { const o = this.puff(tv.set(d.x, h, d.z), V(0, 0, 0), { size: 0.007, grow: 0, life: d.t, a: 0.85, drag: 0, lift: -9.8, c: [1.5, 1.5, 1.5] }); o.c.addScalar(0.03); } continue; }
+      d.fall = false; d.t = d.every * rand(0.75, 1.3); if (far > 18) continue; this.ripple(d.x, d.z, 0.42);
+      if (far < 9) for (let i = 0; i < 4; i++) this.puff(tv.set(d.x, 0.02, d.z), V(rand(-0.35, 0.35), rand(0.5, 1.2), rand(-0.35, 0.35)), { size: 0.006, grow: 0, life: rand(0.10, 0.2), a: 0.7, drag: 0.4, lift: -9.8, c: [1.4, 1.4, 1.4] });
+      this.audio.play('drip', { gain: 0.42, wet: 1.2, pos: { x: d.x, y: 0.05, z: d.z }, rate: d.tone * rand(0.96, 1.05) });
+    }
   }
 
   /** Between rounds: dropped guns, magazines and blood go, bullet holes and brass stay. */
   tidy() { for (const l of this.loose) l.o.removeFromParent(); this.loose = []; for (const p of this.puffs) p.life = 0; this.blood.clear(); }
 
   /** A device going off: one white frame, then a room full of dust. */
-  blast(p) {
+  blast(p) { this.papers?.push(tv.copy(p), 9, 6);
     this.light.position.copy(p).setY(1.1); this.light.intensity = 900; this.lt = 0.05; const f = this.flashes[0]; f.t = 0.05; f.m.forEach((o, i) => { const u = o.material.uniforms; o.visible = i === 1; u.uP.value.copy(p); u.uD.value.set(0, 1, 0); u.uS.value.set(1.5, 4.5); u.uSeed.value = Math.random() * 7; u.uHeat.value = 1.6; });
     for (let i = 0; i < 46; i++) { const an = rand(6.283), e = rand(0.05, 1), v = rand(3, 15); this.puff(tv.copy(p).add(V(rand(-0.2, 0.2), rand(0, 0.3), rand(-0.2, 0.2))), V(Math.cos(an) * v * (1 - e * 0.4), e * v * 0.6, Math.sin(an) * v * (1 - e * 0.4)), { size: rand(0.4, 1.0), grow: rand(1.4, 3.4), life: rand(2.6, 6), a: rand(0.3, 0.6), c: i % 3 ? [0.62, 0.58, 0.52] : [0.16, 0.15, 0.14], drag: 2.8, lift: 0.18 }); }
     for (let i = 0; i < 70; i++) this.spawn(this.bits, p, V(rand(-9, 9), rand(1, 10), rand(-9, 9)), 30, rand(0.8, 2.6));
@@ -145,7 +163,7 @@ export class FX {
 
   update(dt, camera, sun, torch) {
     this.world.probeAt(camera.position, this.probe); const zn = this.world.zoneAt(camera.position, this.zone); if (zn !== this.zone) { this.zone = zn; for (const m of this.solidMats) this.world.setZone(m, zn); }
-    this.blood.update(dt, camera); let q = 0;
+    this.blood.update(dt, camera); this.water(dt, camera); let q = 0;
     for (const o of this.puffs) {
       const i = q++;
       if (o.life > 0) { o.life -= dt; const k = Math.min(1, 1 - o.life / o.max); o.v.multiplyScalar(Math.exp(-o.drag * dt)); o.v.y += o.lift * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < 0.03) o.p.y = 0.03; o.rot += o.rv * dt; this.pPos.setXYZW(i, o.p.x, o.p.y, o.p.z, o.size + o.grow * (1 - (1 - k) ** 3)); this.pCol.setXYZW(i, o.c.x, o.c.y, o.c.z, o.a * (1 - k) ** 1.6 * Math.min(1, k * 14)); this.pRot.setXY(i, o.rot, o.seed); } else this.pPos.setW(i, 0);
@@ -156,7 +174,7 @@ export class FX {
       pool.items.forEach((o, i) => {
         if (!o.on) return; dirty = true; o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt);
         const a = o.w.length(); if (a > 0.01) o.q.premultiply(tq.setFromAxisAngle(tv.copy(o.w).divideScalar(a), a * dt));
-        if (o.p.y < 0.007) { o.p.y = 0.007; const hard = -o.v.y; if (o.shell && hard > 0.35 && o.hits++ < 5) this.audio.play('casing', { gain: clamp(hard * 0.22, 0.05, 0.6), pos: o.p, wet: 0.5 }); o.v.y = hard > 0.35 ? hard * rand(0.28, 0.45) : 0; o.v.x *= 0.62; o.v.z *= 0.62; o.w.multiplyScalar(0.55); if (o.v.lengthSq() < 0.01 && ++o.rest > 4) { o.on = false; tv.set(1, 0, 0).applyQuaternion(o.q); o.q.setFromAxisAngle(up, Math.atan2(-tv.z, tv.x)); } }
+        if (o.p.y < 0.007) { o.p.y = 0.007; const hard = -o.v.y; if (o.shell && hard > 1.2 && this.world.wetAt(o.p) > 0.3) { this.ripple(o.p.x, o.p.z, 0.22); o.v.set(0, 0, 0); } if (o.shell && hard > 0.35 && o.hits++ < 5) this.audio.play('casing', { gain: clamp(hard * 0.22, 0.05, 0.6), pos: o.p, wet: 0.5 }); o.v.y = hard > 0.35 ? hard * rand(0.28, 0.45) : 0; o.v.x *= 0.62; o.v.z *= 0.62; o.w.multiplyScalar(0.55); if (o.v.lengthSq() < 0.01 && ++o.rest > 4) { o.on = false; tv.set(1, 0, 0).applyQuaternion(o.q); o.q.setFromAxisAngle(up, Math.atan2(-tv.z, tv.x)); } }
         pool.m.setMatrixAt(i, tm.compose(o.p, o.q, ts.setScalar(o.s)));
       }); if (dirty) pool.m.instanceMatrix.needsUpdate = true;
     }

@@ -103,6 +103,9 @@ export class Audio {
     S.flesh = many(3, () => { const n = N(0.2); return mix(n, [env(biquad(white(n), sr, 'lp', 420), sr, (t) => Math.exp(-t / 0.03)), 4], [env(biquad(white(n), sr, 'bp', 1300, 0.6), sr, (t) => Math.exp(-t / 0.012)), 1]); });
     S.fall = many(3, () => { const n = N(0.6), o = N(rand(0.12, 0.2)); const th = env(biquad(white(n), sr, 'lp', 150), sr, (t) => Math.exp(-t / 0.06)); return mix(n, [th, 9], [th, 5, o], [env(biquad(white(n), sr, 'bp', 1500, 0.5), sr, (t) => Math.exp(-t / 0.09)), 0.5]); });
     S.drip = many(4, () => { const n = N(0.12), f = rand(900, 1900), y = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 6.2832 * f * (1 + t * 7) / sr; y[i] = Math.sin(ph) * Math.exp(-t / 0.018) * 0.4; } return y; });
+    S.splash = many(5, () => { // a boot into a film of water: a slap, then loose drops
+      const n = N(0.42), y = mix(n, [env(biquad(white(n), sr, 'bp', rand(1500, 2300), 0.5), sr, (t) => Math.min(1, t / 0.004) * Math.exp(-t / 0.045)), 1.1], [env(biquad(white(n), sr, 'hp', 3800), sr, (t) => Math.min(1, t / 0.012) * Math.exp(-t / 0.11)), 0.32]);
+      for (let k = 0; k < 9; k++) { const at = N(rand(0.03, 0.26)), f = rand(1100, 3600), a = rand(0.04, 0.16); let ph = 0; for (let i = 0; i < N(0.05) && at + i < n; i++) { const t = i / sr; ph += 6.2832 * f * (1 + t * 9) / sr; y[at + i] += Math.sin(ph) * Math.exp(-t / 0.010) * a; } } return y; });
     S.zip = many(1, () => { const n = N(0.55), y = grains(n, 0, 1, 1); for (let k = 0; k < 26; k++) { const at = N(0.03 + k * 0.016); for (let i = 0; i < 260; i++) y[at + i] += (Math.random() * 2 - 1) * Math.exp(-i / 34) * 0.7; } return biquad(y, sr, 'hp', 1500); });
     S.beep = many(1, () => { const n = N(0.42), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr, on = (t < 0.12) || (t > 0.2 && t < 0.32); y[i] = on ? Math.sin(6.2832 * 2350 * t) * 0.32 + Math.sin(6.2832 * 4700 * t) * 0.07 : 0; } return y; });
     S.sniff = many(3, () => { const n = N(0.34), y = biquad(biquad(white(n), sr, 'hp', 900), sr, 'lp', rand(3200, 4600)); for (let i = 0; i < n; i++) { const t = i / sr; y[i] *= (Math.exp(-(((t - 0.09) / 0.045) ** 2)) + 0.7 * Math.exp(-(((t - 0.23) / 0.035) ** 2))) * 0.6; } return y; });
@@ -212,6 +215,6 @@ export class Audio {
     this.muffle.frequency.setTargetAtTime(lerp(18000, 900, clamp(this.deaf, 0, 1) ** 0.5), t, 0.05); this.toneG.gain.setTargetAtTime(clamp(this.deaf, 0, 1) ** 1.5 * 0.05, t, 0.05);
     let best = null, bd = 1e9; for (const l of lamps) { if (!l.on) continue; const d = Math.hypot(l.x - p.x, -l.y - p.z); if (d < bd) { bd = d; best = l; } }
     if (best) { set(this.buzzP.positionX, best.x); set(this.buzzP.positionY, best.z); set(this.buzzP.positionZ, -best.y); }
-    if ((this.nextDrip -= dt) < 0) { this.nextDrip = rand(1.2, 5.5); this.play('drip', { gain: 0.5, wet: 1.4, pos: { x: p.x + rand(-9, 9), y: 0.3, z: p.z + rand(-9, 9) } }); }
+    if ((this.nextDrip -= dt) < 0) { this.nextDrip = rand(1.2, 5.5); if (Math.random() < 0.4) this.play('drip', { gain: 0.3, wet: 1.4, pos: { x: p.x + rand(-9, 9), y: 0.3, z: p.z + rand(-9, 9) } }); }
   }
 }

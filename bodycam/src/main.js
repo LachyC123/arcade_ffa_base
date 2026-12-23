@@ -5,6 +5,7 @@ import { BodycamPipeline } from './bodycam.js';
 import { PRESETS, TOUCH, pickQuality } from './quality.js';
 import { Audio } from './audio.js';
 import { FX } from './fx.js';
+import { Papers } from './paper.js';
 import { Player } from './player.js';
 import { Hostile, raySeg } from './hostile.js';
 import { Match, ownUnit } from './match.js';
@@ -20,13 +21,14 @@ const KIT = { blue: [['entry1'], ['soldier3', 1], ['soldier1', 1], ['soldier2', 
 const CHARS = ['Male_Adult_05', 'Male_Adult_07', 'Male_Adult_11', 'Male_Adult_20'], ROOMS = [['hall', 5], ['offA', 1], ['offB', 1.4], ['offC', 1.4], ['offD', 1.4], ['wash', 1.5], ['bay', 2], ['corr', 1.1]];
 const store = { get(k, d) { try { return localStorage.getItem('halden.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('halden.' + k, v); } catch { /* private mode */ } } };
 const a = V(), b = V();
+const SOFT = [['Pelvis', 0.20], ['Spine2', 0.21], ['L_Calf', 0.12], ['R_Calf', 0.12], ['L_Foot', 0.115], ['R_Foot', 0.115]];
 const FACE = [[0, 0.13], [0, -0.09], [0.1, 0.02], [-0.1, 0.02], [0.07, 0.1], [-0.07, 0.1]];
 
 class Game {
   constructor() {
     const saved = store.get('q', 'auto'); this.q = saved !== 'auto' && PRESETS[saved] ? { name: saved, ...PRESETS[saved] } : pickQuality();
     const r = (this.r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__shots })); r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
-    this.camera = new THREE.PerspectiveCamera(86, 1, 0.035, 900); this.audio = new Audio(this.q.name === 'low'); this.pipe = new BodycamPipeline(r, { bloomLevels: this.q.bloom, samples: this.q.samples });
+    this.camera = new THREE.PerspectiveCamera(86, 1, 0.035, 900); this.audio = new Audio(this.q.name === 'low'); this.pipe = new BodycamPipeline(r, { bloomLevels: this.q.bloom, samples: this.q.samples, codec: this.q.codec, bodies: this.q.bodies }); this.pipe.mirror = this.q.mirror;
     this.input = new Input($('view'), $('touch'), TOUCH); this.input.onPause = () => this.pause(); this.hostiles = []; this.match = null; this.gone = []; this.timers = []; this.time = 0; this.frame = 0; this.mode = 'load'; this.scale = 1; this.distance = 0; this.shots = 0; this.score = this.blank(); this.faceV = V();
     addEventListener('resize', () => this.size()); this.size(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play') this.pause(); });
   }
@@ -44,7 +46,7 @@ class Game {
     this.slots = Object.fromEntries(Object.entries(KIT).map(([t, l]) => [t, l.map(([n, dark]) => ({ gltf: body[n], map: dark ? black[n] : null }))]));
     for (const c of anims.animations) { const n = c.clone(); n.tracks = n.tracks.filter((t) => !/Finger/.test(t.name)); this.clips[c.name] = n; }
     step(0.9, 'Setting exposure'); await new Promise((r) => setTimeout(r, 30)); this.r.shadowMap.needsUpdate = true; w.captureProbes(); this.pipe.sun = w.sun;
-    this.fx = new FX(w, this.audio, this.q); this.pipe.drops = this.fx.blood.specks; this.fx.blood.on = $('o-blood').value !== 'off'; this.fx.band = (y0, y1) => this.pipe.band.set(y0, y1, 1); this.size(); this.player = new Player(this, arms, pistol); this.slots.you = [{ gltf: body.entry1, map: null }]; this.player.body = new Fallen(this, body.entry1, this.clips, pistol, this.slots.you[0]); step(0.96); this.placeTitle(); await new Promise((r) => setTimeout(r, 30));
+    this.fx = new FX(w, this.audio, this.q); this.papers = this.fx.papers = new Papers(w, this.q.name === 'low' ? 4 : 8); this.pipe.drops = this.fx.blood.specks; this.fx.blood.on = $('o-blood').value !== 'off'; this.fx.band = (y0, y1) => this.pipe.band.set(y0, y1, 1); this.size(); this.player = new Player(this, arms, pistol); this.slots.you = [{ gltf: body.entry1, map: null }]; this.player.body = new Fallen(this, body.entry1, this.clips, pistol, this.slots.you[0]); step(0.96); this.placeTitle(); await new Promise((r) => setTimeout(r, 30));
     // Draw once with everything switched on so nothing has to compile mid-fight.
     this.fx.muzzle(V(0, 1, 4), new THREE.Quaternion(), true); this.player.setTorch(true, true); this.pipe.render(w.scene, this.camera, 1 / 60, 0); this.player.setTorch(false, true); step(1); this.mode = 'title';
   }
@@ -156,9 +158,9 @@ class Game {
       if (!this.over) this.score.t += dt; const i = this.input.poll(dt), M = this.match; if (M?.phase === 'prep') { i.moveX = i.moveY = 0; i.fire = false; } if (TOUCH) this.assist(dt); if (i.shout) this.shout(); P.update(dt, i); for (const h of this.hostiles) h.update(dt); if (M) { M.update(dt, i); this.glance(dt, i.board); if (this.cutting && (this.cutting.t -= dt) < 0) { const f = this.cutting.fn; if (f) { this.cutting = { t: 0.16 }; f(); } else { this.cutting = null; $('cut').className = ''; } } if (P.dead) $('touch').hidden = true; else if (TOUCH) $('touch').hidden = false; } else if (P.dead && !this.over) { $('touch').hidden = true; this.finish(false); }
       const n = !M && !P.dead && !P.act && this.near(), el = $('hint'); el.classList.toggle('on', !!n); if (n) el.textContent = TOUCH ? 'Tap the voice button to cuff' : 'T  Cuff';
     }
-    if (this.mode !== 'end') this.fx.update(dt, this.camera, w.sun, P.torchState); const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone;
+    if (this.mode !== 'end') { this.fx.update(dt, this.camera, w.sun, P.torchState); w.breeze(this.time); this.papers.update(dt, [P, ...this.hostiles]); } const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone;
     const busy = play && this.hostiles.some((h) => (h.speed > 0.15 || h.raise > 0.05 || (h.down && !h.rag.done)) && h.pos.distanceTo(P.pos) < 34); if (this.frame < 4 || (busy && this.frame % this.q.shadowEvery === 0) || this.frame % 45 === 0) w.sun.shadow.needsUpdate = true;
-    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.pipe.hurt = this.match?.watch ? 0 : P.hurt; this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 22, dt); this.mosaic();
+    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.pipe.hurt = this.match?.watch ? 0 : P.hurt; this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 22, dt); this.mosaic(); this.ground();
   }
   /** Materials of a kit are shared between rounds and must outlive the body that wore them. */
   keeps(h) { return Object.values(this.slots).some((l) => l.includes(h.skin)); }
@@ -166,6 +168,11 @@ class Game {
   mosaic() {
     const c = this.camera, F = this.pipe.faces, list = []; for (const f of F) f.w = 0; for (const h of this.player.body?.down ? [...this.hostiles, this.player.body] : this.hostiles) { if (h.own && !this.match?.watch) continue; h.face(this.faceV); const d = this.faceV.distanceTo(c.position); if (d > 60) continue; if (this.faceShows(c.position, this.faceV, h)) h.seenFace = this.time; else if (!(this.time - h.seenFace < 0.3)) continue; /* any part in view counts, and the blur lets go late */ a.copy(this.faceV).applyMatrix4(c.matrixWorldInverse); if (a.z > -0.1) continue; list.push([d, this.faceV.clone().project(c), -a.z]); }
     list.sort((x, y) => x[0] - y[0]); list.slice(0, F.length).forEach(([, p, z], i) => { if (Math.abs(p.x) < 1.3 && Math.abs(p.y) < 1.3) F[i].set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, 0.156 / z * (1 + 0.10 / z) * c.projectionMatrix.elements[5] * 0.5 + 0.0018, 1); });
+  }
+  /** Soft shadows where people stand or lie, nearest first. */
+  ground() {
+    const O = this.pipe.occ, c = this.camera.position, L = this.hostiles.filter((h) => h.root.visible && h.pos.distanceTo(c) < 26).sort((x, y) => x.pos.distanceToSquared(c) - y.pos.distanceToSquared(c)); let n = 0;
+    for (const h of L) { if (n + SOFT.length > O.length) break; const B = h.rig.bones; for (const [k, r] of SOFT) { const e = B[k]?.matrixWorld.elements; if (e) O[n++].set(e[12], e[13], e[14], r); } } this.pipe.occN = n;
   }
   /** Whether any part of a face can be seen: the middle, the brow, the chin and both cheeks. */
   faceShows(from, f, h) {

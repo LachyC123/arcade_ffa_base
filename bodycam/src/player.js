@@ -23,7 +23,7 @@ export class Player {
     this.g = game; const w = (this.world = game.world);
     this.probe = Array.from({ length: 6 }, () => V()); this.mats = [];
     const dress = (m) => { const c = m.clone(); w.dynamic(c, this.probe); this.mats.push(c); return c; };
-    this.armsRoot = armsGltf.scene; this.armsRoot.traverse((o) => { if (o.isMesh) { if (o.isSkinnedMesh) o.geometry = roundOff(o.geometry, w.q.torchShadow > 600 ? 2 : 1); o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; o.material.userData.u.tNoise = { value: w.noise }; o.material.color.multiplyScalar(0.72); o.castShadow = false; o.receiveShadow = true; } });
+    this.armsRoot = armsGltf.scene; this.armsRoot.traverse((o) => { if (o.isMesh) { if (o.isSkinnedMesh) o.geometry = roundOff(o.geometry, w.q.torchShadow > 600 ? 2 : 1); o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; o.material.userData.u.tNoise = { value: w.noise }; o.material.color.setScalar(1); o.castShadow = false; o.receiveShadow = true; } });
     w.scene.add(this.armsRoot); this.rig = new Rig(this.armsRoot);
     this.gun = makePistol(gunGltf, 'a', dress); this.gunRoot = this.gun.root; this.gunRoot.matrixAutoUpdate = false; this.gunRoot.traverse((o) => { o.castShadow = false; }); w.scene.add(this.gunRoot);
     this.magHome = m1.compose(this.gun.parts.mag.position, this.gun.parts.mag.quaternion, V(1, 1, 1)).clone();
@@ -150,7 +150,7 @@ export class Player {
     const g = this.g, a = g.audio, hard = F * F;
     this.sp.y.kick(-0.26 * hard - 0.05); this.sp.p.kick(-0.30 * hard + rand(-0.12, 0.12) * F); this.sp.r.kick(s * 0.26 * F + rand(-0.2, 0.2) * F); this.sp.x.kick(s * 0.09 * F); this.sp.yw.kick(s * 0.14 * F); this.gs.y.kick(-0.24 * hard); this.gs.r.kick(s * 0.35 * F); this.gs.x.kick(s * 0.09 * F);
     a.play('step', { gain: 0.42 * F ** 0.8, wet: 0.35, rate: lerp(1, 0.9, this.sprint) * rand(0.96, 1.04) }); a.mic?.jolt(0.2 * hard, a.knock, run ? 0.4 : 0.12); if (this.speed > 1.6) { a.knock('cloth', 0.45 * F, 1.2); if (Math.random() < 0.55) a.play('gear', { gain: 0.38 * F, wet: 0.08, rate: rand(0.9, 1.15), delay: rand(0.01, 0.06) }); } if (Math.random() < 0.09) a.play('glass', { gain: 0.35 * F });
-    g.noise(this.pos, run ? 10 : this.crouch > 0.5 ? 1.6 : quiet ? 2.4 : 4.2, 'step'); if (run) { this.slip.r += rand(-0.010, 0.010) - s * 0.001; this.slip.p -= rand(0, 0.006); this.slip.y += rand(-0.006, 0.006); g.fx.scuff(this.pos); }
+    if (this.world.wetAt(this.pos) > 0.3) { g.fx.ripple(this.pos.x + rand(-0.12, 0.12), this.pos.z + rand(-0.12, 0.12), clamp(0.55 * F, 0.25, 1.1)); a.play('splash', { gain: 0.34 * F, wet: 0.4, rate: rand(0.85, 1.15) }); } g.noise(this.pos, run ? 10 : this.crouch > 0.5 ? 1.6 : quiet ? 2.4 : 4.2, 'step'); if (run) { this.slip.r += rand(-0.010, 0.010) - s * 0.001; this.slip.p -= rand(0, 0.006); this.slip.y += rand(-0.006, 0.006); g.fx.scuff(this.pos); }
     this.slip.r = clamp(this.slip.r, -0.16, 0.16); this.slip.p = clamp(this.slip.p, -0.11, 0.05);
   }
 
@@ -308,7 +308,7 @@ export class Player {
     if ((this.heat = Math.max(0, this.heat - dt * 0.09)) > 0.12 && this.sinceShot > 0.12 && Math.random() < dt * 16 * this.heat) this.g.fx.wisp(t1.copy(MUZZLE).applyMatrix4(M), this.heat);
     // --- torch rides the gun
     const t = this.torchState; t.pos.set(0.168, 0.0245, 0).applyMatrix4(M); t.dir.set(1, 0, 0).applyQuaternion(gq); this.torch.position.copy(t.pos); this.torch.target.position.copy(t.pos).addScaledVector(t.dir, 5); this.torch.target.updateMatrixWorld();
-    this.probe.body.set(-this.aimDir.x * 0.8, -0.45, -this.aimDir.z * 0.8, 0.9); this.world.probeAt(this.eye, this.probe); const z2 = this.world.zoneAt(this.pos, this.zone); if (z2 !== this.zone) { this.zone = z2; for (const m of this.mats) this.world.setZone(m, z2); }
+    this.probe.body.set(-this.aimDir.x * 0.8, -0.45, -this.aimDir.z * 0.8, 0.55); this.world.probeAt(this.eye, this.probe); const z2 = this.world.zoneAt(this.pos, this.zone); if (z2 !== this.zone) { this.zone = z2; for (const m of this.mats) this.world.setZone(m, z2); }
   }
   get lens0() { return 0; }
   reach(side, p) { const A = this.rig.arms[side]; A.U.getWorldPosition(t2); return Math.max(0, t2.distanceTo(p) - (A.a + A.b) * 0.965); }

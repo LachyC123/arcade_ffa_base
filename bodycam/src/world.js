@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { Rays } from './rays.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { patch, noiseTexture, SURFACES, DETAILS } from './materials.js';
+import { patch, noiseTexture, softShadows, SURFACES, DETAILS } from './materials.js';
 
+const swing = new THREE.Matrix4(), hang = new THREE.Matrix4(), tilt = new THREE.Euler();
 export const ASSETS = new URL('../assets/', import.meta.url).href;
 const HEIGHT = { hall: 8, bay: 5 };
 // Largest surface error, in metres, of each lighter index list written by the asset step.
@@ -17,6 +18,7 @@ export class World {
   constructor(renderer, quality) {
     this.renderer = renderer;
     this.q = quality;
+    if (quality.shadowTaps > 5 && !softShadows(quality.shadowTaps)) console.warn('shadow filter unchanged');
     this.scene = new THREE.Scene();
     this.solids = [];
     this.zones = {};
@@ -48,14 +50,15 @@ export class World {
     this.setupNav(meta.nav);
     this.setupProbes(meta.probes);
 
-    const [lmHall, lmRest, sky, mask] = await Promise.all([
+    const [lmHall, lmRest, sky, mask, paint] = await Promise.all([
       this.tex('lm_hall.webp', false, false), this.tex('lm_rest.webp', false, false),
-      this.tex('sky.webp', false, false), this.tex('floormask.webp', false, false),
+      this.tex('sky.webp', false, false), this.tex('floormask.webp', false, false), this.tex('floorpaint.webp', false, false),
     ]);
     for (const t of [lmHall, lmRest]) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.channel = 1; }
     sky.wrapS = THREE.RepeatWrapping;
     this.lm = { hall: lmHall, rest: lmRest };
-    this.mask = mask;
+    this.mask = mask; this.paint = paint;
+    { const i = mask.image, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data; this.wet = { w: i.width, h: i.height, d: new Uint8Array(i.width * i.height).map((_, k) => d[k * 4 + 1]) }; }
     this.noise = noiseTexture();
     progress(0.25, 'LIGHTING');
 
@@ -205,14 +208,15 @@ export class World {
 
   // ---------------------------------------------------------------- geometry
   geo(m) {
-    const g = new THREE.BufferGeometry(), b = this.bin;
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, m.p, m.nv * 3), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, m.n, m.nv * 4), 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, m.uv, m.nv * 2), 2));
-    if (m.u2 !== undefined) g.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(b, m.u2, m.nv * 2), 2));
-    if (m.col !== undefined) g.setAttribute('bl', new THREE.BufferAttribute(new Uint8Array(b, m.col, m.nv * 4), 4, true));
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, m.i, m.ni), 1));
-    // int8 normals arrive as vec4; three reads xyz.
+    const g = new THREE.BufferGeometry(), b = this.bin, n = m.nv, put = (k, a, s, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, s, norm));
+    // Small parts are stored as whole numbers between the ends of their own box.
+    const open = (off, s, q) => { const a = new Uint16Array(b, off, n * s), o = new Float32Array(n * s), k = q[s]; for (let i = 0; i < a.length; i++) o[i] = a[i] * k + q[i % s]; return o; };
+    put('position', m.ps ? open(m.p, 3, m.ps) : new Float32Array(b, m.p, n * 3), 3);
+    if (m.ps) { const a = new Int8Array(b, m.n, n * 3), o = new Int8Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = a[i * 3]; o[i * 4 + 1] = a[i * 3 + 1]; o[i * 4 + 2] = a[i * 3 + 2]; } put('normal', o, 4, true); } else put('normal', new Int8Array(b, m.n, n * 4), 4, true); // three reads xyz
+    put('uv', m.us ? open(m.uv, 2, m.us) : new Float32Array(b, m.uv, n * 2), 2);
+    if (m.u2 !== undefined) put('uv1', new Float32Array(b, m.u2, n * 2), 2);
+    if (m.col !== undefined) put('bl', new Uint8Array(b, m.col, n * 4), 4, true);
+    g.setIndex(new THREE.BufferAttribute(m.w === 2 ? new Uint16Array(b, m.i, m.ni) : new Uint32Array(b, m.i, m.ni), 1));
     return g;
   }
 
@@ -228,8 +232,8 @@ export class World {
     const [mx, my, mw, mh] = this.meta.mask;
     patch(m, mode, {
       zone, layers: {
-        antiTile: !s.tile, uniforms: {
-          tB: { value: b }, tBn: { value: bn }, tBr: { value: br }, tC: { value: cd }, tNoise: { value: this.noise }, tMask: { value: this.mask },
+        antiTile: !s.tile, joints: s.joints, uniforms: {
+          tB: { value: b }, tBn: { value: bn }, tBr: { value: br }, tC: { value: cd }, tNoise: { value: this.noise }, tMask: { value: this.mask }, tPaint: { value: this.paint },
           uScale: { value: new THREE.Vector4(1 / s.sA, 1 / s.sB, 1 / (s.sC || 1), 0) },
           uTintA: { value: s.tA }, uTintB: { value: s.tB }, uTintC: { value: s.tC || s.tA },
           uBlend: { value: new THREE.Vector4(...s.blend) },
@@ -251,12 +255,13 @@ export class World {
       m.userData.uvScale = 1 / d.s;
     }
     if (d.paper) { m.map = this.paper ||= paperTexture(); m.side = THREE.DoubleSide; }
+    if (d.atlas) { m.map = await this.tex('signs.webp', true, false); if (d.over) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; } else m.alphaTest = 0.5; }
     if (d.e) { m.emissive = new THREE.Color(...d.c); m.emissiveIntensity = d.e; }
-    patch(m, 'vertex', { zone });
+    patch(m, 'vertex', { zone, noise: this.noise, chip: d.chip, wear: d.chip || d.atlas ? 'DUSTY' : null });
     if (d.sat !== undefined) {
       const base = m.onBeforeCompile;
       m.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float g0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(g0), diffuseColor.rgb, ${d.sat.toFixed(2)}); }`); };
-      m.customProgramCacheKey = () => 'vertex|sat' + d.sat;
+      m.customProgramCacheKey = () => 'vertex|sat' + d.sat + (d.chip ? 'W' : '');
     }
     zone.mats.push(m);
     return m;
@@ -277,7 +282,7 @@ export class World {
       const mesh = new THREE.Mesh(g, mat);
       mesh.name = `${m.zone}/${m.mat}`;
       mesh.userData.surface = m.mat; mesh.userData.zone = m.zone;
-      const small = ['paper', 'cable', 'tilechip', 'tube_on', 'tube_off'].includes(m.mat);
+      const small = ['paper', 'cable', 'tilechip', 'tube_on', 'tube_off', 'sign', 'stencil', 'bake', 'plate', 'red', 'grn', 'blk'].includes(m.mat);
       mesh.castShadow = m.k !== 'glass' && !small && m.mat !== 'ground';
       mesh.receiveShadow = m.k !== 'glass';
       mesh.matrixAutoUpdate = false;
@@ -316,8 +321,8 @@ export class World {
     })));
     this.lib = lib; const light = await lods; for (const n of names) lib[n].forEach((u, i) => { u.userData.lod = this.stack(u.geometry, light[n][i]); });
     const mats = new Map(), M = new THREE.Matrix4(), chk = new THREE.Vector3();
-    let bad = 0;
-    this.props = [];
+    let bad = 0, odd = "";
+    this.props = []; this.hung = [];
     for (const p of list) {
       const units = lib[p.n], zone = this.zones[p.zone];
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r * Math.PI / 180).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), p.t * Math.PI / 180));
@@ -328,11 +333,13 @@ export class World {
         const n = u.geometry.attributes.position.count, g = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(u.geometry.attributes)) if (k !== 'tangent' && !k.startsWith('color')) g.setAttribute(k, a);
         g.setIndex(u.geometry.index);
-        if (total === p.nv) g.setAttribute('bl', new THREE.BufferAttribute(new Uint8Array(this.bin, p.col + off * 4, n * 4), 4, true));
+        if (total === p.nv) { const c = new Uint8Array(this.bin, p.col + off * 3, n * 3), o = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = c[i * 3]; o[i * 4 + 1] = c[i * 3 + 1]; o[i * 4 + 2] = c[i * 3 + 2]; } g.setAttribute('bl', new THREE.BufferAttribute(o, 4, true)); }
         const key = u.material.uuid + p.zone;
         if (!mats.has(key)) {
           const m = u.material.clone(); m.shadowSide = THREE.DoubleSide;
-          if (m.transparent) { m.transparent = false; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
+          if (m.emissiveIntensity > 0) m.emissive.setHex(0); // the power has been off for years
+          if (m.transmission > 0) m.transmission = 0; // real refraction would draw the whole room a second time
+          if (/glass/.test(m.name)) { m.transparent = true; m.opacity = 0.28; m.roughness = 0.12; m.color.setHex(0x8f948c); m.depthWrite = false; } else if (m.transparent) { m.transparent = false; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
           patch(m, 'vertex', { zone, noise: this.noise, wear: 'DUSTY' }); zone.mats.push(m); mats.set(key, m);
         }
         const mesh = new THREE.Mesh(g, mats.get(key));
@@ -341,13 +348,14 @@ export class World {
         mesh.userData.surface = 'prop'; mesh.userData.prop = p.n; mesh.userData.zone = p.zone;
         const L = (mesh.userData.lod = u.userData.lod), sc = mesh.matrix.getMaxScaleOnAxis(); g.computeBoundingSphere(); const at = g.boundingSphere.center.clone().applyMatrix4(mesh.matrix), rad = g.boundingSphere.radius * sc; g.setDrawRange(...L[Math.min(2, L.length - 1)]);
         mesh.onBeforeRender = (r, s, cam) => { g.setDrawRange(...this.level(L, PROP_ERR, cam, at, rad, p.s)); };
+        if (p.n === 'hanging_industrial_lamp') { mesh.frustumCulled = false; this.hung.push({ m: mesh, base: mesh.matrix.clone(), at: new THREE.Vector3(p.p[0], 8.05, p.p[2]), k: p.p[0] + p.p[2] * 1.3, w: 1.95 }); }
         off += n;
-        if (off === total) { chk.fromBufferAttribute(g.attributes.position, n - 1).applyMatrix4(mesh.matrix); if (total !== p.nv || chk.distanceTo(new THREE.Vector3(...p.chk)) > 0.02) bad++; }
+        if (off === total) { chk.fromBufferAttribute(g.attributes.position, n - 1).applyMatrix4(mesh.matrix); if (total !== p.nv || chk.distanceTo(new THREE.Vector3(...p.chk)) > 0.02) { bad++; odd = `${p.n} ${total}/${p.nv}`; } }
         this.scene.add(mesh); this.solids.push(mesh);
       }
       this.props.push(p);
     }
-    if (bad) console.warn(`baked prop lighting mismatch on ${bad}/${list.length} props`);
+    if (bad) console.warn(`baked prop lighting mismatch on ${bad}/${list.length} props, last ${odd}`);
     this.propMismatch = bad;
   }
 
@@ -391,6 +399,14 @@ export class World {
       if (!moved) break;
     }
     return hit;
+  }
+
+  /** How much water stands on the floor here, 0 to 1. */
+  wetAt(pos) { const m = this.meta.mask, W = this.wet, i = Math.floor((pos.x - m[0]) / m[2] * W.w), j = Math.floor((1 - (-pos.z - m[1]) / m[3]) * W.h); return i < 0 || j < 0 || i >= W.w || j >= W.h ? 0 : W.d[j * W.w + i] / 255; }
+
+  /** Air moves through the broken windows, so nothing that hangs is ever quite still. */
+  breeze(t) {
+    for (const s of this.hung) { const g = 0.55 + 0.45 * Math.sin(t * 0.11 + s.k * 2.1), a = 0.016 * g * Math.sin(t * s.w + s.k), b = 0.011 * g * Math.sin(t * s.w * 0.93 + s.k * 1.7); swing.makeRotationFromEuler(tilt.set(a, 0, b)).setPosition(s.at); swing.multiply(hang.makeTranslation(-s.at.x, -s.at.y, -s.at.z)); s.m.matrix.multiplyMatrices(swing, s.base); s.m.matrixWorldNeedsUpdate = true; }
   }
 
   /** True if nothing solid lies between two points. */
