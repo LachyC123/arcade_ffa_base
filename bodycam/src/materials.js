@@ -79,8 +79,10 @@ vec3 col = mix(cA, cB, kB);
 col *= mix(0.72, 1.22, n3.r) * mix(0.86, 1.1, n1.b);
 if (!onFloor && vWNrm.y > -0.7) {
   float g = exp(-max(vWPos.y, 0.0) * 3.2) * (0.55 + 0.6 * n2.r);
-  float streak = texture2D(tNoise, vec2(np.x * 0.9, np.y * 0.035)).g;
-  col *= 1.0 - uExtra.w * clamp(g * 0.75 + smoothstep(0.52, 0.75, streak) * 0.35, 0.0, 0.8);
+  // Runs are thin, start and stop, and only show where water once got in.
+  float streak = texture2D(tNoise, vec2(np.x * 1.63 + n2.r * 0.012, np.y * 0.11)).g;
+  float damp = smoothstep(0.50, 0.68, n1.g * 0.7 + n3.b * 0.3);
+  col *= 1.0 - uExtra.w * clamp(g * 0.75 + smoothstep(0.55, 0.82, streak) * damp * 0.42, 0.0, 0.8);
 } else if (onFloor) {
   col *= 1.0 - uExtra.w * (0.42 * fm.r * (0.5 + n2.r));
 }
