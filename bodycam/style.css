@@ -12,6 +12,7 @@ html,body{height:100%;margin:0;background:#070808;color:var(--ink);overflow:hidd
 /* title and report */
 #menu{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(12px,2.4vh,24px);padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:linear-gradient(90deg,rgba(5,6,6,.86),rgba(5,6,6,.45) 52%,rgba(5,6,6,0) 82%)}
 #menu.playing{display:none}
+claude-share{position:absolute;top:var(--safe-t);left:var(--safe-l);--claude-color:#fff;--claude-background:rgba(20,22,22,.82);--claude-radius:0;--claude-height:44px}
 #menu header{margin-top:auto}
 h1,h2{margin:0;font:700 clamp(40px,7vw,84px)/.95 "Barlow Semi Condensed",Barlow,sans-serif;letter-spacing:-.015em}
 h2{font-size:clamp(32px,4.6vw,56px)}
