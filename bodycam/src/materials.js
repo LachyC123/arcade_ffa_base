@@ -4,7 +4,10 @@
 //  - box-projected reflections, normalised by the baked light so dark corners stay dark
 import * as THREE from 'three';
 
-const LIGHT_DECODE = 'vec3 decodeLight(vec3 c) { return pow(c, vec3(2.4)) * LIGHT_RANGE; }';
+// Edge pixels can be worked out from a point just outside the triangle, where the stored light runs
+// below zero. pow() has no answer there, and PC graphics cards turn that into a white or coloured speck.
+const LIGHT_DECODE = 'vec3 decodeLight(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(2.4)) * LIGHT_RANGE; }';
+const INSIDE = (chunk) => THREE.ShaderChunk[chunk].replace('varying vec2 vLightMapUv;', 'centroid varying vec2 vLightMapUv;');
 
 /** What the camera saw one frame ago, for wet and polished surfaces to mirror. Filled in by the camera. */
 /** Three's own soft shadows take five scattered samples, which shows as a pattern of dots along every edge.
@@ -24,7 +27,7 @@ uniform vec3 uBoxMin, uBoxMax, uBoxPos;
 #define LIGHT_RANGE 4.0
 ${LIGHT_DECODE}
 #ifdef BAKED_VERTEX
-  varying vec3 vBaked;
+  centroid varying vec3 vBaked;
 #endif
 #ifdef PROBE_LIT
   uniform vec3 uProbe[6]; uniform vec4 uBody;
@@ -33,7 +36,7 @@ ${LIGHT_DECODE}
   uniform sampler2D tNoise;
 #endif
 #ifdef WORN
-  uniform vec3 uBare; uniform vec4 uChip; varying float vWear; float gChip, gChipH; // bare colour; how easily it chips, its roughness, its metalness, stripes
+  uniform vec3 uBare; uniform vec4 uChip; centroid varying float vWear; float gChip, gChipH; // bare colour; how easily it chips, its roughness, its metalness, stripes
 #endif
 // Tilt a normal by a height in metres, from how the height changes across the screen.
 vec3 lift(vec3 at, vec3 n, float h) {
@@ -48,7 +51,7 @@ vec3 lift(vec3 at, vec3 n, float h) {
 #endif
 float gDust;
 #ifdef LAYERED
-  uniform sampler2D tB, tBn, tBr, tC, tNoise, tMask, tPaint;
+  uniform sampler2D tB, tBn, tC, tNoise, tMask, tPaint; // normalMap and tBn carry roughness in blue: a browser only promises 16 pictures per surface
   float gLift = 0.0, gOil = 0.0, gPaint = 0.0;
   uniform vec4 uScale;   // A, B, C tiles per metre, unused
   uniform vec3 uTintA, uTintB, uTintC;
@@ -65,20 +68,20 @@ float gDust;
     for (int i = 0; i < 36; i++) {
       c = uSeenFrom * vec4(from + dir * t, 1.0); if (c.w < 0.06) return vec4(0.0);
       uv = c.xy / c.w * 0.5 + 0.5; if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
-      bool now = c.w < texture2D(tFar, uv).r;
+      bool now = c.w < textureLod(tFar, uv, 0.0).r;
       if (front && !now) { // went behind something: find where, and see whether it met the surface or only passed out of sight
         float a = last, b = t, d = 0.0;
-        for (int k = 0; k < 7; k++) { float m = (a + b) * 0.5; c = uSeenFrom * vec4(from + dir * m, 1.0); d = c.w - texture2D(tFar, c.xy / c.w * 0.5 + 0.5).r; if (d > 0.0) b = m; else a = m; }
-        c = uSeenFrom * vec4(from + dir * b, 1.0); uv = c.xy / c.w * 0.5 + 0.5; d = c.w - texture2D(tFar, uv).r;
+        for (int k = 0; k < 7; k++) { float m = (a + b) * 0.5; c = uSeenFrom * vec4(from + dir * m, 1.0); d = c.w - textureLod(tFar, c.xy / c.w * 0.5 + 0.5, 0.0).r; if (d > 0.0) b = m; else a = m; }
+        c = uSeenFrom * vec4(from + dir * b, 1.0); uv = c.xy / c.w * 0.5 + 0.5; d = c.w - textureLod(tFar, uv, 0.0).r;
         if (d < 0.10 + 0.025 * c.w) {
           vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv);
-          return vec4(min(texture2D(tSeen, uv).rgb, vec3(26.0)), e.x * e.y);
+          return vec4(min(textureLod(tSeen, uv, 0.0).rgb, vec3(26.0)), e.x * e.y);
         }
       }
       front = now; last = t; t += step_; step_ *= 1.135;
     }
-    if (texture2D(tFar, uv).r < 45.0) return vec4(0.0);
-    vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv); return vec4(min(texture2D(tSeen, uv).rgb, vec3(26.0)), e.x * e.y);
+    if (textureLod(tFar, uv, 0.0).r < 45.0) return vec4(0.0);
+    vec2 e = smoothstep(vec2(0.0), vec2(0.10, 0.06), uv) * smoothstep(vec2(0.0), vec2(0.10, 0.06), 1.0 - uv); return vec4(min(textureLod(tSeen, uv, 0.0).rgb, vec3(26.0)), e.x * e.y);
   }
 #endif
 vec3 boxProject(vec3 r) {
@@ -170,12 +173,14 @@ diffuseColor.rgb *= col;
 `;
 
 const LAYER_ROUGH = /* glsl */`
-float roughnessFactor = mix(mix(texture2D(roughnessMap, uvA).g, texture2D(roughnessMap, uvA2).g, tm), texture2D(tBr, uvB).g, kB) * roughness;
+vec3 packA = texture2D(normalMap, uvA).xyz, packB = texture2D(tBn, uvB).xyz;
+float roughnessFactor = mix(mix(packA.z, texture2D(normalMap, uvA2).z, tm), packB.z, kB) * roughness;
 roughnessFactor = mix(roughnessFactor, 0.46, max(gPaint, smoothstep(0.15, 0.9, gOil) * 0.8));
 roughnessFactor = mix(roughnessFactor, 0.045, gWet);
 `;
 const LAYER_NORMAL = /* glsl */`
-vec3 mapN = mix(texture2D(normalMap, uvA).xyz, texture2D(tBn, uvB).xyz, kB) * 2.0 - 1.0;
+packA.xy = packA.xy * 2.0 - 1.0; packB.xy = packB.xy * 2.0 - 1.0;
+vec3 mapN = mix(vec3(packA.xy, sqrt(max(0.0, 1.0 - dot(packA.xy, packA.xy)))), vec3(packB.xy, sqrt(max(0.0, 1.0 - dot(packB.xy, packB.xy)))), kB);
 mapN.xy *= normalScale * (1.0 - tm * 0.6) * (1.0 - gWet * 0.985);
 if (gWet > 0.05) {
   vec2 at = vec2(vWPos.x, -vWPos.z), push = vec2(0.0);
@@ -345,7 +350,7 @@ export function patch(mat, mode, { layers = null, zone = null, probe = null, noi
   mat.userData.u = u;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader
+    s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', INSIDE('uv_pars_vertex'))
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; varying vec3 vWNrm;
 #if defined( KIT ) || defined( CLOTH )
@@ -356,9 +361,9 @@ uniform sampler2D tNoise;
 #endif
 ${mode === 'probe' ? FOLDS : ''}
 #ifdef BAKED_VERTEX
-attribute vec4 bl; varying vec3 vBaked;
+attribute vec4 bl; centroid varying vec3 vBaked;
 #ifdef WORN
-varying float vWear;
+centroid varying float vWear;
 #endif
 #endif`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef CLOTH\n{ vec4 am = armAt(position); transformed += normalize(normal) * (folds(am) - 0.005 * (1.0 - smoothstep(0.49, 0.535, am.x))); }\n#endif')
@@ -374,10 +379,10 @@ vBaked = bl.rgb;
 vWear = bl.a;
 #endif
 #endif`);
-    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + (mode === 'probe' ? FOLDS : ''))
+    let f = s.fragmentShader.replace('#include <uv_pars_fragment>', INSIDE('uv_pars_fragment')).replace('#include <common>', '#include <common>\n' + PARS + (mode === 'probe' ? FOLDS : ''))
       .replace('#include <lights_fragment_maps>', LIGHT_MAPS)
       // A sensor clips. Without a ceiling one sunlit pixel of polished steel blooms across the frame.
-      .replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(26.0));\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(26.0));\n#include <opaque_fragment>')
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
         .replace(/envMapRotation \* reflectVec/g, 'envMapRotation * boxProject(reflectVec)'));
     // Cloth and skin scatter light past the terminator; without this, close flashes draw the mesh facets.

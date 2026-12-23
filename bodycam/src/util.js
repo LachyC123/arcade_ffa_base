@@ -35,3 +35,9 @@ export function track(keys, t, out) {
   for (let j = 0; j < a.v.length; j++) out[j] = lerp(a.v[j], b.v[j], k);
   return out;
 }
+/** One lost file should not stop the whole game: ask again a few times, a little later each time. */
+export async function again(ask, name, tries = 4) {
+  for (let i = 1; ; i++) { try { return await ask(); } catch (e) { if (i >= tries) { e.file = name; throw e; } await new Promise((r) => setTimeout(r, 350 * i * i)); } }
+}
+/** fetch that treats a refused file as lost, instead of handing over the error page as if it were data. */
+export const read = (url, as) => again(() => fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r[as](); }), url);

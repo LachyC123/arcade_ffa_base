@@ -117,6 +117,21 @@ ${DEPTH_FN}
 void main() { gl_FragColor = vec4(min(-viewPos(vUv).z, 400.0), 0.0, 0.0, 1.0); }
 `;
 
+// A lens spreads every point of light over a few pixels, so no single pixel can outshine all
+// that surrounds it. Without this, tiny edges in the sun show up as white specks.
+const CLEAN_FRAG = /* glsl */`
+uniform sampler2D tScene;
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 px(ivec2 p) { vec3 c = texelFetch(tScene, p, 0).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = px(p); float l = lum(c);
+  float m = max(max(max(lum(px(p + ivec2(3, 0))), lum(px(p + ivec2(-3, 0)))), max(lum(px(p + ivec2(0, 3))), lum(px(p + ivec2(0, -3))))),
+    max(max(lum(px(p + ivec2(2, 2))), lum(px(p + ivec2(-2, 2)))), max(lum(px(p + ivec2(2, -2))), lum(px(p + ivec2(-2, -2))))));
+  float top = m * 1.35 + 0.004;
+  gl_FragColor = vec4(l > top ? c * (top / l) : c, 1.0);
+}
+`;
+
 // Applies AO and smears along the screen-space path each pixel travelled since
 // the previous frame (camera motion only, which is what dominates a body mount).
 const BLUR_FRAG = /* glsl */`
@@ -134,8 +149,7 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 vec3 shade(vec2 uv) {
   // One invalid pixel would spread through the bloom and the exposure, so it stops here.
   vec3 c = texture2D(tScene, uv).rgb;
-  if (!(c.r >= 0.0 && c.g >= 0.0 && c.b >= 0.0)) c = vec3(0.0);
-  c = min(c, vec3(60.0));
+  c = any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0);
   vec2 ar = texture2D(tAO, uv).rg;
   float ao = mix(1.0, ar.r, uAO);
   // Bright surfaces are mostly direct light, so they should take less occlusion.
@@ -448,6 +462,7 @@ function target(w, h, opts = {}) {
 
 export class BodycamPipeline {
   constructor(renderer, { bloomLevels = 6, samples = 4, codec = true, bodies = 30 } = {}) {
+    this.clean = samples > 0; // phones keep the shorter path
     this.renderer = renderer;
     this.levels = bloomLevels;
     this.samples = samples;
@@ -475,6 +490,7 @@ export class BodycamPipeline {
     this.mAO = mat(AO_FRAG, { tDepth: U(null), uInvProj: U(new THREE.Matrix4()), uProj: U(new THREE.Matrix4()), uTexel: U(new THREE.Vector2()), uFrame: U(0), tSun: U(null), uSunMatrix: U(new THREE.Matrix4()), uCamWorld: U(new THREE.Matrix4()), uSunView: U(new THREE.Vector3()), uRays: U(0), uOcc: U(this._occ), uOccN: U(0) }, { OCC: bodies });
     this.mFar = mat(FAR_FRAG, { tDepth: U(null), uInvProj: U(new THREE.Matrix4()) });
     this.mAOBlur = mat(AO_BLUR_FRAG, { tAO: U(null), tDepth: U(null), uInvProj: U(new THREE.Matrix4()), uDir: U(new THREE.Vector2()) });
+    this.mClean = mat(CLEAN_FRAG, { tScene: U(null) });
     this.mBlur = mat(BLUR_FRAG, { tScene: U(null), tAO: U(null), tDepth: U(null), uInvViewProj: U(new THREE.Matrix4()), uPrevViewProj: U(new THREE.Matrix4()), uShutter: U(0.5), uRoll: U(0), uAO: U(1), uRayColor: U(new THREE.Color(0.95, 0.86, 0.72)) });
     this.mDown = mat(DOWN_FRAG, { tSrc: U(null), uTexel: U(new THREE.Vector2()), uFirst: U(0) });
     this.mUp = mat(UP_FRAG, { tSrc: U(null), uTexel: U(new THREE.Vector2()) });
@@ -499,9 +515,10 @@ export class BodycamPipeline {
     w = Math.max(2, w | 0); h = Math.max(2, h | 0);
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
-    for (const t of [this.rtScene, this.rtBlur, this.rtOld, this.rtAO, this.rtAO2, this.rtFar, this.rtShot, this.rtMove, ...(this.rtC || []), ...(this.rtD || []), ...(this.rtBloom || [])]) t?.dispose();
+    for (const t of [this.rtScene, this.rtClean, this.rtBlur, this.rtOld, this.rtAO, this.rtAO2, this.rtFar, this.rtShot, this.rtMove, ...(this.rtC || []), ...(this.rtD || []), ...(this.rtBloom || [])]) t?.dispose();
     this.rtScene = target(w, h, { depthBuffer: true, samples: this.samples });
     this.rtScene.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+    this.rtClean = this.clean ? target(w, h) : null;
     this.rtBlur = target(w, h);
     this.rtOld = target(w, h);
     this.rtAO = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
@@ -564,7 +581,7 @@ export class BodycamPipeline {
     }
 
     let u = this.mBlur.uniforms;
-    u.tScene.value = this.rtScene.texture;
+    u.tScene.value = (this.clean ? this.rtClean : this.rtScene).texture;
     u.tAO.value = this.rtAO.texture;
     u.tDepth.value = depth;
     u.uAO.value = this.aoEnabled ? 1 : 0;
@@ -574,6 +591,7 @@ export class BodycamPipeline {
     u.uShutter.value = Math.min(1.5, (1 / 60) / Math.max(dt, 1 / 240));
     u.uRoll.value = Math.min(2.2, 0.021 / Math.max(dt, 1 / 240)); // 21 ms from the first row to the last
     [this.rtBlur, this.rtOld] = [this.rtOld, this.rtBlur];
+    if (this.clean) { this.mClean.uniforms.tScene.value = this.rtScene.texture; this._pass(this.mClean, this.rtClean); }
     this._pass(this.mBlur, this.rtBlur);
 
     let src = this.rtBlur;

@@ -13,7 +13,7 @@ import * as hud from './hud.js';
 import { Fallen } from './chestcam.js';
 import { cuff } from './hands.js';
 import { Input } from './input.js';
-import { clamp, damp, pick, rand } from './util.js';
+import { again, clamp, damp, pick, rand } from './util.js';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // Black kit with blue tape for your side, camouflage with red tape for theirs.
@@ -40,7 +40,7 @@ class Game {
 
   async load() {
     const bar = $('load').querySelector('i'), txt = $('load').querySelector('span'), names = { STRUCTURE: 'Reading the building', LIGHTING: 'Reading the light', SURFACES: 'Reading surfaces', PROPS: 'Reading what was left behind' }; const step = (k, l) => { bar.style.width = clamp(k * 100, 2, 100) + '%'; if (l) txt.textContent = names[l] || l; };
-    const w = (this.world = new World(this.r, this.q)), gl = w.gltf, get = (p) => gl.loadAsync(ASSETS + p); const kits = ['soldier1', 'soldier2', 'soldier3', 'entry1'], people = Promise.all([get('chars/arms.glb'), get('chars/anims.glb'), get('props/service_pistol.glb'), w.lods('chars'), ...kits.map((c) => get(`chars/${c}.glb`)), ...kits.slice(0, 3).map((c) => w.tl.loadAsync(`${ASSETS}chars/${c}_black.webp`))]);
+    const w = (this.world = new World(this.r, this.q)), gl = w.gltf, get = (p) => again(() => gl.loadAsync(ASSETS + p), p); const kits = ['soldier1', 'soldier2', 'soldier3', 'entry1'], people = Promise.all([get('chars/arms.glb'), get('chars/anims.glb'), get('props/service_pistol.glb'), w.lods('chars'), ...kits.map((c) => get(`chars/${c}.glb`)), ...kits.slice(0, 3).map((c) => again(() => w.tl.loadAsync(`${ASSETS}chars/${c}_black.webp`), c))]);
     await w.load(step); this.audio.world = w; step(0.84, 'Reading people'); const [arms, anims, pistol, lods, s1, s2, s3, e1, b1, b2, b3] = await people, body = { soldier1: s1, soldier2: s2, soldier3: s3, entry1: e1 }, black = { soldier1: b1, soldier2: b2, soldier3: b3 }; this.pistol = pistol; this.lods = lods; this.clips = {};
     for (const t of Object.values(black)) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.q.anisotropy; } for (const [n, g] of Object.entries(body)) { this.detail(g, n); g.userData.helmet = true; g.userData.visor = n === 'soldier3'; g.scene.traverse((o) => { if (o.isMesh) o.material.name = 'kit'; }); }
     this.slots = Object.fromEntries(Object.entries(KIT).map(([t, l]) => [t, l.map(([n, dark]) => ({ gltf: body[n], map: dark ? black[n] : null }))]));
@@ -203,5 +203,5 @@ $('gyro').hidden = !(TOUCH && 'DeviceOrientationEvent' in window); $('o-gyro').c
 const fail = (m) => { $('load').hidden = false; $('load').querySelector('b').hidden = true; $('load').querySelector('span').textContent = m; };
 try {
   const g = (window.game = new Game()); $('go').addEventListener('click', () => g.start()); $('quit').addEventListener('click', () => g.quit()); $('o-gyro').addEventListener('click', (e) => g.gyro(e.target.checked));
-  g.load().then(() => { $('load').hidden = true; $('setup').hidden = false; window.ready = 1; }).catch((e) => { console.error(e); fail('The footage could not be read. Reload the page to try again.'); }); requestAnimationFrame((t) => g.loop(t));
+  g.load().then(() => { $('load').hidden = true; $('setup').hidden = false; window.ready = 1; }).catch((e) => { console.error(e); fail(e.file ? `A file could not be downloaded (${String(e.file).split('/').pop()}). Reload the page to try again.` : 'The footage could not be read. Reload the page to try again.'); }); requestAnimationFrame((t) => g.loop(t));
 } catch (e) { console.error(e); fail('This browser cannot run WebGL 2, which the camera needs.'); }

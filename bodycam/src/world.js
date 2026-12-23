@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Rays } from './rays.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patch, noiseTexture, softShadows, SURFACES, DETAILS } from './materials.js';
+import { again, read } from './util.js';
 
 const swing = new THREE.Matrix4(), hang = new THREE.Matrix4(), tilt = new THREE.Euler();
 export const ASSETS = new URL('../assets/', import.meta.url).href;
@@ -29,7 +30,7 @@ export class World {
 
   tex(name, srgb = false, repeat = true) {
     if (!this.texCache.has(name)) {
-      this.texCache.set(name, this.tl.loadAsync(ASSETS + name).then((t) => {
+      this.texCache.set(name, again(() => this.tl.loadAsync(ASSETS + name), name).then((t) => {
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = this.q.anisotropy;
@@ -41,8 +42,8 @@ export class World {
 
   async load(progress) {
     const [meta, bin] = await Promise.all([
-      fetch(ASSETS + 'level.json').then((r) => r.json()),
-      fetch(ASSETS + 'level.bin').then((r) => r.arrayBuffer()),
+      read(ASSETS + 'level.json', 'json'),
+      read(ASSETS + 'level.bin', 'arrayBuffer'),
     ]);
     this.meta = meta; this.bin = bin;
     progress(0.12, 'STRUCTURE');
@@ -74,7 +75,7 @@ export class World {
   // ---------------------------------------------------------------- detail levels
   /** Reads the lighter index lists made for a folder of models: name -> unit -> [Uint16Array]. */
   async lods(dir) {
-    const [head, bin] = await Promise.all([fetch(`${ASSETS}${dir}/lod.json`).then((r) => r.json()), fetch(`${ASSETS}${dir}/lod.bin`).then((r) => r.arrayBuffer())]); let off = 0;
+    const [head, bin] = await Promise.all([read(`${ASSETS}${dir}/lod.json`, 'json'), read(`${ASSETS}${dir}/lod.bin`, 'arrayBuffer')]); let off = 0;
     return Object.fromEntries(Object.entries(head).map(([n, units]) => [n, units.map((l) => l.map((c) => { const a = new Uint16Array(bin, off, c); off += c * 2; return a; }))]));
   }
   /** Puts every detail level behind the full one in a single index buffer. Returns [[start, count], ...]. */
@@ -220,20 +221,29 @@ export class World {
     return g;
   }
 
+  /** One picture that holds a surface's bumps (red, green) and its roughness (blue). Graphics cards only promise 16 pictures per surface. */
+  packed(bump, rough) {
+    const key = `${bump.uuid}|${rough.uuid}`, done = (this.packs ||= new Map()); if (done.has(key)) return done.get(key);
+    const { width: w, height: h } = bump.image, r = this.renderer, rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: this.q.anisotropy });
+    const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: bump }, b: { value: rough } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D a, b; varying vec2 u; void main() { gl_FragColor = vec4(textureLod(a, u, 0.0).xy, textureLod(b, u, 0.0).g, 1.0); }' });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), was = r.getRenderTarget(); quad.frustumCulled = false; r.setRenderTarget(rt); r.render(quad, new THREE.Camera()); r.setRenderTarget(was);
+    m.dispose(); quad.geometry.dispose(); bump.dispose(); rough.dispose(); done.set(key, rt.texture); return rt.texture;
+  }
+
   async surface(name, mode, zone, lm) {
     const s = SURFACES[name] || SURFACES.reveal, c = s.c || s.a;
     const [a, an, ar, b, bn, br, cd] = await Promise.all([
       this.tex(`tex/${s.a}_d.webp`, true), this.tex(`tex/${s.a}_n.webp`), this.tex(`tex/${s.a}_r.webp`),
       this.tex(`tex/${s.b}_d.webp`, true), this.tex(`tex/${s.b}_n.webp`), this.tex(`tex/${s.b}_r.webp`), this.tex(`tex/${c}_d.webp`, true),
     ]);
-    const m = new THREE.MeshStandardMaterial({ map: a, normalMap: an, roughnessMap: ar, roughness: 1, metalness: 0, shadowSide: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ map: a, normalMap: this.packed(an, ar), roughness: 1, metalness: 0, shadowSide: THREE.DoubleSide });
     m.normalScale.setScalar(s.n || 1);
     if (lm) { m.lightMap = lm; m.lightMapIntensity = 1; }
     const [mx, my, mw, mh] = this.meta.mask;
     patch(m, mode, {
       zone, layers: {
         antiTile: !s.tile, joints: s.joints, uniforms: {
-          tB: { value: b }, tBn: { value: bn }, tBr: { value: br }, tC: { value: cd }, tNoise: { value: this.noise }, tMask: { value: this.mask }, tPaint: { value: this.paint },
+          tB: { value: b }, tBn: { value: this.packed(bn, br) }, tC: { value: cd }, tNoise: { value: this.noise }, tMask: { value: this.mask }, tPaint: { value: this.paint },
           uScale: { value: new THREE.Vector4(1 / s.sA, 1 / s.sB, 1 / (s.sC || 1), 0) },
           uTintA: { value: s.tA }, uTintB: { value: s.tB }, uTintC: { value: s.tC || s.tA },
           uBlend: { value: new THREE.Vector4(...s.blend) },
@@ -309,7 +319,7 @@ export class World {
     const names = [...new Set(list.map((p) => p.n))], lods = this.lods('props');
     let done = 0;
     const lib = Object.fromEntries(await Promise.all(names.map(async (n) => {
-      const g = await this.gltf.loadAsync(`${ASSETS}props/${n}.glb`);
+      const g = await again(() => this.gltf.loadAsync(`${ASSETS}props/${n}.glb`), `${n}.glb`);
       progress(++done / names.length);
       g.scene.updateMatrixWorld(true);
       // Blender lists objects by name; reproduce that order so baked colours line up.
