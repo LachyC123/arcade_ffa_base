@@ -75,6 +75,23 @@ for part,size in SIZE.items():
     print(part,a.shape,'tape texels',0 if M is None else int((M>.5).sum()))
 
 
+def crevices(mesh, reach=.14, rays=96):
+    """How open the surface is at every vertex, as its colour: under straps, inside folds, between the legs and behind the pouches less light gets in."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    mesh.calc_loop_triangles(); P = [v.co.copy() for v in mesh.vertices]; tree = BVHTree.FromPolygons(P, [tuple(t.vertices) for t in mesh.loop_triangles]); k = np.arange(rays) + .5; r, a = np.sqrt(k / rays), k * 2.39996323; dome = np.stack([r * np.cos(a), r * np.sin(a), np.sqrt(1 - k / rays)], 1); open_ = np.ones(len(P), np.float32)
+    for i, v in enumerate(mesh.vertices):
+        n = v.normal; t = n.orthogonal().normalized(); b = n.cross(t); o = v.co + n * .003; shut = 0.0
+        for x, y, z in dome:
+            d = tree.ray_cast(o, t * x + b * y + n * z, reach)[3]
+            if d is not None: shut += (1 - d / reach) ** .7
+        open_[i] = 1 - shut / rays
+    lo = np.array([e.vertices[:] for e in mesh.edges]); soft = open_.copy(); n = np.ones(len(P), np.float32)
+    for a, b in ((0, 1), (1, 0)): np.add.at(soft, lo[:, a], open_[lo[:, b]]); np.add.at(n, lo[:, a], 1)
+    v = np.clip((soft / n - .25) / .65, 0, 1); L = np.zeros(len(mesh.loops), np.int32); mesh.loops.foreach_get('vertex_index', L)
+    for c in list(mesh.color_attributes): mesh.color_attributes.remove(c)
+    c = mesh.color_attributes.new('Open', 'BYTE_COLOR', 'CORNER'); q = np.ones((len(L), 4), np.float32); q[:, :3] = v[L, None]; c.data.foreach_set('color', q.ravel()); mesh.color_attributes.active_color = c; print('openness', round(float(v.mean()), 3), round(float(v.min()), 3))
+
 def keep(im, f, size, q): im = im if max(im.size) <= size else im.resize((size, size * im.size[1] // im.size[0]), Image.LANCZOS); im.save(OUT + f, quality=q, subsampling=0)
 done = []
 for part in dict.fromkeys(parts):
@@ -90,4 +107,4 @@ for part in dict.fromkeys(parts):
 for m, part in zip(me.data.materials, parts): m.name = f'M_{nick}_{part}'
 for o in list(bpy.data.objects):
     if o not in (arm, me): bpy.data.objects.remove(o)
-me.name = me.data.name = 'SK_' + nick; with_root(arm); scene_cm([arm, me]); save_skeletal(OUT + f'SK_{nick}.fbx', [arm, me]); print(nick, 'tris', sum(len(p.vertices) - 2 for p in me.data.polygons), 'parts', parts, 'bones', len(arm.data.bones), 'height', round(max(v.co.z for v in me.data.vertices), 1))
+crevices(me.data); me.name = me.data.name = 'SK_' + nick; with_root(arm); scene_cm([arm, me]); save_skeletal(OUT + f'SK_{nick}.fbx', [arm, me]); print(nick, 'tris', sum(len(p.vertices) - 2 for p in me.data.polygons), 'parts', parts, 'bones', len(arm.data.bones), 'height', round(max(v.co.z for v in me.data.vertices), 1))

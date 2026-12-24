@@ -39,6 +39,8 @@ LOOK = {  # how each kind of picture is kept: compression, sRGB, sampler, group
     'color': ('TC_DEFAULT', True, 'SAMPLERTYPE_COLOR', 'TEXTUREGROUP_WORLD'), 'cutout': ('TC_BC7', True, 'SAMPLERTYPE_COLOR', 'TEXTUREGROUP_WORLD'), 'normal': ('TC_NORMALMAP', False, 'SAMPLERTYPE_NORMAL', 'TEXTUREGROUP_WORLD_NORMAL_MAP'),
     'masks': ('TC_MASKS', False, 'SAMPLERTYPE_MASKS', 'TEXTUREGROUP_WORLD'), 'data': ('TC_BC7', False, 'SAMPLERTYPE_LINEAR_COLOR', 'TEXTUREGROUP_WORLD')}
 KIND = {}
+# Who is in the building, what they wear, and in which cloths it comes: black with blue tape, camouflage with red.
+WORN = [(n, p, [''] if p in ('head', 'opacity') else ['_black'] if n == 'Officer' else ['_black', '_camo']) for n, parts in (('Officer', 'body head helmet equipment pistol opacity'), ('Soldier1', 'body head helmet equipment combat_knife'), ('Soldier2', 'body head helmet equipment pistol'), ('Soldier3', 'body head helmet equipment')) for p in parts.split()]
 def pictures(jobs):
     """jobs: [(path, name, kind, green the other way)]"""
     todo = []
@@ -167,6 +169,18 @@ def make_rest():
     g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Creases': g.picture('Creases', 'T_Creases_N', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
     g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Texture2DSample(Creases, CreasesSampler, UV0 / 0.32).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
 
+def make_kit(name, cut=False):
+    """What soldiers wear. Wounds are places on the body at rest, so blood stays where it soaked in however they move."""
+    g = Graph(name, tangent_space_normal=False, two_sided=cut, **({'blend_mode': enum('BlendMode', 'BLEND_MASKED'), 'opacity_mask_clip_value': .42} if cut else {})); vc = g.node('VertexColor'); at = g.node('VertexInterpolator'); g.wire(g.node('PreSkinnedPosition'), at)
+    pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Rest': at, 'Open': (vc, 'R')}
+    for k, d, kind in (('D', 'T_One', 'cutout' if cut else 'color'), ('N', 'T_Flat', 'normal'), ('R', 'T_OneData', 'masks'), ('Weave', 'T_Arms_sleeve_D', 'data'), ('Noise', 'T_Noise', 'data')): pins[k] = g.picture(k, d, kind)
+    for i in range(6): pins.update(split(f'W{i}', g.vector(f'W{i}', (0, 0, 0, 0)))); pins.update(split(f'F{i}', g.vector(f'F{i}', (0, 0, -1, 1))))
+    both = lambda c: '{ ' + ', '.join(f'float4({c}{i}, {c}{i}w)' for i in range(6)) + ' }'
+    work = f'float2 uv = float2(UV0.x, 1.0 - UV0.y); float4 w[6] = {both("W")}, f[6] = {both("F")}; hwKept = hwKit(Parameters, Rest * 0.01, UV0, hwPlace(Parameters).z, Open, hwPic(D, DSampler, uv).rgb, hwPic(R, RSampler, uv).r, 0.0, UnpackNormalMap(hwPic(N, NSampler, uv)).xyz, Weave, WeaveSampler, Noise, NoiseSampler, w, f);'
+    g.look(work, pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room())
+    if cut: g.out(g.part(g.code('return hwPic(D, DSampler, float2(UV0.x, 1.0 - UV0.y));', 'CMOT_FLOAT4', {k: pins[k] for k in ('UV0', 'D')}), 'a'), 'MP_OPACITY_MASK')
+    g.done('used_with_skeletal_mesh')
+
 def instance(name, parent, scalars=None, vectors=None, textures=None, two_sided=None):
     path = f'{GAME}/Mat/{name}'; mi = load(path) or TOOLS.create_asset(name, GAME + '/Mat', unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, load(f'{GAME}/Mat/{parent}'))
     for k, v in (scalars or {}).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
@@ -213,15 +227,19 @@ def job_pictures():
                 else: j.append((f'{PH}/{n}.jpg', n, kind, kind == 'normal'))
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
+    for n, part, cloths in WORN:
+        f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)
 def job_materials():
     make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
-    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); say('materials written')
+    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)
     for prop, v in P.items():
         for m in v['mats']: prop_instance(prop, m)
+    for n, part, cloths in WORN:
+        for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', None, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
     instance('MI_Pistol', 'M_Prop', {'Dusty': 0}, {'Tint': (.7, .7, .7, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
     EAL.save_directory(GAME + '/Mat', only_if_is_dirty=True); say('material instances written')
 
@@ -285,6 +303,22 @@ def job_gun():
     for m in ms: put(m, material_interface=load(GAME + '/Mat/' + ('M_Sleeve' if 'sleeve' in str(m.get_editor_property('material_slot_name')).lower() else 'MI_Glove')))
     put(a, materials=ms); EAL.save_directory(dest, only_if_is_dirty=True); say('gun and arms done')
 
+def job_people():
+    dest = GAME + '/People'; first = {}
+    for n, part, cloths in WORN: first[f'M_{n}_{part}'] = f'MI_K_{n}_{part}{cloths[0]}'
+    for n in dict.fromkeys(n for n, _, _ in WORN):
+        f = f'{IMP}/people/SK_{n}.fbx'; note = os.path.join(ROOT, 'Saved', f'halden_{n}.txt'); now = hashlib.sha1(open(f, 'rb').read()).hexdigest(); was = open(note).read() if os.path.exists(note) else ''
+        if REDO or was != now or not load(f'{dest}/SK_{n}'): meshes([(f, 'SK_' + n)], dest, skeletal=True)
+        a = load(f'{dest}/SK_{n}')
+        if not a: bad('soldier is missing: ' + n); continue
+        ms = list(a.get_editor_property('materials'))
+        for m in ms:
+            k = str(m.get_editor_property('material_slot_name'))
+            if k in first: put(m, material_interface=load(f'{GAME}/Mat/{first[k]}'))
+            else: bad(f'SK_{n}: nothing for slot {k}')
+        put(a, materials=ms); open(note, 'w').write(now)
+    EAL.save_directory(dest, only_if_is_dirty=True); say('people done')
+
 PROBES = struct.unpack('<%df' % (os.path.getsize(IMP + '/data/probes.bin') // 4), open(IMP + '/data/probes.bin', 'rb').read())
 def room_light(x, y):
     """x east, y north, metres: the light arriving from six sides, as the web game baked it."""
@@ -338,7 +372,7 @@ def job_data():
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
     only = [n for n in os.environ.get('HALDEN_ONLY', '').split(',') if n]  # for quick changes, e.g. materials,map
-    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_map, job_data):
+    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_people, job_map, job_data):
         if only and job.__name__[4:] not in only: continue
         try: job()
         except Exception: bad(f'{job.__name__} stopped:\n{traceback.format_exc()}')
