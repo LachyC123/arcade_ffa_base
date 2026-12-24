@@ -8,6 +8,7 @@ import { cuff } from './hands.js';
 import { ChestCam } from './chestcam.js';
 import * as hud from './hud.js';
 import { post, wayRound } from './tactics.js';
+import { visit } from './deeds.js';
 import { Mind, PLANS, TRAITS, agree, around, nature, reachable } from './mind.js';
 import { clamp, pick, rand } from './util.js';
 
@@ -75,10 +76,10 @@ export class Match {
       if (this.kind === 'bomb') this.device(dt, input); if (this.phase === 'live') { const { blue, red } = this.up, set = this.dev?.state === 'set';
         if (!blue.length || !red.length) { const win = blue.length ? 'blue' : red.length ? 'red' : null; if (set && win !== this.attack) { /* the device still has to be dealt with */ } else this.end(win, win ? (win === 'blue' ? 'Red team is down' : 'Your team is down') : 'Nobody is left'); }
         else if (this.left <= 0 && !set) { if (this.kind === 'bomb') this.end(other(this.attack), 'Out of time'); else this.end(blue.length === red.length ? null : blue.length > red.length ? 'blue' : 'red', 'Out of time'); } }
-    } else if (this.left <= 0 && !this.done) { if (this.over) { this.done = true; g.matchOver(this); } else { g.cut(() => this.start()); this.left = 9; } }
+    } else if (this.left <= 0 && !this.done && !(this.left > -8 && g.guest?.state === 'near')) { if (this.over) { this.done = true; g.matchOver(this); } else { g.cut(() => this.start()); this.left = 9; } }
     this.paint(); this.tag();
     if (P.dead) { // first the fall and a while of whatever the camera ended up looking at, then the others
-      const rest = P.body.cam.still; if (this.watch || rest > 2.4 || P.deadT > 7 || (P.deadT > 0.9 && input.next)) this.spectate(dt, input); else if (rest > 0.5 && this.phase === 'live' && this.up.blue.length) hud.watching(null, `${g.nextKey()} to follow ${this.up.blue[0].name}`);
+      const rest = P.body.cam.still, S = visit(g, dt); if (this.watch || S === 'dark' || (S === 'near' ? P.deadT > 16 : P.body.helper ? P.deadT > 13 : rest > 2.4 || P.deadT > 7) || (P.deadT > 0.9 && input.next)) this.spectate(dt, input); else if (rest > 0.5 && this.phase === 'live' && this.up.blue.length) hud.watching(null, `${g.nextKey()} to follow ${this.up.blue[0].name}`);
     }
   }
 
@@ -169,7 +170,7 @@ export class Match {
 
   // ------------------------------------------------------------------ kills
   down(x, by, head) {
-    const g = this.g; this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (this.phase === 'live') this.word(x, by);
+    const g = this.g; { const o = x === g.player ? x.body : x; o.openTo = by && by.team !== x.team ? by.eye.clone() : null; o.openBy = by; o.helper = null; } this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (this.phase === 'live') this.word(x, by);
     if (by && by.team !== x.team) { this.learn(x.team, by.pos, { foe: true, w: 1.3, by: x.name }); this.learn(x.team, x.pos, { died: true, w: 1, by: x.name }); const F = this.fate.get(by.name) || {}; F.kills = (F.kills || 0) + 1; this.fate.set(by.name, F); } { const F = this.fate.get(x.name) || {}; F.died = this.t; this.fate.set(x.name, F); }
     if (by && by.team !== x.team && this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && !m.target && m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)) { m.alertT = 10; this.heard(m, by, V(by.pos.x + rand(-1.5, 1.5), 0, by.pos.z + rand(-1.5, 1.5)), 'shot'); }
     if (this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && (m.pos.distanceTo(x.pos) < 5 || (m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)))) m.lost1(x);

@@ -14,6 +14,7 @@ import { Match, ownUnit } from './match.js';
 import * as hud from './hud.js';
 import { Fallen } from './chestcam.js';
 import { cuff } from './hands.js';
+import { visit } from './deeds.js';
 import { Input } from './input.js';
 import { again, clamp, damp, pick, rand } from './util.js';
 
@@ -102,12 +103,13 @@ class Game {
   }
   pause() { if (this.mode !== 'play') return; this.mode = 'pause'; this.input.enable(false); this.input.unlock(); this.audio.ctx?.suspend(); $('menu').className = 'paused'; $('go').querySelector('span').textContent = 'Resume'; $('touch').hidden = true; $('say').hidden = true; }
   finish(win) {
-    if (this.over) return; this.over = true; this.later(win ? 5 : 6.5, () => {
+    if (this.over) return; this.over = true; const show = () => {
+      if (!win && this.guest?.state === 'near' && this.player.deadT < 16) return this.later(0.3, show);
       this.mode = 'end'; this.input.enable(false); this.input.unlock(); $('touch').hidden = true; const s = this.score, m = (s.t / 60) | 0, sec = String((s.t % 60) | 0).padStart(2, '0'), n = this.hostiles.length;
       $('r-title').textContent = win ? 'Building clear' : 'Officer down'; $('r-text').textContent = win ? (s.bad ? 'Force was used on someone who had surrendered. This footage is flagged for review.' : s.held > s.down ? 'Most of them walked out. That is the hard way to do it.' : s.held ? 'Every room checked.' : 'Nobody was taken alive.') : 'The camera kept recording until backup arrived.';
       const rows = [['Time inside', `${m}:${sec}`], ['Detained', `${s.held} of ${n}`], ['Down', `${s.down} of ${n}`], ['Rounds fired', this.shots], ['Rounds on target', this.shots ? `${s.hits}` : '0'], ['Distance walked', `${Math.round(this.distance)} m`]]; const dl = document.createElement('dl'); dl.append(...rows.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; d.append(t, x); return d; })); $('r-list').replaceChildren(dl);
       $('report').hidden = false; $('go').querySelector('span').textContent = 'Go in again'; $('menu').className = 'ended';
-    });
+    }; this.later(win ? 5 : 6.5, show);
   }
   /** The picture stays clean. A press brings up score, clock and names for a moment, holding it brings up everyone's numbers. */
   glance(dt, key) {
@@ -162,7 +164,7 @@ class Game {
     this.time += dt; this.frame++; while (this.gone.length && this.gone[0][1] < this.frame) { const h = this.gone.shift()[0]; h.dispose(this.keeps(h)); } const play = this.mode === 'play' || (this.mode === 'end' && false); for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].t <= this.time) this.timers.splice(i, 1)[0].fn();
     const P = this.player, w = this.world;
     if (this.mode === 'title') { for (const h of this.hostiles) h.update(dt); const t = this.time; this.camera.position.copy(this.titleCam[0]).add(a.set(Math.sin(t * 0.23) * 0.05, Math.sin(t * 1.4) * 0.006, Math.sin(t * 0.17) * 0.05)); this.camera.lookAt(b.copy(this.titleCam[1]).add(a.set(Math.sin(t * 0.13) * 1.1, Math.sin(t * 0.31) * 0.12, 0))); this.camera.updateMatrixWorld(); } else if (play) {
-      if (!this.over) this.score.t += dt; const i = this.input.poll(dt), M = this.match; if (M?.phase === 'prep') { i.moveX = i.moveY = 0; i.fire = false; } if (TOUCH) this.assist(dt); if (i.shout) this.shout(); P.update(dt, i); for (const h of this.hostiles) h.update(dt); if (M) { M.update(dt, i); this.glance(dt, i.board); if (this.cutting && (this.cutting.t -= dt) < 0) { const f = this.cutting.fn; if (f) { this.cutting = { t: 0.16 }; f(); } else { this.cutting = null; $('cut').className = ''; } } if (P.dead) $('touch').hidden = true; else if (TOUCH) $('touch').hidden = false; } else if (P.dead && !this.over) { $('touch').hidden = true; this.finish(false); }
+      if (!this.over) this.score.t += dt; const i = this.input.poll(dt), M = this.match; if (M?.phase === 'prep') { i.moveX = i.moveY = 0; i.fire = false; } if (TOUCH) this.assist(dt); if (i.shout) this.shout(); P.update(dt, i); for (const h of this.hostiles) h.update(dt); if (M) { M.update(dt, i); this.glance(dt, i.board); if (this.cutting && (this.cutting.t -= dt) < 0) { const f = this.cutting.fn; if (f) { this.cutting = { t: 0.16 }; f(); } else { this.cutting = null; $('cut').className = ''; } } if (P.dead) $('touch').hidden = true; else if (TOUCH) $('touch').hidden = false; } else if (P.dead) { if (!this.over) { $('touch').hidden = true; this.finish(false); } visit(this, dt); }
       const n = !M && !P.dead && !P.act && this.near(), el = $('hint'); el.classList.toggle('on', !!n); if (n) el.textContent = TOUCH ? 'Tap the voice button to cuff' : 'T  Cuff';
     }
     if (this.mode !== 'end') { this.fx.update(dt, this.camera, w.sun, P.torchState); w.breeze(this.time); this.papers.update(dt, [P, ...this.hostiles]); } const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone;

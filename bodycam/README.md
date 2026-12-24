@@ -22,6 +22,8 @@ Nothing is drawn on the screen when you are hit. The blow throws the camera away
 
 Wounds show on the others too. A hit arm hangs or is held to the belly while they shoot one-handed, a hit leg limps, and some who go down crawl for a moment. They tap a shoulder before moving together, lower the gun when a friend crosses in front, put a hand on the wall at a corner, flinch when someone next to them drops, and may kneel to check on them afterwards.
 
+Nobody is left lying in the open if it can be helped. When the shooting stops for a moment, a friend runs over, takes the strap of the vest and pulls the wounded one backwards into cover, pistol still up, and lets go to fight if they have to. It happens on both teams, and to you. If you end up on your back, one of the others may walk over, notice the camera and put a hand over it.
+
 Looking down shows your own vest, legs and boots. Small things on the floor and on tables move when shot, kicked or fallen on, and windows crack and break. All of it is put back for the next round.
 
 If flashes bother you, set **Muzzle flash** in the menu to Softer.
@@ -59,6 +61,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/hands.js`, `src/ik.js`, `src/weapon.js` | Reloads, hand poses, pistol |
 | `src/motion.js`, `src/input.js` | Phone motion, touch, mouse and keyboard |
 | `src/hostile.js` | Everyone else's body: animation, shooting, being hit |
+| `src/deeds.js` | Dragging somebody into cover by the vest, and the hand that covers your lens |
 | `src/ragdoll.js` | Self-balancing body: stumbling, recovering, collapsing |
 | `src/bodycam.js` | Camera simulation: lens, sensor, exposure, compression |
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |

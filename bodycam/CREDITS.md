@@ -15,7 +15,7 @@
 
 **three.js**, MIT. Licence text in `vendor/three/LICENSE`.
 
-**Voices, and some of the impacts, falls, radio clicks and room noise**, generated with [ElevenLabs](https://elevenlabs.io) for this project, then cut and packed into `assets/audio/voice.bin` and `bank.bin`. The voices are synthetic and the lines were written for the game. These are not CC0: the terms of ElevenLabs apply.
+**Voices, and some of the impacts, falls, dragging, handling, radio clicks and room noise**, generated with [ElevenLabs](https://elevenlabs.io) for this project, then cut and packed into `assets/audio/voice.bin` and `bank.bin`. The voices are synthetic and the lines were written for the game. These are not CC0: the terms of ElevenLabs apply.
 
 Everything else (building, baked light, camera, physics, code) was made for this project. The place, the police unit and the camera brand are fictional.
 

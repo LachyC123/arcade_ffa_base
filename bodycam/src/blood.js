@@ -32,11 +32,15 @@ function atlas(N) {
 
 const VERT = 'attribute vec4 iA, iB; varying vec4 vA, vB; varying vec2 vQ, vS;';
 const VERT_MAIN = 'vA = iA; vB = iB; vQ = position.xy * 2.0; vS = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));';
-// vA: kind (0 drawn, 1 pool, 2 run), cell origin, cell size.  vB: seed, time it landed, speed, amount.
+// vA: kind (0 drawn, 1 pool, 2 run, 3 wiped), cell origin, cell size.  vB: seed, time it landed, speed, amount.
 const FILM = /* glsl */`
 uniform sampler2D tBlood, tGrain; uniform float uNow; varying vec4 vA, vB; varying vec2 vQ, vS;
 float film(vec2 q) {
   if (vA.x < 0.5) return texture2D(tBlood, vA.yz + clamp(q * 0.5 + 0.5, 0.004, 0.996) * vA.w * vec2(1.0, 2.0)).r * vB.w;
+  if (vA.x > 2.5) { // wiped along the floor under somebody's back: threads that run the way they went, broken where the concrete is low. vB.x: metres from where it began
+    vec2 m = q * vS * 0.5; float s = vB.x + m.x, t = texture2D(tGrain, vec2(s * 0.10, m.y * 2.3 + 0.37)).r * 0.5 + texture2D(tGrain, vec2(s * 0.22, m.y * 7.0 + 0.11)).g * 0.5, n = texture2D(tGrain, vec2(s, m.y) * 2.3).b, v = t * 0.72 + n * 0.28, lo = 0.60 - vB.w * 0.15;
+    return smoothstep(1.0, 0.55, abs(q.x)) * smoothstep(1.0, 0.35, abs(q.y) + (0.5 - t) * 1.6) * (smoothstep(lo, lo + 0.13, v) * (0.10 + 0.34 * vB.w) + smoothstep(lo - 0.16, lo, v) * 0.045);
+  }
   float age = max(uNow - vB.y, 0.0), k = 1.0 - exp(-age * vB.z);
   if (vA.x < 1.5) { // spreads in lobes, held at the edge by surface tension
     float n = texture2D(tGrain, q * 0.13 + vB.x).r * 0.62 + texture2D(tGrain, q * 0.37 + vB.x * 1.7).g * 0.30 + texture2D(tGrain, q * 1.5 + vB.x * 2.3).b * 0.08;
@@ -47,7 +51,7 @@ float film(vec2 q) {
   float w = 0.0019 + 0.0012 * vB.w, body = smoothstep(w, w * 0.35, abs(x)) * step(y, L) * mix(0.34, 0.60, smoothstep(L - 0.06, L, y)), bead = smoothstep(w * 1.75, w * 0.6, length(vec2(x, (y - L) * 0.62)));
   return max(body, bead * 0.95) * smoothstep(0.0, 0.006, y);
 }
-float dried() { return clamp((uNow - vB.y) / 110.0, 0.0, 1.0) * (vA.x > 0.5 && vA.x < 1.5 ? 0.25 : 1.0); }
+float dried() { return vA.x > 2.5 ? 0.86 : clamp((uNow - vB.y) / 110.0, 0.0, 1.0) * (vA.x > 0.5 && vA.x < 1.5 ? 0.25 : 1.0); }
 `;
 
 export class Blood {
@@ -133,8 +137,13 @@ export class Blood {
       for (const o of h.skins) { const i = o.skeleton.bones.indexOf(b); if (i < 0) continue; M.multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i]).multiply(o.bindMatrix).invert(); w.bind = q.clone().applyMatrix4(M); w.scale = Math.hypot(M.elements[0], M.elements[1], M.elements[2]); w.fall = V(0, -1, 0).transformDirection(M); }
     } this.dress(h);
   }
+  /** Pulled along the floor on a back that has a hole in it: thick to begin with, then only threads. */
+  smear(h) {
+    const L = h.wounds, p = h.rag?.p; if (!this.on || !L?.length || !p) return; const w = L.reduce((a, b) => (!b.limb && (a.limb || b.to > a.to) ? b : a)); w.b.localToWorld(p1.copy(w.at)); if (p1.y > 0.42) return; const T = (h.trail ||= { x: p1.x, z: p1.z, s: 0 }), dx = p1.x - T.x, dz = p1.z - T.z, l = Math.hypot(dx, dz); if (l < 0.17) return; T.x = p1.x; T.z = p1.z; if (l > 0.6) return; T.s += l;
+    const f = this.w.raycast(p2.set(p1.x, 0.25, p1.z), DOWN, 0.4); if (!f || f.normal.y < 0.8) return; const n = this.put(V(p1.x - dx / 2, f.point.y, p1.z - dz / 2), d1.set(dx / l, 0, dz / l), UP, 0.40, (w.limb ? 0.13 : 0.21) * rand(0.85, 1.15), 3, clamp((h.pooled ? 1 : 0.75) * Math.exp(-T.s / 2.6) + 0.10, 0, 1)); this.b.setX(n, T.s - l / 2);
+  }
   /** Somebody new, or patched up: no wounds. */
-  heal(h) { h.wounds = null; h.pooled = false; h.fell = h.bled = h.poolAt = 0; this.dress(h); }
+  heal(h) { h.wounds = null; h.trail = null; h.pooled = false; h.fell = h.bled = h.poolAt = 0; this.dress(h); }
   dress(h) { const u = h.soak; if (!u) return; const L = h.wounds || []; u.uWounds.value = L.length; L.forEach((w, i) => { if (!w.bind) return; u.uWound.value[i].set(w.bind.x, w.bind.y, w.bind.z, w.r * w.scale); u.uFall.value[i].set(w.fall.x, w.fall.y, w.fall.z, w.scale); }); }
   /** Cloth soaks, drops follow whoever is still walking, and a pool starts once a body lies still. */
   tend(h, dt) {

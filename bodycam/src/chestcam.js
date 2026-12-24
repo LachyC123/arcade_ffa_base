@@ -11,7 +11,7 @@ const CLIP = V(0.045, 0.015, 0.192); // left of the zip, on the front of the ves
 export class ChestCam {
   constructor(world) { this.w = world; this.q = new THREE.Quaternion(); this.p = V(); this.at = V(); this.v = V(); this.off = V(); this.edge = [0, 1]; this.oq = new THREE.Quaternion(); this.sp = { p: new Spring(330, 13), r: new Spring(290, 12), y: new Spring(330, 15) }; this.cut(); }
   /** Start fresh on somebody's chest. */
-  cut() { this.fresh = true; this.k = 0; this.still = 0; this.cover = 0; for (const s of Object.values(this.sp)) s.x = s.v = 0; }
+  cut() { this.fresh = true; this.k = 0; this.still = 0; this.cover = this.palm = this.hand = 0; for (const s of Object.values(this.sp)) s.x = s.v = 0; }
   /** Start from where the picture is now, so the change of owner cannot be seen. */
   from(cam) { this.cut(); this.k = 1; this.p0 = cam.position.clone(); this.q0 = cam.quaternion.clone(); }
   /** Where the clip is on this body, and which way the lens faces. */
@@ -25,7 +25,7 @@ export class ChestCam {
     if (this.k > 0) { this.k = Math.max(0, this.k - dt / 0.26); const k = smooth(this.k); cam.position.addScaledVector(this.off, k); cam.quaternion.multiply(q.identity().slerp(this.rel, k)); }
     cam.position.y = Math.max(cam.position.y, 0.05); if (dead) this.w.resolve(cam.position, 0.055, cam.position.y - 0.05, cam.position.y + 0.05); cam.updateMatrixWorld();
     // Lying on the lens: the floor shuts out the light except along the edge that is lifted.
-    const e = cam.matrixWorld.elements, down = e[9], low = cam.position.y; this.cover = dead ? smooth(clamp((down - 0.45) / 0.4, 0, 1)) * smooth(clamp((0.30 - low) / 0.17, 0, 1)) : 0; const l = Math.hypot(e[1], e[5]) || 1; this.edge = [e[1] / l, e[5] / l]; this.still = this.v.length() < 0.06 ? this.still + dt : 0;
+    const e = cam.matrixWorld.elements, down = e[9], low = cam.position.y; this.cover = dead ? smooth(clamp((down - 0.45) / 0.4, 0, 1)) * smooth(clamp((0.30 - low) / 0.17, 0, 1)) : 0; const l = Math.hypot(e[1], e[5]) || 1; this.edge = [e[1] / l, e[5] / l]; this.palm = damp(this.palm, this.hand, this.hand > this.palm ? 26 : 9, dt); this.hand = 0; if (this.palm > 0.002) { this.cover = Math.max(this.cover, this.palm); const o = 1 - smooth(clamp(this.palm * 1.25 - 0.25, 0, 1)); this.edge[0] *= o; this.edge[1] *= o; } this.still = this.v.length() < 0.06 ? this.still + dt : 0;
   }
 }
 const b2 = new THREE.Quaternion(), b3 = new THREE.Matrix4();

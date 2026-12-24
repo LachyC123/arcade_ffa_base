@@ -59,7 +59,7 @@ export class Ragdoll {
   push(i, dir, k) { this.o[i].addScaledVector(dir, -k); }
   /** A body in a plate carrier is not a flat board: an arm or a full pouch is under it, so it stays partly rolled the way it came down. */
   settleOn() {
-    const p = this.p; if (this.live || this.wedge || p[CH].y > 0.34 || p[PEL].y > 0.36) return; const l = p[SL].y > p[SR].y, d = Math.abs(p[SL].y - p[SR].y); this.wedge = { up: l ? SL : SR, hip: l ? HL : HR, h: clamp(d * rand(0.94, 1), 0.02, this.L[6] * 0.985) };
+    const p = this.p; if (this.live || this.wedge || this.held || p[CH].y > 0.34 || p[PEL].y > 0.36) return; const l = p[SL].y > p[SR].y, d = Math.abs(p[SL].y - p[SR].y); this.wedge = { up: l ? SL : SR, hip: l ? HL : HR, h: clamp(d * rand(0.94, 1), 0.02, this.L[6] * 0.985) };
   }
   /** Later bullets still move the body. */
   impulse(point, dir, power) { this.legT = this.legT.map((t) => Math.min(t, this.t + rand(0, 0.12))); let bi = 0, bd = 9; this.p.forEach((v, i) => { const x = v.distanceTo(point); if (x < bd) { bd = x; bi = i; } }); this.push(bi, dir, power / 90 * 1.5); this.still = 0; this.done = false; this.T = Math.min(this.T, this.t + 0.15); this.linger *= 0.35; }
@@ -69,7 +69,7 @@ export class Ragdoll {
   }
 
   step(h) {
-    const p = this.p, o = this.o; this.t += h; this.settleOn(); const live = clamp((this.T - this.t) / this.fade + 1, 0, 1), S = this.str * smooth(live), F = P.map(() => V(0, -9.8, 0));
+    const p = this.p, o = this.o, HE = this.held; this.t += h; this.settleOn(); if (HE) { if (this.wedge) this.wedge.h = Math.max(0.01, this.wedge.h - h * 0.3); HE.at.lerp(HE.to, Math.min(1, h * 26)); if (this.linger > 0 && this.t - this.T > 1.3) this.T += h * 0.85; } const live = clamp((this.T - this.t) / this.fade + 1, 0, 1), S = this.str * smooth(live), F = P.map(() => V(0, -9.8, 0));
     if (this.live) { this.str = lerp(0.42, 1, clamp((this.t - this.jolted - 0.06) / 0.20, 0, 1)); this.sag = Math.max(0.03, this.sag - h * 0.16); if (this.t - this.jolted > 3.2) { this.lost = true; this.fate('legs'); } }
     const du = clamp((this.t - (this.dipT || 0)) / (this.dipL || 1), 0, 2), buck = this.live ? smooth(clamp(du * 7, 0, 1)) * (1 - smooth(clamp((du - 0.6) / 0.6, 0, 1))) : 0;
     for (const k of [0, 1]) this.leg[k] = this.live ? 1 - this.dip[k] * buck : Math.min(live, clamp(1 - (this.t - this.legT[k]) / 0.15, 0, 1)); // a leg does not fade, it goes
@@ -86,6 +86,7 @@ export class Ragdoll {
       for (let k = 0; k < BONES.length; k++) { const [i, j, s] = BONES[k]; this.dist(i, j, this.L[k], s); }
       for (let k = 0; k < MINS.length; k++) { const [i, j] = MINS[k]; if (p[i].distanceToSquared(p[j]) < this.M[k] ** 2) this.dist(i, j, this.M[k], 0.6); }
       this.apart(KL, KR, 0.13); this.apart(AL, AR, 0.13); this.apart(WL, WR, 0.10); this.apart(EL, CH, 0.17); this.apart(ER, CH, 0.17); this.apart(WL, PEL, 0.16); this.apart(WR, PEL, 0.16); this.apart(WL, CH, 0.16); this.apart(WR, CH, 0.16); this.apart(HD, PEL, 0.50); this.apart(KL, CH, 0.36); this.apart(KR, CH, 0.36);
+      if (HE) this.tow(HE);
       this.hinges();
       for (let i = 0; i < p.length; i++) { const W = this.wedge, f = RAD[i] + (W ? (W.up === i ? W.h : W.hip === i ? W.h * 0.42 : 0) : 0); if (p[i].y < f) p[i].y = f; }
       if (it % 3 === 2) for (let i = 0; i < p.length; i++) { e.copy(p[i]); this.w.resolve(p[i], RAD[i] * 0.8, Math.max(0.02, p[i].y - RAD[i] * 0.6), p[i].y + RAD[i] * 0.6); e.subVectors(p[i], e); o[i].x += e.x * 0.96; o[i].z += e.z * 0.96; } // walls stop a body, they do not throw it
@@ -94,7 +95,7 @@ export class Ragdoll {
       const vy = (o[i].y - p[i].y) / h; if ((i === PEL || i === CH || i === HD) && vy > 0.9 && this.t - this.lastFall > 0.25) { this.lastFall = this.t; this.audio.play(i === HD ? 'step' : 'fall', { gain: clamp(vy * 0.42, 0.2, 1.3), pos: p[i], wet: 0.6 }); if (i !== HD) { this.audio.play('thud', { gain: clamp(vy * 0.3, 0.15, 0.9), pos: p[i], wet: 0.5 }); this.audio.play('gear', { gain: clamp(vy * 0.3, 0.1, 0.7), pos: p[i], wet: 0.5 }); } this.onLand?.(p[i], vy); }
       const k = 0.42; o[i].x += (p[i].x - o[i].x) * k; o[i].z += (p[i].z - o[i].z) * k; o[i].y = lerp(o[i].y, p[i].y, 0.7);
     }
-    if (this.t > this.T + 0.8 + (this.linger ? this.linger + 0.7 : 0) && mv < 3.2e-6) { if (++this.still > 45) this.done = true; } else this.still = 0; if (this.t > 11) this.done = true;
+    if (this.t > this.T + 0.8 + (this.linger ? this.linger + 0.7 : 0) && mv < 3.2e-6) { if (++this.still > 45) this.done = true; } else this.still = 0; if (this.t > (this.cap || 11)) this.done = true; if (HE) { this.done = false; this.still = 0; }
   }
 
   /** The part of the body still trying to stay up. Writes accelerations into F. */
@@ -124,8 +125,8 @@ export class Ragdoll {
   /** On the ground and not gone yet: breath that gets slower, a hand that finds the wound, a knee drawn up, the head lifted and let go. Some try to pull themselves along. */
   last(h, F) {
     const p = this.p, late = this.t - this.T - 0.75; if (late < 0 || late > this.linger || p[PEL].y > 0.42) return; const u = late / this.linger, w = (1 - u) ** 0.7 * Math.min(1, late * 2);
-    let G = this.gasp; if (!G) { c.copy(p[CH]).sub(p[PEL]).setY(0).normalize(); a.copy(p[HL]).sub(p[HR]); b.copy(p[CH]).sub(p[PEL]); const prone = cT.crossVectors(a, b).normalize().y < -0.35; G = this.gasp = { br: rand(1), leg: Math.random() < 0.5 ? 0 : 1, kt: rand(1.5, 2.6), k0: rand(1), ht: rand(1.8, 3.2), h0: rand(1), prone, dir: c.clone(), crawl: prone && this.linger > 2.6 && Math.random() < 0.6, side: Math.random() < 0.5 ? 0 : 1, ct: 0, at: null }; }
-    const swell = (t) => { const x = ((t % 1) + 1) % 1; return x < 0.55 ? Math.sin(x / 0.55 * Math.PI) ** 2 : 0; };
+    let G = this.gasp; if (!G) { c.copy(p[CH]).sub(p[PEL]).setY(0).normalize(); a.copy(p[HL]).sub(p[HR]); b.copy(p[CH]).sub(p[PEL]); const prone = cT.crossVectors(a, b).normalize().y < -0.35; G = this.gasp = { br: rand(1), leg: Math.random() < 0.5 ? 0 : 1, kt: rand(1.5, 2.6), k0: rand(1), ht: rand(1.8, 3.2), h0: rand(1), prone, dir: c.clone(), crawl: prone && !this.held && this.linger > 2.6 && Math.random() < 0.6, side: Math.random() < 0.5 ? 0 : 1, ct: 0, at: null }; }
+    if (this.held) G.crawl = false; const swell = (t) => { const x = ((t % 1) + 1) % 1; return x < 0.55 ? Math.sin(x / 0.55 * Math.PI) ** 2 : 0; };
     G.br += h * lerp(1.15, 0.42, u); const br = Math.max(0, Math.sin(G.br * 6.283)) * (0.35 + 0.65 * w); F[CH].y += br * 13; F[SL].y += br * 9; F[SR].y += br * 9; // the chest still works
     const head = swell(late / G.ht + G.h0) * w; F[HD].y += head * 21;
     const n = G.leg, [H, K, A] = n ? [HR, KR, AR] : [HL, KL, AL], kn = swell(late / G.kt + G.k0) * w; a.copy(p[H]).sub(p[A]).setY(0).normalize(); F[A].addScaledVector(a, kn * 20); F[A].y += kn * 5; F[K].y += kn * (G.prone ? 8 : 25); if (G.prone) F[K].addScaledVector(this.sideOf(n), kn * 14);
@@ -135,6 +136,10 @@ export class Ragdoll {
         const out = ahead < -0.02; a.copy(p[sh]).addScaledVector(G.dir, out ? 0.12 : 0.47).addScaledVector(lat, out ? 0.44 : 0.10); a.y = 0.09; this.reach(F, W, a, 210 * Math.max(0.35, w), 10); F[E].addScaledVector(lat, 26 * w).addScaledVector(G.dir, 22 * w); F[E].y += 11; F[sh].y += 5; }
       else { G.at ||= p[W].clone().setY(0.045); this.reach(F, W, G.at, 260, 16); const pull = (ahead > -0.12 ? 1 : 0) * Math.sin((G.ct - 0.42) / 0.58 * Math.PI) * 25 * w; for (const i of [CH, SL, SR, PEL, HL, HR, KL, KR]) F[i].addScaledVector(G.dir, pull * (i >= KL ? 0.7 : 1)); }
     } else { a.copy(p[CH]).addScaledVector(up, G.prone ? -0.02 : RAD[CH] + 0.03); a.lerp(p[PEL], clamp(-this.wound.y * 1.6, 0.1, 0.8)); this.reach(F, this.woundHand, a, 62 * w, 11); }
+  }
+  /** Hanging from somebody's hand by a strap: the place on the vest goes where the hand goes, and the rest comes after it. */
+  tow(H) {
+    a.set(0, 0, 0); let s = 0; for (const [i, w] of H.w) { a.addScaledVector(this.p[i], w); s += w * w / MASS[i]; } a.subVectors(H.at, a); H.off = a.length(); if (H.off > 0.05) a.multiplyScalar(0.05 / H.off); for (const [i, w] of H.w) this.p[i].addScaledVector(a, w / MASS[i] / s * 0.55 * H.k);
   }
   /** Sideways, away from the middle, on the left (0) or the right (1). */
   sideOf(n) { return (this.lat ||= V()).copy(this.p[HL]).sub(this.p[HR]).setY(0).normalize().multiplyScalar(n ? -1 : 1); }

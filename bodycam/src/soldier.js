@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Hostile, raySeg } from './hostile.js';
 import { coverSpot } from './tactics.js';
+import { consider, letGo, rescue, smother } from './deeds.js';
 import { around } from './mind.js';
 import { angDiff, clamp, damp, lerp, noise1, pick, rand } from './util.js';
 
@@ -40,14 +41,14 @@ export class Soldier extends Hostile {
   }
   engage(e) { const fresh = !this.target; if (e !== this.target) { if (this.nest && this.world.clear(b.copy(this.nest.p).setY(1), e.eye)) this.nest = null; this.sup = 0; } this.hold = null; this.target = e; this.state = 'engage'; this.react = (rand(0.2, 0.5) + (this.alertT > 0 ? 0 : rand(0.12, 0.4))) * this.lv.react; this.think = rand(0.3, 1.1); this.fought = this.g.time; { const m = this.mind, d = e.pos.distanceTo(this.pos); // they have not seen me: some shoot at once, some let them come
       if (d > 5 && this.g.time - (this.shotAt || -9) > 4 && Math.abs(angDiff(Math.atan2(this.pos.x - e.pos.x, this.pos.z - e.pos.z), e === this.g.player ? e.yaw + Math.PI : e.aimYaw)) > 0.8 && Math.random() < m.care * 0.5 + m.sly * 0.25 - m.trig * 0.3) { this.react += rand(0.4, 1.5); this.m.count('ambush'); } }
-    this.job = this.job?.work ? this.job : null; this.chase = null; this.behind = false; this.fingerPose(); if (fresh) this.m.contact(this, e); }
+    this.job = this.job?.work ? this.job : null; this.chase = null; this.behind = false; this.fingerPose(); if (fresh) this.m.contact(this, e); if (this.haul) this.react = Math.max(this.react, 0.35); }
 
   // ------------------------------------------------------------------ every frame
   brain(dt) {
     const g = this.g, M = this.m; this.stateT += dt; this.fear = clamp(this.fear - dt * 0.03, 0, 1); if (!this.goal) this.creep = false; this.low = damp(this.low, this.creep ? 0.95 : 0, this.creep ? 7 : 3, dt); this.hurtSlow = Math.max(0, this.hurtSlow - dt * 0.5); this.shotT -= dt; this.react -= dt; this.pauseT = Math.max(0, this.pauseT - dt); this.supT -= dt; this.breakT -= dt; this.wantLean = 0;
     this.waiting = M.phase === 'prep'; if (this.waiting) { this.scanFrom ??= this.yaw; this.getReady(dt); this.steer(dt, 0); this.homeYaw = this.scanFrom; this.orient(dt, null, false, false); return; } this.nod = 0;
     this.sense(dt); if (this.target && (this.target.dead || M.phase === 'post')) { this.target = null; this.state = 'guard'; this.goal = null; this.nest = null; this.pauseT = rand(0.4, 1.0); this.stateT = 0; }
-    let want = 0, look = null, aim = false; if (this.target) [want, look, aim] = this.fight(dt); else if (M.phase === 'live') [want, look, aim] = this.duty(dt); else aim = this.alertT > 0;
+    let want = 0, look = null, aim = false; const R = this.haul ? rescue(this, dt) : this.shut ? smother(this, dt) : null; if (R) [want, look, aim] = R; else if (this.target) [want, look, aim] = this.fight(dt); else if (M.phase === 'live') [want, look, aim] = this.duty(dt); else aim = this.alertT > 0;
     if (this.hurtSlow > 0) want *= 1 - this.hurtSlow * 0.6; if (this.pauseT > 0) want = 0;
     this.steer(dt, want); if (!look && this.speed < 0.35) look = this.sweep();
     this.nurse(dt, !this.target && this.alertT <= 0); aim = this.manners(dt, aim); this.orient(dt, look, aim, !!this.target);
@@ -65,7 +66,7 @@ export class Soldier extends Hostile {
   }
   /** Someone on this side has just gone down. The closer, the harder it lands. */
   lost1(x) {
-    const d = x.pos.distanceTo(this.pos), k = clamp(1.25 - d / 8, 0.15, 1); this.startle(0.3 + 0.55 * k); this.fear = clamp(this.fear + 0.32 * k * (1.25 - this.nerve * 0.6), 0, 1); const body = x === this.g.player ? x.body : x; this.shock = body && { who: body, t: rand(0.5, 1.1) * (0.5 + k * 0.7) }; this.react = Math.max(this.react, rand(0.1, 0.4) * k); if (body) this.friend = body;
+    const d = x.pos.distanceTo(this.pos), k = clamp(1.25 - d / 8, 0.15, 1); this.startle(0.3 + 0.55 * k); this.fear = clamp(this.fear + 0.32 * k * (1.25 - this.nerve * 0.6), 0, 1); const body = x === this.g.player ? x.body : x; this.shock = body && { who: body, t: rand(0.5, 1.1) * (0.5 + k * 0.7) }; this.react = Math.max(this.react, rand(0.1, 0.4) * k); if (body) { this.friend = body; this.friendT = rand(0.7, 1.9); this.tries = 0; }
     if (d < 3.4 && !this.goal && !this.nest) { a.copy(this.pos).sub(x.pos).setY(0); if (a.lengthSq() < 0.01) a.set(rand(-1, 1), 0, rand(-1, 1)); a.normalize().multiplyScalar(rand(0.7, 1.3)).add(this.pos); if (this.world.walkable(a.x, a.z)) { this.go(a.clone()); this.creep = true; } } // a step away from it, low
   }
   /** A hand on the shoulder from behind: ready when you are. */
@@ -164,6 +165,7 @@ export class Soldier extends Hostile {
       if (!this.goal && !near) { a.copy(this.chase.p); a.x += rand(-0.8, 0.8); a.z += rand(-0.8, 0.8); this.go(this.world.walkable(a.x, a.z) ? a.clone() : this.chase.p.clone()); this.wait = rand(0.8, 2.2); if (!this.goal) { this.chase = null; return [0, null, true]; } }
       if (this.goal && this.follow()) this.goal = null; const d = Math.hypot(this.chase.p.x - this.pos.x, this.chase.p.z - this.pos.z), B = d < 14 ? this.bend() : null; return [this.goal ? (d > 14 ? 2.6 : 1.45 * (B ? B.slow : 1)) : 0, B ? B.look : d < 9 ? this.chase.p : null, true];
     }
+    if (this.friend && !rush && !J?.work && this.lost > 1.2 && this.tries < 3 && (this.friendT -= dt) < 0) { this.friendT = rand(1.4, 2.6); this.tries++; const f = this.friend; if (f.down && Math.random() < (f.rag?.linger ? 1 : 0.62) * lerp(0.7, 1.25, m.pack) * lerp(0.75, 1.15, this.nerve) && consider(this, f)) return rescue(this, dt) || [0, null, true]; }
     if (this.friend && this.alertT <= 0 && this.lost > 4 && !rush && !J?.work && !J?.check) { const f = this.friend; this.friend = null; if (f.pos.distanceTo(this.pos) < 9 && f.down && Math.random() < 0.55) { a.copy(this.pos).sub(f.mid).setY(0).normalize().multiplyScalar(0.62).add(f.mid).setY(0); if (this.world.walkable(a.x, a.z)) { this.job = { p: a.clone(), look: f.mid, near: 0.3, hold: rand(2.8, 4), slow: true, check: f }; this.goal = null; this.arrived = false; M.count('check'); return [0, null, false]; } } }
     // Second thoughts, for no particular reason.
     if (this.ears > 0) { this.ears -= dt; this.low = damp(this.low, 0.55, 5, dt); return [0, null, this.alertT > 0 || m.care > 0.65]; }
@@ -177,7 +179,7 @@ export class Soldier extends Hostile {
       if (B) return [stay ? 0 : pace * B.slow, B.look, true]; return [stay ? 0 : pace, corner, careful || !!corner];
     }
     if (J.check) { // down beside him, two fingers on the neck, and up again
-      this.holdT -= dt; const up1 = this.holdT < 0.5; this.low = damp(this.low, up1 ? 0 : 1, up1 ? 3 : 14, dt); this.kneel = damp(this.kneel, up1 ? 0 : 0.4, 5, dt); if (!J.did && this.low > 0.6) { J.did = true; this.g.voices.say(this, 'wake'); this.touch('check', 1.5, { who: J.check }); this.nodT = 0; } if (J.did && !this.gest && !J.said) { J.said = true; this.shakeT = 0.9; this.g.voices.say(this, 'gone'); } if (this.shakeT > 0) { this.shakeT -= dt; this.glance.yaw = Math.sin(this.shakeT / 0.9 * Math.PI * 3) * 0.22; this.glance.pitch = 0.3; this.glance.t = 0.1; } if (this.holdT < 0 || this.alertT > 0) { this.kneel = 0; this.job = null; } return [0, J.look, false];
+      this.holdT -= dt; const up1 = this.holdT < 0.5; this.low = damp(this.low, up1 ? 0 : 1, up1 ? 3 : 14, dt); this.kneel = damp(this.kneel, up1 ? 0 : 0.4, 5, dt); if (!J.did && this.low > 0.6) { J.did = true; this.g.voices.say(this, 'wake'); this.touch('check', 1.5, { who: J.check }); this.nodT = 0; } if (J.did && !this.gest && !J.said) { J.said = true; this.shakeT = 0.9; this.g.voices.say(this, 'gone'); } if (this.shakeT > 0) { this.shakeT -= dt; this.glance.yaw = Math.sin(this.shakeT / 0.9 * Math.PI * 3) * 0.22; this.glance.pitch = 0.3; this.glance.t = 0.1; } if (this.holdT < 0 || (this.alertT > 0 && !J.safe)) { this.kneel = 0; this.job = null; } return [0, J.look, false];
     }
     if (J.work) { this.low = damp(this.low, 1, 7, dt); this.kneel = damp(this.kneel, 0.4, 5, dt); if (!M.working(this, J.work, dt)) { this.job = null; this.kneel = 0; } return [0, J.look, false]; }
     this.kneel = 0; if ((this.holdT -= dt) < 0) { this.job = null; this.goal = null; } if (J.crouch && !this.goal) this.low = damp(this.low, 0.8, 4, dt);
@@ -217,6 +219,7 @@ export class Soldier extends Hostile {
     if (!this.target && dist < 12) this.homeYaw = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); if (kind === 'step' && dist < 11 && !this.target && this.g.time > (this.listenT || 0)) { this.listenT = this.g.time + rand(9, 20); if (Math.random() < 0.35 && this.m.mates(this).some((f) => f.pos.distanceTo(this.pos) < 6)) this.g.voices.say(this, 'hear'); }
   }
   command() { /* orders mean nothing to the other team */ }
-  suppress(d, from) { if (this.down || from?.team === this.team) return; if (this.g.time > (this.swearT || 0) && Math.random() < 0.16) { this.swearT = this.g.time + rand(6, 14); this.g.voices.say(this, pick(['near', 'near', 'curse'])); } this.startle(1.05 - d * 0.55 - this.nerve * 0.15); this.fear = clamp(this.fear + 0.2 * (1.2 - this.nerve * 0.6), 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.022); this.alertT = 9; this.ducked = true; if (this.target && !this.nest && Math.random() < 0.4 + 0.4 * this.lv.tac) { this.think = 0; this.fear = Math.max(this.fear, 0.52); } if (from && !this.target) { this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); this.goal = null; } if (Math.random() < 0.4) this.think = 0; }
-  afterHit(h, d, from) { this.alertT = 10; this.think = 0; this.ducked = true; this.hold = null; if (from && from.team !== this.team) { this.hurtBy = from; if (!this.target) { this.last.copy(from.pos); this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); } } if (this.job?.work) this.job = null; }
+  suppress(d, from) { if (this.down || from?.team === this.team) return; if (this.g.time > (this.swearT || 0) && Math.random() < 0.16) { this.swearT = this.g.time + rand(6, 14); this.g.voices.say(this, pick(['near', 'near', 'curse'])); } this.startle(1.05 - d * 0.55 - this.nerve * 0.15); this.fear = clamp(this.fear + 0.2 * (1.2 - this.nerve * 0.6), 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.022); this.alertT = 9; this.ducked = true; if (this.haul && Math.random() < 0.30 * (1.3 - this.nerve)) letGo(this); if (this.target && !this.nest && Math.random() < 0.4 + 0.4 * this.lv.tac) { this.think = 0; this.fear = Math.max(this.fear, 0.52); } if (from && !this.target) { this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); this.goal = null; } if (Math.random() < 0.4) this.think = 0; }
+  fallDown(hit) { letGo(this); super.fallDown(hit); }
+  afterHit(h, d, from) { letGo(this); this.alertT = 10; this.think = 0; this.ducked = true; this.hold = null; if (from && from.team !== this.team) { this.hurtBy = from; if (!this.target) { this.last.copy(from.pos); this.chase = { p: from.pos.clone(), t: this.g.time }; this.chaseT = 0; this.homeYaw = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z); } } if (this.job?.work) this.job = null; }
 }
