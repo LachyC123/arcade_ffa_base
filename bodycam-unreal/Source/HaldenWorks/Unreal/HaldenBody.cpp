@@ -4,14 +4,20 @@
 
 void FHaldenBody::Bind(UPoseableMeshComponent* InMesh, const hw::Rig& Rig)
 {
-	Mesh = InMesh; Bone.Reset(); Parent.Reset(); Ref.Reset(); Local.Reset(); Unknown = 0; Off = 0; if (!Mesh || !Mesh->GetSkinnedAsset()) return;
+	Mesh = InMesh; Bone.Reset(); Parent.Reset(); Gone.Reset(); Ref.Reset(); Local.Reset(); Unknown = 0; Off = 0; if (!Mesh || !Mesh->GetSkinnedAsset()) return;
 	const FReferenceSkeleton& S = Mesh->GetSkinnedAsset()->GetRefSkeleton(); const TArray<FTransform>& Rest = S.GetRefBonePose();
 	for (int32 i = 0; i < S.GetNum(); i++)
 	{
 		const int32 P = S.GetParentIndex(i); const auto Found = Rig.ids.find(std::string(TCHAR_TO_UTF8(*S.GetBoneName(i).ToString()))); const int32 B = Found == Rig.ids.end() ? -1 : Found->second;
-		Bone.Add(B); Parent.Add(P); Local.Add(Rest[i]); Ref.Add(P >= 0 ? Rest[i] * Ref[P] : Rest[i]); if (B < 0) { if (i > 0) Unknown++; } else Off = FMath::Max(Off, FVector::Dist(Ref[i].GetLocation(), Halden::Spot(Rig.rest[(size_t)B].p)));
+		Bone.Add(B); Parent.Add(P); Gone.Add(false); Local.Add(Rest[i]); Ref.Add(P >= 0 ? Rest[i] * Ref[P] : Rest[i]); if (B < 0) { if (i > 0) Unknown++; } else Off = FMath::Max(Off, FVector::Dist(Ref[i].GetLocation(), Halden::Spot(Rig.rest[(size_t)B].p)));
 	}
 	Comp = Ref;
+}
+
+void FHaldenBody::Leave(const TCHAR* Name)
+{
+	if (!Mesh || !Mesh->GetSkinnedAsset()) return; const int32 At = Mesh->GetSkinnedAsset()->GetRefSkeleton().FindBoneIndex(FName(Name));
+	for (int32 i = 0; i < Bone.Num(); i++) if (i == At || (Parent[i] >= 0 && Gone[Parent[i]])) Gone[i] = true; // parents always come before their children
 }
 
 void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
@@ -25,6 +31,10 @@ void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
 		// Everything that hangs on this bone, wherever it was at rest, turned about the bone's joint and set down at its new place.
 		FTransform Move(Halden::Turn(D), Halden::Spot(P) - Halden::Turn(D).RotateVector(Halden::Spot(R.p) * Scale) - Anchor, FVector(Scale)); Comp[i] = Ref[i] * Move;
 	}
-	for (int32 i = 0; i < Bone.Num(); i++) Mesh->BoneSpaceTransforms[i] = Parent[i] >= 0 ? Comp[i].GetRelativeTransform(Comp[Parent[i]]) : Comp[i];
+	for (int32 i = 0; i < Bone.Num(); i++)
+	{
+		FTransform& To = Mesh->BoneSpaceTransforms[i]; if (Gone[i] && Parent[i] >= 0 && Gone[Parent[i]]) { To = FTransform::Identity; continue; }
+		To = Parent[i] >= 0 ? Comp[i].GetRelativeTransform(Comp[Parent[i]]) : Comp[i]; if (Gone[i]) To.SetScale3D(FVector::ZeroVector);
+	}
 	Mesh->RefreshBoneTransforms();
 }

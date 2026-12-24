@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HaldenMode.generated.h"
 
-class UCameraComponent; class UPoseableMeshComponent; class USpotLightComponent; class UMaterialInstanceDynamic; class UStaticMeshComponent; class UMaterialParameterCollection;
+class UCameraComponent; class UPoseableMeshComponent; class USpotLightComponent; class UMaterialInstanceDynamic; class UStaticMeshComponent; class UMaterialParameterCollection; class UDecalComponent;
 
 UCLASS()
 class AHaldenMode : public AGameModeBase
@@ -34,6 +34,8 @@ public:
 	/** Console: HaldenAt 1 -3 0 stands you at x 1, y -3 (metres on the plan), facing 0 degrees (north; 90 is west). */
 	UFUNCTION(Exec) void HaldenAt(float X, float Y, float Facing);
 	UFUNCTION(Exec) void HaldenTour();
+	/** Console: HaldenWatch plays a match without you touching anything, and photographs it. */
+	UFUNCTION(Exec) void HaldenWatch();
 };
 
 UCLASS()
@@ -47,7 +49,7 @@ public:
 	virtual void Tick(float Dt) override;
 	void StandAt(double X, double Y, double FacingDeg, double PitchDeg = 0.0);
 	void Light(bool bBaked);
-	void StartTour(bool bQuitAfter);
+	void StartTour(bool bQuitAfter); void StartWatch(bool bQuitAfter);
 	bool bPicture = true, bGauge = false; float Real = 1.f, Frames = 0.f;
 
 private:
@@ -61,7 +63,11 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leaves; // one for each door
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> Shared;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glass; // of the weapon light
+	UPROPERTY() TArray<TObjectPtr<UObject>> Keep; // clothes, models and pictures that must be there the moment they are needed
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bomb; // box, what is wired to it, its lamp
+	UPROPERTY() TArray<TObjectPtr<UDecalComponent>> Marks; // A and B on the floor
 
 	UStaticMeshComponent* Piece(const TCHAR* Name, const TCHAR* Path, bool bShadow);
-	void Show(float Dt); void Lens(float Dt); void Tour(float Dt);
+	void Show(float Dt); void Lens(float Dt); void Tour(float Dt); void Watch(float Dt); void Faces();
+	void Turn(int32 Page); void Press(int32 Button); void Scene(); void Title(float Dt);
 };

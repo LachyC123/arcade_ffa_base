@@ -13,7 +13,7 @@
 #pragma push_macro("TEXT")
 #pragma push_macro("interface")
 #pragma push_macro("E")
-#include "Core/HwPlayer.h"
+#include "Core/HwRules.h"
 #pragma pop_macro("E")
 #pragma pop_macro("interface")
 #pragma pop_macro("TEXT")

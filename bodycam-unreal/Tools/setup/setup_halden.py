@@ -39,6 +39,8 @@ LOOK = {  # how each kind of picture is kept: compression, sRGB, sampler, group
     'color': ('TC_DEFAULT', True, 'SAMPLERTYPE_COLOR', 'TEXTUREGROUP_WORLD'), 'cutout': ('TC_BC7', True, 'SAMPLERTYPE_COLOR', 'TEXTUREGROUP_WORLD'), 'normal': ('TC_NORMALMAP', False, 'SAMPLERTYPE_NORMAL', 'TEXTUREGROUP_WORLD_NORMAL_MAP'),
     'masks': ('TC_MASKS', False, 'SAMPLERTYPE_MASKS', 'TEXTUREGROUP_WORLD'), 'data': ('TC_BC7', False, 'SAMPLERTYPE_LINEAR_COLOR', 'TEXTUREGROUP_WORLD')}
 KIND = {}
+# Small things of a match (Tools/export/extras.py): colour, roughness, metal, light of its own
+LOOSE = {'dark': ((.0106, .0123, .0137), .6, 0, 0), 'blk': ((.014, .014, .014), .45, 0, 0), 'red': ((.266, .004, .006), .45, 0, 0), 'yel': ((.323, .231, .014), .45, 0, 0), 'tape': ((.030, .031, .032), .38, 0, 0), 'lamp': ((1, .04, .02), .4, 0, 60), 'brass': ((.578, .328, .068), .28, 1, 0), 'chip': ((.266, .238, .198), .95, 0, 0)}
 # Who is in the building, what they wear, and in which cloths it comes: black with blue tape, camouflage with red.
 WORN = [(n, p, [''] if p in ('head', 'opacity') else ['_black'] if n == 'Officer' else ['_black', '_camo']) for n, parts in (('Officer', 'body head helmet equipment pistol opacity'), ('Soldier1', 'body head helmet equipment combat_knife'), ('Soldier2', 'body head helmet equipment pistol'), ('Soldier3', 'body head helmet equipment')) for p in parts.split()]
 def pictures(jobs):
@@ -169,6 +171,10 @@ def make_rest():
     g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Creases': g.picture('Creases', 'T_Creases_N', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
     g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Texture2DSample(Creases, CreasesSampler, UV0 / 0.32).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
 
+def make_marks():
+    """What is painted on the floor for the bomb: a letter, worn by boots."""
+    g = Graph('M_SiteMark', material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'), blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT')); d = g.sample('D', 'T_SiteA', 'cutout'); g.out((d, 'RGB'), 'MP_BASE_COLOR'); g.out((d, 'A'), 'MP_OPACITY'); g.out(g.scalar('Rough', .75), 'MP_ROUGHNESS'); g.done()
+
 def make_kit(name, cut=False):
     """What soldiers wear. Wounds are places on the body at rest, so blood stays where it soaked in however they move."""
     g = Graph(name, tangent_space_normal=False, two_sided=cut, **({'blend_mode': enum('BlendMode', 'BLEND_MASKED'), 'opacity_mask_clip_value': .42} if cut else {})); vc = g.node('VertexColor'); at = g.node('VertexInterpolator'); g.wire(g.node('PreSkinnedPosition'), at)
@@ -227,12 +233,13 @@ def job_pictures():
                 else: j.append((f'{PH}/{n}.jpg', n, kind, kind == 'normal'))
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
+    j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Holes', 'color'), ('T_Blood', 'data'))]
     for n, part, cloths in WORN:
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)
 def job_materials():
     make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
-    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
+    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_marks(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)
@@ -241,6 +248,8 @@ def job_materials():
     for n, part, cloths in WORN:
         for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', None, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
     instance('MI_Pistol', 'M_Prop', {'Dusty': 0}, {'Tint': (.7, .7, .7, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
+    for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})
+    for n, (c, rough, metal, glow) in LOOSE.items(): instance('MI_X_' + n, 'M_Thing', {'Rough': rough, 'Metal': metal, 'Glow': glow}, {'Tint': (*c, 1)})
     EAL.save_directory(GAME + '/Mat', only_if_is_dirty=True); say('material instances written')
 
 def dress(mesh, pick):
@@ -303,6 +312,13 @@ def job_gun():
     for m in ms: put(m, material_interface=load(GAME + '/Mat/' + ('M_Sleeve' if 'sleeve' in str(m.get_editor_property('material_slot_name')).lower() else 'MI_Glove')))
     put(a, materials=ms); EAL.save_directory(dest, only_if_is_dirty=True); say('gun and arms done')
 
+def job_extras():
+    dest = GAME + '/Extras'; want = {'SM_BombTop': (8.85, 19.46, 22.98), 'SM_BombLamp': (1, 1, 1), 'SM_Case': (1.92, 1, 1), 'SM_Chip': (1.84, 1.56, 1.18)}; meshes([(f'{IMP}/extras/{n}.fbx', n) for n in want], dest)
+    for n, cm in want.items():
+        a = load(f'{dest}/{n}')
+        if a: dress(a, lambda s: load(f'{GAME}/Mat/MI_X_{s[3:]}')); size(a, cm)
+        else: bad('missing: ' + n)
+    EAL.save_directory(dest, only_if_is_dirty=True); say('bomb, cases and chips done')
 def job_people():
     dest = GAME + '/People'; first = {}
     for n, part, cloths in WORN: first[f'M_{n}_{part}'] = f'MI_K_{n}_{part}{cloths[0]}'
@@ -367,12 +383,12 @@ def job_map():
 
 def job_data():
     """What a packaged game has to carry along."""
-    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'gun/pistol.json'): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
+    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'gun/pistol.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
     only = [n for n in os.environ.get('HALDEN_ONLY', '').split(',') if n]  # for quick changes, e.g. materials,map
-    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_people, job_map, job_data):
+    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_extras, job_people, job_map, job_data):
         if only and job.__name__[4:] not in only: continue
         try: job()
         except Exception: bad(f'{job.__name__} stopped:\n{traceback.format_exc()}')

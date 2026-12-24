@@ -1,7 +1,7 @@
 // What people do for somebody who is down, and what they do to a camera that is still running (deeds.js).
 #include "HwRules.h"
 namespace hw {
-static constexpr double REACH = 0.585; static double soft(double x) { const double k = clamp(x, 0, 1); return k * k * (3 - 2 * k); } static double toward(const V3& a, const V3& b) { return std::atan2(b.x - a.x, b.z - a.z); }
+static constexpr double REACH = 0.585; static double soft(double x) { const double k = clamp(x, 0, 1); return k * k * (3 - 2 * k); } static double bearing(const V3& a, const V3& b) { return std::atan2(b.x - a.x, b.z - a.z); }
 struct Shelter { V3 to; double l; };
 /** Somewhere near that none of `eyes` can see, for the one who pulls and for the one who is pulled. */
 static std::optional<Shelter> shelter(World& w, const V3& body, double head, const Eyes& eyes, const V3& tail) {
@@ -37,11 +37,11 @@ static void heave(Soldier& me, Haul& H) {
 }
 std::optional<Will> rescue(Soldier& me, double dt) {
 	auto keep = me.haul; Haul& H = *keep; Body& o = *H.who; Ragdoll* R = o.rag.get(); World& w = me.world; Person* T = me.target; H.t += dt; if (!R || !o.down || me.hurts.aL > 0.4) { letGo(me); return {}; }
-	const double face = toward(me.pos, o.mid); V3 look(o.mid.x, 0, o.mid.z); const bool aim = true; auto stop = [&]() -> std::optional<Will> { letGo(me); return {}; };
+	const double face = bearing(me.pos, o.mid); V3 look(o.mid.x, 0, o.mid.z); const bool aim = true; auto stop = [&]() -> std::optional<Will> { letGo(me); return {}; };
 	if (T && me.seen) { // they are here. Close, or somewhere the gun cannot be while the other hand is busy: let go and fight
-		const double y = angDiff(toward(me.pos, T->pos), face); if (me.dist < 6 || (H.ph == Haul::GO && me.dist < 14) || std::abs(y) > 1.0 || me.mag < 2) return stop(); if (H.ph != Haul::GRAB) look = T->pos;
-		if (me.react <= 0 && me.shotT <= 0 && me.raise > 0.86 && std::abs(angDiff(toward(me.pos, T->pos), me.aimYaw)) < 0.10 + 0.5 / std::max(1.0, me.dist) && me.lane(T->aimAt())) me.shoot();
-	} else { const double y = angDiff(toward(me.pos, H.eyes[0]), face); if (H.ph != Haul::GRAB && std::abs(y) < 1.0) { const double h = face + clamp(y, -0.62, 0.62); look = {me.pos.x + std::sin(h) * 6, 0, me.pos.z + std::cos(h) * 6}; } }
+		const double y = angDiff(bearing(me.pos, T->pos), face); if (me.dist < 6 || (H.ph == Haul::GO && me.dist < 14) || std::abs(y) > 1.0 || me.mag < 2) return stop(); if (H.ph != Haul::GRAB) look = T->pos;
+		if (me.react <= 0 && me.shotT <= 0 && me.raise > 0.86 && std::abs(angDiff(bearing(me.pos, T->pos), me.aimYaw)) < 0.10 + 0.5 / std::max(1.0, me.dist) && me.lane(T->aimAt())) me.shoot();
+	} else { const double y = angDiff(bearing(me.pos, H.eyes[0]), face); if (H.ph != Haul::GRAB && std::abs(y) < 1.0) { const double h = face + clamp(y, -0.62, 0.62); look = {me.pos.x + std::sin(h) * 6, 0, me.pos.z + std::cos(h) * 6}; } }
 	if (H.ph == Haul::GO) {
 		me.running = true; me.way.reset(); me.low = damp(me.low, 0.55, 3, dt); auto S = stand(w, o); if (!S || H.t > 7) return stop(); if (!me.goal || flat(*me.goal, S->p) > 0.35) me.go(S->p); if (!me.goal && flat(me.pos, S->p) > 0.4) return stop();
 		if (flat(me.pos, S->p) < 0.24 || me.follow()) { me.goal.reset(); H.ph = Haul::GRAB; H.t = 0; me.running = false; return Will(0, look, false); } const double d = flat(me.pos, S->p); Will W(d > 1.6 ? 2.9 : lerp(1.1, 2.2, clamp(d / 1.6, 0, 1)), false); if (d < 1.4) { W.look = look; W.looks = true; } return W;
@@ -60,7 +60,7 @@ std::optional<Will> rescue(Soldier& me, double dt) {
 		// A trailer: the weight can only follow the way it is lying, so the one in front goes round in a curve.
 		if (!me.goal && flat(me.pos, H.to) > 0.6 && ++H.again < 6) me.go(H.to); // something else made them forget the way
 		if (!me.goal || me.follow()) { me.goal.reset(); H.ph = Haul::DROP; H.t = 0; } else {
-			const V3 P = me.path[std::min(me.pi, me.path.size() - 1)]; const double out = std::atan2(me.pos.x - (p[HL].x + p[HR].x) / 2, me.pos.z - (p[HL].z + p[HR].z) / 2), want = toward(me.pos, P), go1 = out + clamp(angDiff(want, out), -1.05, 1.05); H.way = !H.hasWay ? out : H.way + clamp(angDiff(go1, H.way), -dt * 2.2, dt * 2.2); H.hasWay = true; me.way = V3(std::sin(H.way), 0, std::cos(H.way));
+			const V3 P = me.path[std::min(me.pi, me.path.size() - 1)]; const double out = std::atan2(me.pos.x - (p[HL].x + p[HR].x) / 2, me.pos.z - (p[HL].z + p[HR].z) / 2), want = bearing(me.pos, P), go1 = out + clamp(angDiff(want, out), -1.05, 1.05); H.way = !H.hasWay ? out : H.way + clamp(angDiff(go1, H.way), -dt * 2.2, dt * 2.2); H.hasWay = true; me.way = V3(std::sin(H.way), 0, std::cos(H.way));
 			// Not a steady tow: set the feet, heave, set the feet again.
 			H.beat += dt * lerp(1.0, 1.35, me.nerve) * (R->linger > 0 ? 1 : 0.94); if (H.beat >= 1) { H.beat -= 1; heave(me, H); } const double e = std::max(0.0, std::sin(H.beat * PI * 1.55)); H.pull = damp(H.pull, H.beat < 0.645 ? e : 0, 14, dt);
 		}
