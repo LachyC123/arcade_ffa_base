@@ -42,7 +42,7 @@ struct Fx {
 	/** A hole in a door: which one, and where on it. */
 	virtual void doorHole(int door, double u, double h, int side, double size, double roll) { (void)door; (void)u; (void)h; (void)side; (void)size; (void)roll; }
 	// ---- blood
-	bool on = true; double dirty = 0; virtual void bloodHit(const V3& p, const V3& d, const Splat& s) { (void)p; (void)d; (void)s; } virtual void fling(const V3& p, const V3& v, double r) { (void)p; (void)v; (void)r; } virtual void wipe() {} virtual void wound(Person& who, const V3& p, const V3& d, const Splat& s) { (void)who; (void)p; (void)d; (void)s; } virtual void heal(Person& who) { (void)who; }
+	bool on = true; double dirty = 0; virtual void bloodHit(const V3& p, const V3& d, const Splat& s) { (void)p; (void)d; (void)s; } virtual void fling(const V3& p, const V3& v, double r) { (void)p; (void)v; (void)r; } virtual void wipe() {} virtual void wound(Person& who, const V3& p, const V3& d, const Splat& s) { (void)who; (void)p; (void)d; (void)s; } virtual void heal(Person& who) { (void)who; } virtual void tend(Person& who, double dt) { (void)who; (void)dt; } virtual void smear(Person& who) { (void)who; }
 	virtual V3 lightAt(const V3& p) { (void)p; return {0.05, 0.05, 0.05}; }
 };
 struct Host {
@@ -54,6 +54,8 @@ struct Host {
 	virtual void panes(const V3& o, const V3& d, double far_) { (void)o; (void)d; (void)far_; }
 	/** Boots and shins against furniture. Returns how much it holds the walker up. */
 	virtual double walk(const V3& pos, const V3& vel, double dt) { (void)pos; (void)vel; (void)dt; return 0; }
+	/** Somebody falls over the furniture. */
+	virtual void fall(Ragdoll& r, double dt) { (void)r; (void)dt; }
 	virtual void blast(const V3& p) { (void)p; }
 	/** A gun or a magazine is let go of, and lies where it ends up. `what`: "gun" or "mag". */
 	virtual int drop(const char* what, const M4& at, const V3& vel) { (void)what; (void)at; (void)vel; return -1; }

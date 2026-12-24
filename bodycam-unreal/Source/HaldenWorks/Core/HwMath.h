@@ -69,7 +69,7 @@ inline double swing(Swing& S, double x, double goal, double w, double z, double 
 
 struct Q4; struct M4;
 struct V3 {
-	double x = 0, y = 0, z = 0; V3() {} V3(double a, double b, double c) : x(a), y(b), z(c) {}
+	double x = 0, y = 0, z = 0; constexpr V3() {} constexpr V3(double a, double b, double c) : x(a), y(b), z(c) {}
 	V3& set(double a, double b, double c) { x = a; y = b; z = c; return *this; } V3& copy(const V3& o) { return *this = o; }
 	V3& add(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } V3& sub(const V3& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
 	V3& mul(double k) { x *= k; y *= k; z *= k; return *this; } V3& div(double k) { return mul(1 / k); } V3& neg() { x = -x; y = -y; z = -z; return *this; }
@@ -86,10 +86,10 @@ struct V3 {
 };
 inline V3 lerpV(const V3& a, const V3& b, double t) { return V3(a).lerp(b, t); }
 inline V3 normV(V3 v) { return v.norm(); }
-inline const V3 UP{0, 1, 0};
+inline constexpr V3 UP{0, 1, 0}; // constant from the very start: other files build their own constants from it
 
 struct Q4 {
-	double x = 0, y = 0, z = 0, w = 1; Q4() {} Q4(double a, double b, double c, double d) : x(a), y(b), z(c), w(d) {}
+	double x = 0, y = 0, z = 0, w = 1; constexpr Q4() {} constexpr Q4(double a, double b, double c, double d) : x(a), y(b), z(c), w(d) {}
 	double dot(const Q4& o) const { return x * o.x + y * o.y + z * o.z + w * o.w; }
 	Q4& norm() { double l = std::sqrt(dot(*this)); if (l == 0) { x = y = z = 0; w = 1; } else { l = 1 / l; x *= l; y *= l; z *= l; w *= l; } return *this; }
 	Q4 inv() const { return {-x, -y, -z, w}; }

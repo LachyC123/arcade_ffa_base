@@ -21,7 +21,7 @@ private:
 	const World& w;
 };
 /** What your own body has to do when you are not looking at it: HwCrowd.h builds it from the same people as everybody else. */
-struct Shell { ChestCam cam; explicit Shell(const World& w) : cam(w) {} virtual ~Shell() {} virtual void hide() = 0; virtual void live(Player& P, double dt) = 0; virtual void drop(Player& P, const Blow& hit) = 0; virtual void update(double dt) = 0; virtual Rig& body() = 0; virtual bool isDown() const = 0; };
+struct Shell { ChestCam cam; explicit Shell(const World& w) : cam(w) {} virtual ~Shell() {} virtual void hide() = 0; virtual void live(Player& P, double dt) = 0; virtual void drop(Player& P, const Blow& hit) = 0; virtual void update(double dt) = 0; virtual Rig& body() = 0; virtual bool isDown() const = 0; virtual Body* flesh() = 0; };
 /** What a bullet along a line would do to somebody. miss: how far it went by, when it did not hit. */
 struct Struck { enum { NONE, HIT, MISS } k = NONE; double t = 0, dmg = 0, miss = 0; bool head = false; const char* part = "body"; };
 struct DamageO { Person* by = nullptr; bool head = false, blast = false; const char* part = "body"; };
@@ -43,8 +43,7 @@ public:
 	Player(Game& game, const BodyData& arms);
 	void reset(const V3& at = V3(0, 0, 6), double yaw0 = 0);
 	void shock(double k) { stress = clamp(stress + k, 0, 1); sinceDanger = 0; }
-	/** Middle of the chest, for anyone aiming at you. */
-	V3 aimAt() const { return {eye.x, eye.y - 0.10, eye.z}; }
+	V3 aimAt() const override { return {eye.x, eye.y - 0.10, eye.z}; } double crouching() const override { return crouch; } bool torchOn() const override { return torch.on; } double facing() const override { return yaw + PI; } void patted(Person&) override { tapped(); } Body* flesh() override { return shell ? shell->flesh() : nullptr; }
 	Struck hitTest(const V3& o, const V3& d, double reach) const;
 	void quake(double k); void heardShot(Person* src); void nearMiss(double d, const V3* from = nullptr, const V3* to = nullptr); void curse(double k); void closeStrike(double d); void startle(double k, double from = 0); void tapped(); void atDoor(Leaf& L, const char* what, double k) override;
 	void damage(double n, const V3& from, const DamageO& o = {}); void setTorch(bool on, bool quiet = false); void begin(Act a); void abort(); void reload(); void check_(); void fire(); void habit(bool first = false); void copy();

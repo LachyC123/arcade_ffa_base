@@ -2,7 +2,7 @@
 #pragma once
 #include "HwRagdoll.h"
 namespace hw {
-struct Leaf; struct Person; class Doors; class Player; class Ear;
+struct Leaf; struct Person; class Doors; class Player; class Ear; class Body;
 /** A hand on a door. */
 struct Palm { Leaf* L = nullptr; double u = 0, side = 1, h = 1.2, t = -9, off = -9; bool on = false; };
 /** What the camera itself is going through: read by the picture every frame. */
@@ -19,6 +19,15 @@ struct Person {
 	/** A hand goes on a door ("hand"), a shoulder hits it ("bash"), or it swings into them ("struck"). */
 	virtual void atDoor(Leaf& L, const char* what, double k) { (void)L; (void)what; (void)k; }
 	virtual V3 mouth() const { return eye; }
+	/** Middle of the chest, for anyone aiming at them. */
+	virtual V3 aimAt() const { return eye; }
+	virtual double crouching() const { return 0; } virtual bool torchOn() const { return false; }
+	/** Which way the chest points, as an angle for something that faces +Z. */
+	virtual double facing() const { return yaw; }
+	/** A pat on the shoulder from behind. */
+	virtual void patted(Person& by) { (void)by; }
+	/** The body the others see: their own, or the one the officer wears. */
+	virtual Body* flesh() { return nullptr; }
 };
 /** How a line is said. rank and radio at -1: as it usually is. */
 struct SayO { int rank = -1, radio = -1, sub = -1; double loud = 1, delay = 0; };
@@ -41,6 +50,9 @@ public:
 	virtual void cryOut(Person& who, bool leg) { (void)who; (void)leg; } virtual void lastBreath(Person& who, bool head) { (void)who; (void)head; }
 	virtual void caption(const std::string& who, const std::string& text, double dur) { (void)who; (void)text; (void)dur; }
 	virtual std::vector<Person*> mates(Person& of) { (void)of; return {}; } virtual bool inMatch() const { return false; } virtual bool prep() const { return false; } virtual bool busy() const { return false; } virtual int round() const { return 0; }
+	/** Somebody's flash, seen by our lens. */
+	virtual void dazzle(const V3& p, double k) { V3 a = p - cam.p; double d = a.len(); if (d > 20 || d < 0.05 || a.div(d).dot(cam.q * V3(0, 0, -1)) < 0.35 || !world.clear(cam.p, p)) return; pipe.burn(k * 0.75 * (1 - d / 20), around(cam.p)); }
+	virtual void onStep(Body& who) { (void)who; } virtual void onDown(Body& who, const Blow& hit) { (void)who; (void)hit; }
 	virtual void playerDown(Person* by, bool head) { (void)by; (void)head; } virtual void cuffed() {}
 	/** Everybody who is on the floor, you included. */
 	virtual std::vector<Person*> lying() { std::vector<Person*> l; for (Person* h : crowd) if (h->down && h->rag) l.push_back(h); return l; }
