@@ -2,6 +2,7 @@
 // Map space is (x, y) with y north; three.js space is (x, up, -y).
 import * as THREE from 'three';
 import { LOOSE } from './loose.js';
+import { unhinge } from './doors.js';
 import { Rays } from './rays.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patch, noiseTexture, softShadows, SURFACES, DETAILS } from './materials.js';
@@ -70,7 +71,7 @@ export class World {
     await this.buildMeshes(meta.meshes);
     progress(0.55, 'SURFACES');
     await this.buildProps(meta.props, (k) => progress(0.55 + 0.25 * k, 'PROPS'));
-    this.shadowCasters(); this.sills(); this.rays = new Rays(this.solids.filter((m) => !m.userData.loose)); // what can move is asked separately
+    this.leaves = unhinge(this); this.shadowCasters(); this.sills(); this.rays = new Rays(this.solids.filter((m) => !m.userData.loose)); // what can move is asked separately
   }
 
   // ---------------------------------------------------------------- detail levels
@@ -274,13 +275,15 @@ export class World {
     if (d.atlas) { m.map = await this.tex('signs.webp', true, false); if (d.over) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; } else m.alphaTest = 0.5; }
     if (d.e) { m.emissive = new THREE.Color(...d.c); m.emissiveIntensity = d.e; }
     patch(m, 'vertex', { zone, noise: this.noise, chip: d.chip, wear: d.chip || d.atlas ? 'DUSTY' : null });
-    if (d.sat !== undefined) {
-      const base = m.onBeforeCompile;
-      m.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float g0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(g0), diffuseColor.rgb, ${d.sat.toFixed(2)}); }`); };
-      m.customProgramCacheKey = () => 'vertex|sat' + d.sat + (d.chip ? 'W' : '');
-    }
+    tone(m, d, 'vertex');
     zone.mats.push(m);
     return m;
+  }
+
+  /** The same painted metal on a piece that has come off the wall: lit by the probe grid instead of by what was baked into it. */
+  moving(mesh, probe) {
+    const o = mesh.material, d = DETAILS[mesh.userData.surface], m = new THREE.MeshStandardMaterial({ color: o.color, roughness: o.roughness, metalness: o.metalness, map: o.map, normalMap: o.normalMap, roughnessMap: o.roughnessMap, shadowSide: THREE.DoubleSide });
+    m.normalScale.copy(o.normalScale); patch(m, 'probe', { probe, noise: this.noise, chip: d.chip, wear: 'DUSTY' }); m.defines.MOVES = ''; return tone(m, d, 'probe');
   }
 
   async buildMeshes(list) {
@@ -454,8 +457,11 @@ export class World {
     const raw = atob(n.b), N = n.nx * n.ny, g = new Uint8Array(N);
     for (let i = 0; i < N; i++) g[i] = (raw.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1;
     this.nav = { ...n, g, cost: new Float32Array(N), from: new Int32Array(N), stamp: new Uint32Array(N), closed: new Uint32Array(N), id: 0 };
-    // Keep paths off the walls a little.
-    const near = (this.nav.near = new Uint8Array(N));
+    this.nearWalls();
+  }
+  /** Keeps paths off the walls a little. */
+  nearWalls() {
+    const n = this.nav, g = n.g, near = (n.near = new Uint8Array(g.length));
     for (let j = 1; j < n.ny - 1; j++) for (let i = 1; i < n.nx - 1; i++) { const k = j * n.nx + i; if (g[k] && !(g[k - 1] && g[k + 1] && g[k - n.nx] && g[k + n.nx])) near[k] = 1; }
   }
   cell(x, z) { const n = this.nav; return [Math.floor((x - n.x0) / n.c), Math.floor((-z - n.y0) / n.c)]; }
@@ -507,6 +513,12 @@ export class World {
     while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 40); while (b > a + 1 && !(this.lineWalkable(pts[a], pts[b]) && (!cost || cheap(a, b)))) b--; out.push(pts[b]); a = b; }
     return out;
   }
+}
+
+/** Takes some of the colour out of a surface before it is lit. */
+function tone(m, d, mode) {
+  if (d.sat === undefined) return m; const base = m.onBeforeCompile; m.customProgramCacheKey = () => `${mode}|sat${d.sat}${d.chip ? 'W' : ''}`;
+  m.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float g0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(g0), diffuseColor.rgb, ${d.sat.toFixed(2)}); }`); }; return m;
 }
 
 function paperTexture() {

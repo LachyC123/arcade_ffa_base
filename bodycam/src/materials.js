@@ -23,6 +23,14 @@ export const MIRROR = { uSeen: { value: 0 }, tSeen: { value: null }, tFar: { val
 const PARS = /* glsl */`
 varying vec3 vWPos;
 varying vec3 vWNrm;
+#ifdef MOVES
+varying vec3 vOPos, vONrm; // chips and dirt stay where they are on a piece that turns
+#define WEARP vOPos
+#define WEARN vONrm
+#else
+#define WEARP vWPos
+#define WEARN vWNrm
+#endif
 uniform vec3 uBoxMin, uBoxMax, uBoxPos;
 #define LIGHT_RANGE 4.0
 ${LIGHT_DECODE}
@@ -244,7 +252,7 @@ export const WEAVE = { value: null };
 const DUST_MAP = /* glsl */`
 gDust = 0.0;
 #ifdef DUSTY
-{ vec4 d1 = texture2D(tNoise, vWPos.xz * 0.83 + vWPos.y * 0.31), d2 = texture2D(tNoise, vWPos.xz * 4.7 + vWPos.yy * vec2(2.3, 1.7));
+{ vec4 d1 = texture2D(tNoise, WEARP.xz * 0.83 + WEARP.y * 0.31), d2 = texture2D(tNoise, WEARP.xz * 4.7 + WEARP.yy * vec2(2.3, 1.7));
   float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), sat = (hi - lo) / max(hi, 1e-3), l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, mix(0.90, 0.46, smoothstep(0.55, 0.95, sat))) * mix(0.82, 1.1, d1.b);
   float up = smoothstep(0.30, 0.95, normalize(vWNrm).y), low = exp(-max(vWPos.y, 0.0) * 5.0);
@@ -268,7 +276,7 @@ gDust = 0.0;
 // Machines, tools and rubble: paint chips off the edges first, leaving dark iron and rust, or pale fresh concrete.
 const WORN_MAP = /* glsl */`
 #ifdef WORN
-{ vec3 wq = abs(normalize(vWNrm)); vec2 wp = wq.y > 0.6 ? vWPos.xz : vec2(vWPos.x + vWPos.z, vWPos.y);
+{ vec3 wq = abs(normalize(WEARN)); vec2 wp = wq.y > 0.6 ? WEARP.xz : vec2(WEARP.x + WEARP.z, WEARP.y);
   vec4 c1 = texture2D(tNoise, wp * 1.7), c2 = texture2D(tNoise, wp * 7.3 + c1.xy * 0.1), c3 = texture2D(tNoise, wp * 0.37);
   float loose = c1.r * 0.42 + c2.g * 0.40 + c3.b * 0.18;
   #ifdef STRIPES
@@ -352,7 +360,10 @@ varying vec3 vWPos; varying vec3 vWNrm;
 #ifdef KIT
 varying vec3 vBind;
 #endif
-#ifdef BAKED_VERTEX
+#ifdef MOVES
+varying vec3 vOPos, vONrm;
+#endif
+#if defined( BAKED_VERTEX ) || defined( WORN )
 attribute vec4 bl; centroid varying vec3 vBaked;
 #ifdef WORN
 centroid varying float vWear;
@@ -364,7 +375,10 @@ vWNrm = mat3(modelMatrix) * objectNormal;
 #ifdef KIT
 vBind = position;
 #endif
-#ifdef BAKED_VERTEX
+#ifdef MOVES
+vOPos = position; vONrm = normal;
+#endif
+#if defined( BAKED_VERTEX ) || defined( WORN )
 vBaked = bl.rgb;
 #ifdef WORN
 vWear = bl.a;
@@ -377,7 +391,7 @@ vWear = bl.a;
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
         .replace(/envMapRotation \* reflectVec/g, 'envMapRotation * boxProject(reflectVec)'));
     // Cloth and skin scatter light past the terminator; without this, close flashes draw the mesh facets.
-    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction );\n#ifdef CLOTH\nfloat dotNL = dn > 0.1 ? dn : dn < -0.1 ? 0.0 : (dn + 0.1) * (dn + 0.1) / 0.4;\n#elif defined( KIT )\nfloat dotNL = dn > 0.16 ? dn : dn < -0.16 ? 0.0 : (dn + 0.16) * (dn + 0.16) / 0.64;\n#else\nfloat dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;\n#endif\n')
+    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction );\n#ifdef CLOTH\nfloat dotNL = dn > 0.1 ? dn : dn < -0.1 ? 0.0 : (dn + 0.1) * (dn + 0.1) / 0.4;\n#elif defined( MOVES )\nfloat dotNL = saturate( dn );\n#elif defined( KIT )\nfloat dotNL = dn > 0.16 ? dn : dn < -0.16 ? 0.0 : (dn + 0.16) * (dn + 0.16) / 0.64;\n#else\nfloat dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;\n#endif\n')
       // Highlights keep the true angle: past it the microfacet term divides by almost nothing and the outline lights up.
       .replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += saturate( dn ) * directLight.color *'));
     if (!layers) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + WORN_MAP + DUST_MAP).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef WORN\nroughnessFactor = mix(roughnessFactor, uChip.y, gChip); metalnessFactor = mix(metalnessFactor, uChip.z, gChip);\n#endif\nroughnessFactor = mix(roughnessFactor, 0.95, gDust); metalnessFactor *= 1.0 - gDust;\n#ifdef KIT\nroughnessFactor = mix(roughnessFactor, 0.34, gWetK * 0.85);\n#endif');

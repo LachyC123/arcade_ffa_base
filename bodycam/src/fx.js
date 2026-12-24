@@ -180,10 +180,10 @@ export class FX {
   }
 
   /** Between rounds: dropped guns, magazines and blood go, bullet holes and brass stay. */
-  tidy() { this.things?.reset(); for (const l of this.loose) l.o.removeFromParent(); this.loose = []; for (const p of this.puffs) p.life = 0; this.blood.clear(); }
+  tidy() { this.things?.reset(); this.doors?.reset(); for (const l of this.loose) l.o.removeFromParent(); this.loose = []; for (const p of this.puffs) p.life = 0; this.blood.clear(); }
 
   /** A device going off: one white frame, then a room full of dust. */
-  blast(p) { this.papers?.push(tv.copy(p), 9, 6); this.things?.blast(p);
+  blast(p) { this.papers?.push(tv.copy(p), 9, 6); this.things?.blast(p); this.doors?.blast(p);
     this.light.position.copy(p).setY(1.1); this.light.intensity = 900; this.lt = 0.05; const f = this.flashes[0]; f.t = 0.05; f.k = 0; f.m.forEach((o, i) => { const u = o.material.uniforms; o.visible = i === 1; u.uP.value.copy(p); u.uD.value.set(0, 1, 0); u.uS.value.set(1.5, 4.5); u.uSeed.value = Math.random() * 7; u.uHeat.value = 1.6; });
     for (let i = 0; i < 46; i++) { const an = rand(6.283), e = rand(0.05, 1), v = rand(3, 15); this.puff(tv.copy(p).add(V(rand(-0.2, 0.2), rand(0, 0.3), rand(-0.2, 0.2))), V(Math.cos(an) * v * (1 - e * 0.4), e * v * 0.6, Math.sin(an) * v * (1 - e * 0.4)), { size: rand(0.4, 1.0), grow: rand(1.4, 3.4), life: rand(2.6, 6), a: rand(0.3, 0.6), c: i % 3 ? [0.62, 0.58, 0.52] : [0.16, 0.15, 0.14], drag: 2.8, lift: 0.18 }); }
     for (let i = 0; i < 70; i++) this.spawn(this.bits, p, V(rand(-9, 9), rand(1, 10), rand(-9, 9)), 30, rand(0.8, 2.6));

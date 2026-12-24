@@ -15,7 +15,7 @@ import { Spring, clamp, damp, lerp, noise1, rand, smooth, track, angDiff, pick }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = new THREE.Euler();
 const GUN2CAM = Q().setFromAxisAngle(V(0, 1, 0), Math.PI / 2), YUP = V(0, 1, 0);
 const MAG = 8;
-const t1 = V(), t2 = V(), t3 = V(), q1 = Q(), q2 = Q(), m1 = new THREE.Matrix4();
+const t1 = V(), t2 = V(), t3 = V(), q1 = Q(), q2 = Q(), m1 = new THREE.Matrix4(), UP = V(0, 1, 0);
 const { GRIP, CURL, THUMB, TRIGGER, SPLAY } = OWN, INDEXED = CURL.R[0];
 
 export class Player {
@@ -86,6 +86,25 @@ export class Player {
 
   /** A hand lands on the shoulder: the vest takes it, and the camera on the vest feels it. */
   tapped() { const s = Math.random() < 0.5 ? 1 : -1; for (const w of [0, 230]) setTimeout(() => { if (this.dead) return; this.sp.y.kick(-0.42); this.sp.p.kick(-0.5); this.sp.r.kick(0.55 * s); this.sp.x.kick(0.10 * s); const u = this.g.audio; u.knock?.('cloth', 0.9, 0.9); u.knock?.('bump', 0.35, 1.1); }, w); }
+  /** A door in the way: the left hand comes off the gun and pushes it, or at a run the shoulder does. */
+  atDoor(L, what, palm, k) {
+    if (this.dead) return; const u = this.g.audio, s = Math.random() < 0.7 ? 1 : -1; // mostly the left shoulder
+    if (what === 'hand') {
+      this.sp.p.kick(-0.22 * k); this.sp.z.kick(0.10 * k); if (this.act && (this.act.reload || /cuff|jam|device|door/.test(this.act.name))) return; if (this.act) this.abort(); this.ads *= 0.6; const P = { ...H.POSE.grip, space: 'cam' }, v = [rand(0.02, 0.05), rand(-0.05, -0.03), rand(0.04, 0.07), rand(-0.12, 0), rand(0.04, 0.16), rand(0.05, 0.16)];
+      this.begin({ name: 'door', dur: 30, palm, on: true, keys: [{ t: 0, pose: this.lastPose && !this.gripped ? this.lastPose : H.POSE.grip }, { t: 0.17, pose: P }, { t: 30, pose: P }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.2, v }, { t: 30, v }] }); u.knock('cloth', 0.7 * k, rand(0.9, 1.1)); return;
+    }
+    if (what === 'bash') { this.sp.r.kick(s * rand(3.2, 5) * k); this.sp.yw.kick(s * rand(1.2, 2.4) * k); this.sp.z.kick(1.9 * k); this.sp.p.kick(rand(1.4, 2.8) * k); this.sp.x.kick(-s * 0.9 * k); this.shk.p.kick(rand(-3, 3)); this.shk.r.kick(rand(-3, 3)); this.gs.p.kick(rand(-3, 0)); this.gs.x.kick(-s * 0.8); this.gs.r.kick(rand(-3, 3)); this.slip.r = clamp(this.slip.r + s * rand(0, 0.03), -0.16, 0.16); u.mic?.jolt(1.5 * k, u.knock.bind(u), 1); u.knock('cloth', 1.6 * k, 0.8); u.knock('creak', 1.1 * k, rand(0.8, 1.1), 0.05); this.gasp = Math.max(this.gasp || 0, 0.25); if (this.act && !this.act.reload && this.act.name !== 'cuff') this.abort(); return; }
+    this.sp.z.kick(0.8 * k); this.sp.p.kick(0.7 * k); u.mic?.jolt(0.8 * k, u.knock.bind(u), 0.5); // it swings back into them
+  }
+  /** Keeps the glove flat on the leaf, and takes it back when the door has gone or the arm would have to follow too far. */
+  doorHand(camM, camQ) {
+    const A = this.act, d = A.palm, D = this.g.doors; if (A.on) {
+      D.point(d.L, d.u, d.h = lerp(1.37, 1.03, this.crouch) + clamp(this.pitch * 0.25, -0.12, 0.1), d.side, t1, t2); t3.copy(t1).sub(this.eye); const far = t3.setY(0).length(), cross = t3.x * camM.elements[0] + t3.z * camM.elements[2], facing = -t2.dot(t3) / Math.max(far, 1e-3); A.k = (A.k || 0) + (d.on ? 0 : 1);
+      if ((A.k > 5 && this.actT > 0.26) || far > 0.86 || (far > 0.3 && facing < 0.42) || cross > 0.11 || this.sprint > 0.6) { A.on = false; const v = Array.from(this.trk), t = this.actT; A.keys = [{ t, pose: { ...A.keys[1].pose, p: A.keys[1].pose.p.clone(), f: A.keys[1].pose.f.clone(), s: A.keys[1].pose.s.clone() } }, { t: t + 0.27, pose: H.POSE.grip }]; A.gun = [{ t, v }, { t: t + 0.3, v: [0, 0, 0, 0, 0, 0] }]; A.dur = t + 0.3; } else {
+        const P = A.keys[1].pose; q1.copy(camQ).invert(); t3.set(-d.L.c * d.side, 0, d.L.s * d.side).multiplyScalar(0.30).add(UP); t3.addScaledVector(t2, -t3.dot(t2)).normalize(); // fingers up and a little inwards
+        P.p.copy(t1).addScaledVector(t2, 0.036).addScaledVector(t3, -0.088).applyMatrix4(m1.copy(camM).invert()); P.f.copy(t3).applyQuaternion(q1); t2.negate().applyQuaternion(q1); P.s.copy(t2).cross(P.f).normalize(); P.curl = H.FLAT; P.thumb = H.TH_WIDE; P.lift = 0.1; }
+    }
+  }
   damage(n, from, { by = null, head = false, blast = false, part = 'body' } = {}) {
     if (this.dead) return; const a = this.g.audio, fx = this.g.fx; this.health = head ? 0 : this.health - n; this.headshot = head || blast; this.shock(0.4); this.pinned = 1; this.g.pipe.glitch = head ? 1 : 0.8;
     t1.copy(from).sub(this.eye); this.lastHit = { i: head ? 2 : part === 'leg' ? 11 : Math.random() < 0.7 ? 1 : 0, dir: t1.clone().setY(t1.y * 0.4).normalize().multiplyScalar(-1), power: blast ? 5.5 : head ? 2.1 : rand(1.8, 2.8), head, point: this.eye.clone().setY(this.eye.y + (head ? 0.2 : part === 'leg' ? -0.75 : -0.12)) }; if (!blast) fx.blood.hit(this.lastHit.point, this.lastHit.dir, { head, own: true });
@@ -219,7 +238,7 @@ export class Player {
     const px = this.vel.x, pz = this.vel.z, rate = mv > 0.05 ? (canRun ? 4.2 : 6.5) : 7.5; this.vel.x = damp(this.vel.x, t3.x, rate, dt); this.vel.z = damp(this.vel.z, t3.z, rate, dt);
     const ax = (this.vel.x - px) / Math.max(dt, 1e-3), az = (this.vel.z - pz) / Math.max(dt, 1e-3), aF = ax * fwd.x + az * fwd.z, aR = ax * right.x + az * right.z;
     const old = V().copy(this.pos), n = Math.max(1, Math.ceil(this.vel.length() * dt / 0.09)); for (let i = 0; i < n; i++) { this.pos.x += this.vel.x * dt / n; this.pos.z += this.vel.z * dt / n; this.world.resolve(this.pos, 0.27, 0.32, lerp(1.7, 1.05, this.crouch)); }
-    { const held = g.things.walk(this.pos, this.vel, dt); if (held) this.vel.multiplyScalar(Math.exp(-dt * held * 9)); }
+    { const held = Math.max(g.things.walk(this.pos, this.vel, dt), g.doors.walk(this, dt, 0.25)); if (held) this.vel.multiplyScalar(Math.exp(-dt * held * 9)); }
     for (const h of g.hostiles) if (!h.down) { const dx = this.pos.x - h.pos.x, dz = this.pos.z - h.pos.z, d = Math.hypot(dx, dz); if (d < 0.55 && d > 1e-4) { this.pos.x += dx / d * (0.55 - d); this.pos.z += dz / d * (0.55 - d); } }
     const real = Math.hypot(this.pos.x - old.x, this.pos.z - old.z) / Math.max(dt, 1e-3); if (real < this.vel.length() * 0.5) { this.vel.multiplyScalar(Math.exp(-dt * 10)); }
     this.speed = damp(this.speed, real, 14, dt); g.distance += real * dt;
@@ -336,7 +355,7 @@ export class Player {
     // --- arms: shoulders sit behind and below the lens and follow the reach
     const M = this.gunRoot.matrixWorld, root = this.armsRoot, by = this.yaw + fY * 0.45; root.quaternion.setFromEuler(E.set(-(this.pitch * 0.55 + fP * 0.3) , by + Math.PI, this.lean * 0.1, 'YXZ'));
     root.position.copy(this.eye).add(t3.fromArray(POSE0.chest).add(t1.set(0, rc.push.x * 0.25 + this.hu.x * 0.030, rc.push.x)).applyEuler(E.set(this.pitch * 0.55, by, 0, 'YXZ'))).sub(t3.set(0, 1.428, 0).applyQuaternion(root.quaternion)); root.updateMatrixWorld(true);
-    let hand = null; if (this.act) { H.LENS.m.copy(this.cam.matrixWorld); H.LENS.q.copy(this.cam.quaternion); hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); this.lastPose = nearest(this.act, this.actT); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
+    if (this.act?.name === 'door') this.doorHand(camM, camQ); let hand = null; if (this.act) { H.LENS.m.copy(this.cam.matrixWorld); H.LENS.q.copy(this.cam.quaternion); hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); this.lastPose = nearest(this.act, this.actT); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
     // Bring the shoulders forward if either hand would overreach.
     const need = Math.max(this.reach('R', t3.copy(GRIP.R.p).applyMatrix4(M)), hand ? this.reach('L', hand.p) * 0.8 : this.reach('L', t3.copy(GRIP.L.p).applyMatrix4(M))); if (need > 0) { root.position.addScaledVector(this.aimDir, need); root.updateMatrixWorld(true); }
     this.finger = damp(this.finger ?? 0, a > 0.4 || this.sinceShot < 1.2 ? 1 : 0, 12, dt); const cur = CURL.R.map((r, i) => (i ? r : r.map((v, j) => lerp(INDEXED[j], TRIGGER[j] + this.trig * 9, this.finger)))); this.rig.fingers('R', cur, THUMB.R, lerp(SPLAY[0], SPLAY[1], this.finger));

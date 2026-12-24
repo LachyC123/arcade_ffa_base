@@ -13,6 +13,9 @@ const pose = (space, p, f, palm, curl, thumb) => { const F = V(...f).normalize()
 const OPEN = [[14, 16, 8], [12, 16, 8], [14, 18, 10], [18, 22, 12]], LOOSE = [[26, 34, 18], [30, 38, 20], [34, 42, 22], [38, 46, 24]], MAGC = [[20, 26, 12], [52, 62, 30], [58, 68, 34], [60, 70, 36]], FIST = [[70, 90, 50], [72, 92, 50], [74, 92, 50], [76, 92, 50]];
 const TH_OPEN = [[0.55, 0.75, 0.25], [0.7, 0.68, 0.1], [0.8, 0.58, 0.05]], TH_MAG = [[0.45, 0.55, 0.7], [0.72, 0.3, 0.62], [0.85, 0.1, 0.5]];
 
+/** Flat on something, weight on the heel of the hand. */
+export const FLAT = [[5, 9, 6], [3, 8, 5], [4, 9, 6], [7, 12, 8]], TH_WIDE = TH_OPEN;
+
 export const POSE = {
   grip: { space: 'gun', p: GRIP.L.p, f: GRIP.L.f.clone().normalize(), s: GRIP.L.s.clone().normalize(), curl: CURL.L, thumb: THUMB.L },
   // magazine work (gun space). `in` is the hand position when the magazine is seated.
