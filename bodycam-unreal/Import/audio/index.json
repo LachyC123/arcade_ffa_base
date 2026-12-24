@@ -1,0 +1,7199 @@
+{
+"sounds": {
+"shot": [
+{
+"f": "sfx/S_shot_01",
+"gain": 2.4594,
+"s": 0.75
+},
+{
+"f": "sfx/S_shot_02",
+"gain": 2.7173,
+"s": 0.75
+},
+{
+"f": "sfx/S_shot_03",
+"gain": 2.5142,
+"s": 0.75
+},
+{
+"f": "sfx/S_shot_04",
+"gain": 2.5054,
+"s": 0.75
+},
+{
+"f": "sfx/S_shot_05",
+"gain": 2.5592,
+"s": 0.75
+}
+],
+"shotMid": [
+{
+"f": "sfx/S_shotMid_01",
+"gain": 4.4728,
+"s": 1.1
+},
+{
+"f": "sfx/S_shotMid_02",
+"gain": 4.0764,
+"s": 1.1
+},
+{
+"f": "sfx/S_shotMid_03",
+"gain": 4.4008,
+"s": 1.1
+},
+{
+"f": "sfx/S_shotMid_04",
+"gain": 4.3709,
+"s": 1.1
+}
+],
+"shotFar": [
+{
+"f": "sfx/S_shotFar_01",
+"gain": 3.7079,
+"s": 1.5
+},
+{
+"f": "sfx/S_shotFar_02",
+"gain": 4.0745,
+"s": 1.5
+},
+{
+"f": "sfx/S_shotFar_03",
+"gain": 3.3855,
+"s": 1.5
+},
+{
+"f": "sfx/S_shotFar_04",
+"gain": 3.5407,
+"s": 1.5
+}
+],
+"magOut": [
+{
+"f": "sfx/S_magOut_01",
+"gain": 1.3267,
+"s": 0.34
+},
+{
+"f": "sfx/S_magOut_02",
+"gain": 1.0037,
+"s": 0.34
+},
+{
+"f": "sfx/S_magOut_03",
+"gain": 1.1596,
+"s": 0.34
+}
+],
+"magIn": [
+{
+"f": "sfx/S_magIn_01",
+"gain": 1.8301,
+"s": 0.34
+},
+{
+"f": "sfx/S_magIn_02",
+"gain": 2.4951,
+"s": 0.34
+},
+{
+"f": "sfx/S_magIn_03",
+"gain": 1.6755,
+"s": 0.34
+}
+],
+"slide": [
+{
+"f": "sfx/S_slide_01",
+"gain": 1.8042,
+"s": 0.34
+},
+{
+"f": "sfx/S_slide_02",
+"gain": 2.0394,
+"s": 0.34
+},
+{
+"f": "sfx/S_slide_03",
+"gain": 2.5406,
+"s": 0.34
+},
+{
+"f": "sfx/S_slide_04",
+"gain": 2.3484,
+"s": 0.34
+}
+],
+"rack": [
+{
+"f": "sfx/S_rack_01",
+"gain": 2.3881,
+"s": 0.3
+},
+{
+"f": "sfx/S_rack_02",
+"gain": 1.6608,
+"s": 0.3
+}
+],
+"dry": [
+{
+"f": "sfx/S_dry_01",
+"gain": 1.2295,
+"s": 0.2
+},
+{
+"f": "sfx/S_dry_02",
+"gain": 1.0502,
+"s": 0.16
+}
+],
+"click": [
+{
+"f": "sfx/S_click_01",
+"gain": 1.0509,
+"s": 0.12
+},
+{
+"f": "sfx/S_click_02",
+"gain": 1.1252,
+"s": 0.12
+}
+],
+"action": [
+{
+"f": "sfx/S_action_01",
+"gain": 1.2349,
+"s": 0.2
+},
+{
+"f": "sfx/S_action_02",
+"gain": 0.8898,
+"s": 0.2
+}
+],
+"gear": [
+{
+"f": "sfx/S_gear_01",
+"gain": 0.582,
+"s": 0.26
+},
+{
+"f": "sfx/S_gear_02",
+"gain": 0.4357,
+"s": 0.26
+},
+{
+"f": "sfx/S_gear_03",
+"gain": 0.4996,
+"s": 0.26
+},
+{
+"f": "sfx/S_gear_04",
+"gain": 0.8534,
+"s": 0.26
+},
+{
+"f": "sfx/S_gear_05",
+"gain": 0.8333,
+"s": 0.26
+},
+{
+"f": "sfx/S_gear_06",
+"gain": 0.4009,
+"s": 0.24
+},
+{
+"f": "sfx/S_gear_07",
+"gain": 0.5296,
+"s": 0.24
+}
+],
+"step": [
+{
+"f": "sfx/S_step_01",
+"gain": 1.5843,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_02",
+"gain": 1.6342,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_03",
+"gain": 0.6836,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_04",
+"gain": 1.6883,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_05",
+"gain": 0.762,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_06",
+"gain": 2.0637,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_07",
+"gain": 1.3519,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_08",
+"gain": 1.7007,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_09",
+"gain": 1.5945,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_10",
+"gain": 1.9745,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_11",
+"gain": 1.5104,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_12",
+"gain": 1.7292,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_13",
+"gain": 1.5023,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_14",
+"gain": 1.0355,
+"s": 0.46
+},
+{
+"f": "sfx/S_step_15",
+"gain": 1.8971,
+"s": 0.46
+}
+],
+"thud": [
+{
+"f": "sfx/S_thud_01",
+"gain": 1.9859,
+"s": 0.42
+},
+{
+"f": "sfx/S_thud_02",
+"gain": 1.3389,
+"s": 0.42
+},
+{
+"f": "sfx/S_thud_03",
+"gain": 1.1045,
+"s": 0.42
+},
+{
+"f": "sfx/S_thud_04",
+"gain": 1.4227,
+"s": 0.42
+}
+],
+"inhale": [
+{
+"f": "sfx/S_inhale_01",
+"gain": 0.3529,
+"s": 1.25
+},
+{
+"f": "sfx/S_inhale_02",
+"gain": 0.4182,
+"s": 1.2
+}
+],
+"exhale": [
+{
+"f": "sfx/S_exhale_01",
+"gain": 0.407,
+"s": 1.25
+},
+{
+"f": "sfx/S_exhale_02",
+"gain": 0.4689,
+"s": 0.55
+}
+],
+"pantOut": [
+{
+"f": "sfx/S_pantOut_01",
+"gain": 0.5408,
+"s": 0.5
+},
+{
+"f": "sfx/S_pantOut_02",
+"gain": 0.5773,
+"s": 0.38
+},
+{
+"f": "sfx/S_pantOut_03",
+"gain": 0.5406,
+"s": 0.37
+},
+{
+"f": "sfx/S_pantOut_04",
+"gain": 0.5313,
+"s": 0.31
+},
+{
+"f": "sfx/S_pantOut_05",
+"gain": 0.4656,
+"s": 0.28
+}
+],
+"pantIn": [
+{
+"f": "sfx/S_pantIn_01",
+"gain": 0.4306,
+"s": 0.38
+},
+{
+"f": "sfx/S_pantIn_02",
+"gain": 0.5203,
+"s": 0.37
+},
+{
+"f": "sfx/S_pantIn_03",
+"gain": 0.5024,
+"s": 0.37
+},
+{
+"f": "sfx/S_pantIn_04",
+"gain": 0.5629,
+"s": 0.33
+}
+],
+"drip": [
+{
+"f": "sfx/S_drip_01",
+"gain": 0.4818,
+"s": 0.35
+},
+{
+"f": "sfx/S_drip_02",
+"gain": 0.5622,
+"s": 0.35
+},
+{
+"f": "sfx/S_drip_03",
+"gain": 0.5965,
+"s": 0.35
+},
+{
+"f": "sfx/S_drip_04",
+"gain": 0.4464,
+"s": 0.35
+},
+{
+"f": "sfx/S_drip_05",
+"gain": 0.3484,
+"s": 0.4
+},
+{
+"f": "sfx/S_drip_06",
+"gain": 0.3595,
+"s": 0.4
+}
+],
+"glass": [
+{
+"f": "sfx/S_glass_01",
+"gain": 0.5218,
+"s": 0.35
+},
+{
+"f": "sfx/S_glass_02",
+"gain": 0.7768,
+"s": 0.35
+},
+{
+"f": "sfx/S_glass_03",
+"gain": 0.7332,
+"s": 0.35
+},
+{
+"f": "sfx/S_glass_04",
+"gain": 0.6418,
+"s": 0.35
+}
+],
+"rub": [
+{
+"f": "sfx/S_rub_01",
+"gain": 0.7695,
+"s": 4.85
+},
+{
+"f": "sfx/S_rub_02",
+"gain": 0.7875,
+"s": 4.85
+}
+],
+"wind": [
+{
+"f": "sfx/S_wind_01",
+"gain": 0.326,
+"s": 4.25
+}
+],
+"cloth": [
+{
+"f": "sfx/S_cloth_01",
+"gain": 0.4383,
+"s": 0.677
+},
+{
+"f": "sfx/S_cloth_02",
+"gain": 0.4232,
+"s": 0.643
+},
+{
+"f": "sfx/S_cloth_03",
+"gain": 0.4996,
+"s": 0.567
+},
+{
+"f": "sfx/S_cloth_04",
+"gain": 0.4708,
+"s": 0.655
+},
+{
+"f": "sfx/S_cloth_05",
+"gain": 0.3515,
+"s": 0.484
+},
+{
+"f": "sfx/S_cloth_06",
+"gain": 0.3806,
+"s": 0.606
+}
+],
+"creak": [
+{
+"f": "sfx/S_creak_01",
+"gain": 0.2403,
+"s": 0.208
+},
+{
+"f": "sfx/S_creak_02",
+"gain": 0.3403,
+"s": 0.148
+},
+{
+"f": "sfx/S_creak_03",
+"gain": 0.2734,
+"s": 0.28
+},
+{
+"f": "sfx/S_creak_04",
+"gain": 0.2717,
+"s": 0.271
+}
+],
+"tick": [
+{
+"f": "sfx/S_tick_01",
+"gain": 0.6633,
+"s": 0.05
+},
+{
+"f": "sfx/S_tick_02",
+"gain": 0.8328,
+"s": 0.05
+},
+{
+"f": "sfx/S_tick_03",
+"gain": 0.6404,
+"s": 0.05
+},
+{
+"f": "sfx/S_tick_04",
+"gain": 0.7433,
+"s": 0.05
+},
+{
+"f": "sfx/S_tick_05",
+"gain": 0.5874,
+"s": 0.05
+},
+{
+"f": "sfx/S_tick_06",
+"gain": 0.654,
+"s": 0.05
+}
+],
+"bump": [
+{
+"f": "sfx/S_bump_01",
+"gain": 1.0225,
+"s": 0.17
+},
+{
+"f": "sfx/S_bump_02",
+"gain": 1.0637,
+"s": 0.17
+},
+{
+"f": "sfx/S_bump_03",
+"gain": 1.0218,
+"s": 0.17
+},
+{
+"f": "sfx/S_bump_04",
+"gain": 0.6432,
+"s": 0.16
+},
+{
+"f": "sfx/S_bump_05",
+"gain": 0.9607,
+"s": 0.16
+},
+{
+"f": "sfx/S_bump_06",
+"gain": 1.1068,
+"s": 0.16
+},
+{
+"f": "sfx/S_bump_07",
+"gain": 0.7539,
+"s": 0.16
+}
+],
+"casing": [
+{
+"f": "sfx/S_casing_01",
+"gain": 1.0668,
+"s": 0.28
+},
+{
+"f": "sfx/S_casing_02",
+"gain": 1.0611,
+"s": 0.18
+},
+{
+"f": "sfx/S_casing_03",
+"gain": 1.0234,
+"s": 0.3
+},
+{
+"f": "sfx/S_casing_04",
+"gain": 1.3776,
+"s": 0.22
+},
+{
+"f": "sfx/S_casing_05",
+"gain": 1.1597,
+"s": 0.17
+},
+{
+"f": "sfx/S_casing_06",
+"gain": 1.0734,
+"s": 0.3
+},
+{
+"f": "sfx/S_casing_07",
+"gain": 2.0293,
+"s": 0.18
+},
+{
+"f": "sfx/S_casing_08",
+"gain": 0.7111,
+"s": 0.3
+},
+{
+"f": "sfx/S_casing_09",
+"gain": 1.0751,
+"s": 0.21
+},
+{
+"f": "sfx/S_casing_10",
+"gain": 1.3974,
+"s": 0.27
+},
+{
+"f": "sfx/S_casing_11",
+"gain": 1.0686,
+"s": 0.29
+},
+{
+"f": "sfx/S_casing_12",
+"gain": 0.9983,
+"s": 0.2
+},
+{
+"f": "sfx/S_casing_13",
+"gain": 1.4637,
+"s": 0.19
+},
+{
+"f": "sfx/S_casing_14",
+"gain": 1.3181,
+"s": 0.25
+},
+{
+"f": "sfx/S_casing_15",
+"gain": 1.7462,
+"s": 0.28
+},
+{
+"f": "sfx/S_casing_16",
+"gain": 1.6925,
+"s": 0.23
+},
+{
+"f": "sfx/S_casing_17",
+"gain": 0.883,
+"s": 0.3
+}
+],
+"concrete": [
+{
+"f": "sfx/S_concrete_01",
+"gain": 1.3262,
+"s": 0.62
+},
+{
+"f": "sfx/S_concrete_02",
+"gain": 1.4225,
+"s": 0.62
+},
+{
+"f": "sfx/S_concrete_03",
+"gain": 1.6837,
+"s": 0.62
+},
+{
+"f": "sfx/S_concrete_04",
+"gain": 1.2002,
+"s": 0.62
+},
+{
+"f": "sfx/S_concrete_05",
+"gain": 1.3156,
+"s": 0.62
+},
+{
+"f": "sfx/S_concrete_06",
+"gain": 2.7011,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_07",
+"gain": 3.2614,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_08",
+"gain": 2.661,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_09",
+"gain": 2.7793,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_10",
+"gain": 2.6379,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_11",
+"gain": 1.7475,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_12",
+"gain": 2.2337,
+"s": 0.6
+},
+{
+"f": "sfx/S_concrete_13",
+"gain": 2.3606,
+"s": 0.6
+}
+],
+"metalhit": [
+{
+"f": "sfx/S_metalhit_01",
+"gain": 1.2212,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_02",
+"gain": 1.2052,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_03",
+"gain": 1.1817,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_04",
+"gain": 1.2317,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_05",
+"gain": 1.1441,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_06",
+"gain": 1.1341,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_07",
+"gain": 1.4381,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_08",
+"gain": 1.2172,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_09",
+"gain": 1.4514,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_10",
+"gain": 1.2237,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_11",
+"gain": 1.0557,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_12",
+"gain": 1.1116,
+"s": 0.72
+},
+{
+"f": "sfx/S_metalhit_13",
+"gain": 1.1812,
+"s": 0.72
+}
+],
+"fall": [
+{
+"f": "sfx/S_fall_01",
+"gain": 0.8484,
+"s": 0.62
+},
+{
+"f": "sfx/S_fall_02",
+"gain": 1.0042,
+"s": 0.8
+},
+{
+"f": "sfx/S_fall_03",
+"gain": 0.8024,
+"s": 0.65
+},
+{
+"f": "sfx/S_fall_04",
+"gain": 0.9181,
+"s": 0.7
+},
+{
+"f": "sfx/S_fall_05",
+"gain": 1.0204,
+"s": 0.9
+},
+{
+"f": "sfx/S_fall_06",
+"gain": 0.93,
+"s": 0.75
+},
+{
+"f": "sfx/S_fall_07",
+"gain": 1.0436,
+"s": 0.75
+},
+{
+"f": "sfx/S_fall_08",
+"gain": 1.0427,
+"s": 0.75
+},
+{
+"f": "sfx/S_fall_09",
+"gain": 0.964,
+"s": 0.75
+}
+],
+"settle": [
+{
+"f": "sfx/S_settle_01",
+"gain": 0.4039,
+"s": 0.45
+},
+{
+"f": "sfx/S_settle_02",
+"gain": 0.5607,
+"s": 0.45
+},
+{
+"f": "sfx/S_settle_03",
+"gain": 0.3709,
+"s": 0.45
+},
+{
+"f": "sfx/S_settle_04",
+"gain": 0.4595,
+"s": 1.2
+},
+{
+"f": "sfx/S_settle_05",
+"gain": 0.3659,
+"s": 1.0
+}
+],
+"hollow": [
+{
+"f": "sfx/S_hollow_01",
+"gain": 0.7744,
+"s": 0.5
+},
+{
+"f": "sfx/S_hollow_02",
+"gain": 0.7286,
+"s": 0.38
+},
+{
+"f": "sfx/S_hollow_03",
+"gain": 0.7345,
+"s": 0.5
+},
+{
+"f": "sfx/S_hollow_04",
+"gain": 0.6103,
+"s": 0.36
+},
+{
+"f": "sfx/S_hollow_05",
+"gain": 0.7978,
+"s": 0.24
+},
+{
+"f": "sfx/S_hollow_06",
+"gain": 0.6053,
+"s": 0.2
+}
+],
+"card": [
+{
+"f": "sfx/S_card_01",
+"gain": 0.4956,
+"s": 0.42
+},
+{
+"f": "sfx/S_card_02",
+"gain": 0.7997,
+"s": 0.3
+}
+],
+"knock": [
+{
+"f": "sfx/S_knock_01",
+"gain": 1.0511,
+"s": 0.4
+},
+{
+"f": "sfx/S_knock_02",
+"gain": 0.6291,
+"s": 0.4
+},
+{
+"f": "sfx/S_knock_03",
+"gain": 0.6427,
+"s": 0.3
+},
+{
+"f": "sfx/S_knock_04",
+"gain": 0.5938,
+"s": 0.24
+},
+{
+"f": "sfx/S_knock_05",
+"gain": 0.598,
+"s": 0.2
+},
+{
+"f": "sfx/S_knock_06",
+"gain": 0.5113,
+"s": 0.3
+}
+],
+"smash": [
+{
+"f": "sfx/S_smash_01",
+"gain": 2.1125,
+"s": 1.6
+},
+{
+"f": "sfx/S_smash_02",
+"gain": 1.7179,
+"s": 1.4
+},
+{
+"f": "sfx/S_smash_03",
+"gain": 1.7675,
+"s": 1.3
+},
+{
+"f": "sfx/S_smash_04",
+"gain": 1.7055,
+"s": 1.4
+}
+],
+"can": [
+{
+"f": "sfx/S_can_01",
+"gain": 0.9686,
+"s": 0.2
+},
+{
+"f": "sfx/S_can_02",
+"gain": 0.7416,
+"s": 0.24
+},
+{
+"f": "sfx/S_can_03",
+"gain": 0.5524,
+"s": 0.22
+},
+{
+"f": "sfx/S_can_04",
+"gain": 0.9091,
+"s": 0.25
+},
+{
+"f": "sfx/S_can_05",
+"gain": 0.6049,
+"s": 0.17
+},
+{
+"f": "sfx/S_can_06",
+"gain": 0.8437,
+"s": 0.15
+},
+{
+"f": "sfx/S_can_07",
+"gain": 0.6843,
+"s": 0.25
+},
+{
+"f": "sfx/S_can_08",
+"gain": 0.6641,
+"s": 0.15
+}
+],
+"key": [
+{
+"f": "sfx/S_key_01",
+"gain": 0.3905,
+"s": 0.07
+},
+{
+"f": "sfx/S_key_02",
+"gain": 0.4284,
+"s": 0.09
+},
+{
+"f": "sfx/S_key_03",
+"gain": 0.4113,
+"s": 0.06
+}
+],
+"tail": [
+{
+"f": "sfx/S_tail_01",
+"gain": 0.9086,
+"s": 0.27
+},
+{
+"f": "sfx/S_tail_02",
+"gain": 1.24,
+"s": 0.25
+},
+{
+"f": "sfx/S_tail_03",
+"gain": 1.0525,
+"s": 0.27
+},
+{
+"f": "sfx/S_tail_04",
+"gain": 0.5257,
+"s": 0.2
+}
+],
+"hiss": [
+{
+"f": "sfx/S_hiss_01",
+"gain": 0.2777,
+"s": 1.05
+}
+],
+"air": [
+{
+"f": "sfx/S_air_01",
+"gain": 0.6598,
+"s": 26.5
+},
+{
+"f": "sfx/S_air_02",
+"gain": 0.5331,
+"s": 21.5
+}
+],
+"drag": [
+{
+"f": "sfx/S_drag_01",
+"gain": 0.3836,
+"s": 0.68
+},
+{
+"f": "sfx/S_drag_02",
+"gain": 0.3583,
+"s": 0.46
+},
+{
+"f": "sfx/S_drag_03",
+"gain": 0.4603,
+"s": 0.59
+},
+{
+"f": "sfx/S_drag_04",
+"gain": 0.3351,
+"s": 1.0
+},
+{
+"f": "sfx/S_drag_05",
+"gain": 0.3626,
+"s": 0.46
+},
+{
+"f": "sfx/S_drag_06",
+"gain": 0.3153,
+"s": 0.93
+},
+{
+"f": "sfx/S_drag_07",
+"gain": 0.3679,
+"s": 0.93
+},
+{
+"f": "sfx/S_drag_08",
+"gain": 0.3441,
+"s": 0.81
+},
+{
+"f": "sfx/S_drag_09",
+"gain": 0.453,
+"s": 1.0
+},
+{
+"f": "sfx/S_drag_10",
+"gain": 0.4118,
+"s": 0.84
+},
+{
+"f": "sfx/S_drag_11",
+"gain": 0.3713,
+"s": 0.72
+},
+{
+"f": "sfx/S_drag_12",
+"gain": 0.3579,
+"s": 0.57
+},
+{
+"f": "sfx/S_drag_13",
+"gain": 0.3285,
+"s": 0.45
+},
+{
+"f": "sfx/S_drag_14",
+"gain": 0.2792,
+"s": 0.45
+},
+{
+"f": "sfx/S_drag_15",
+"gain": 0.3665,
+"s": 1.0
+}
+],
+"palm": [
+{
+"f": "sfx/S_palm_01",
+"gain": 2.4844,
+"s": 0.8
+},
+{
+"f": "sfx/S_palm_02",
+"gain": 1.6903,
+"s": 0.9
+},
+{
+"f": "sfx/S_palm_03",
+"gain": 1.489,
+"s": 0.7
+}
+],
+"doorslam": [
+{
+"f": "sfx/S_doorslam_01",
+"gain": 1.6572,
+"s": 1.0
+},
+{
+"f": "sfx/S_doorslam_02",
+"gain": 1.321,
+"s": 1.0
+},
+{
+"f": "sfx/S_doorslam_03",
+"gain": 1.308,
+"s": 1.0
+},
+{
+"f": "sfx/S_doorslam_04",
+"gain": 1.2961,
+"s": 1.0
+}
+],
+"doorshut": [
+{
+"f": "sfx/S_doorshut_01",
+"gain": 0.814,
+"s": 0.85
+},
+{
+"f": "sfx/S_doorshut_02",
+"gain": 0.8283,
+"s": 1.15
+},
+{
+"f": "sfx/S_doorshut_03",
+"gain": 0.9541,
+"s": 0.55
+},
+{
+"f": "sfx/S_doorshut_04",
+"gain": 0.6964,
+"s": 0.65
+}
+],
+"doorbash": [
+{
+"f": "sfx/S_doorbash_01",
+"gain": 1.4746,
+"s": 0.5
+},
+{
+"f": "sfx/S_doorbash_02",
+"gain": 1.3941,
+"s": 0.62
+},
+{
+"f": "sfx/S_doorbash_03",
+"gain": 1.5192,
+"s": 0.58
+},
+{
+"f": "sfx/S_doorbash_04",
+"gain": 1.8584,
+"s": 0.62
+}
+],
+"doorpush": [
+{
+"f": "sfx/S_doorpush_01",
+"gain": 0.5573,
+"s": 0.35
+},
+{
+"f": "sfx/S_doorpush_02",
+"gain": 0.647,
+"s": 0.35
+},
+{
+"f": "sfx/S_doorpush_03",
+"gain": 0.4311,
+"s": 0.35
+},
+{
+"f": "sfx/S_doorpush_04",
+"gain": 0.5494,
+"s": 0.55
+}
+],
+"doorcreak": [
+{
+"f": "sfx/S_doorcreak_01",
+"gain": 0.4628,
+"s": 1.237
+},
+{
+"f": "sfx/S_doorcreak_02",
+"gain": 0.5631,
+"s": 1.237
+},
+{
+"f": "sfx/S_doorcreak_03",
+"gain": 0.53,
+"s": 1.237
+},
+{
+"f": "sfx/S_doorcreak_04",
+"gain": 0.2599,
+"s": 1.403
+},
+{
+"f": "sfx/S_doorcreak_05",
+"gain": 0.3941,
+"s": 1.403
+},
+{
+"f": "sfx/S_doorcreak_06",
+"gain": 0.7984,
+"s": 1.403
+},
+{
+"f": "sfx/S_doorcreak_07",
+"gain": 0.362,
+"s": 1.003
+},
+{
+"f": "sfx/S_doorcreak_08",
+"gain": 0.3322,
+"s": 1.003
+},
+{
+"f": "sfx/S_doorcreak_09",
+"gain": 0.5741,
+"s": 1.003
+},
+{
+"f": "sfx/S_doorcreak_10",
+"gain": 0.3085,
+"s": 1.17
+},
+{
+"f": "sfx/S_doorcreak_11",
+"gain": 0.4451,
+"s": 1.17
+},
+{
+"f": "sfx/S_doorcreak_12",
+"gain": 0.6316,
+"s": 1.17
+}
+]
+},
+"voices": {
+"anton": {
+"contact": [
+{
+"f": "voice/anton/V_anton_contact_01",
+"gain": 0.6541,
+"s": 0.78,
+"en": "Contact!"
+},
+{
+"f": "voice/anton/V_anton_contact_02",
+"gain": 0.72,
+"s": 0.91,
+"en": "Contact!"
+},
+{
+"f": "voice/anton/V_anton_contact_03",
+"gain": 0.6438,
+"s": 1.17,
+"en": "Target!"
+},
+{
+"f": "voice/anton/V_anton_contact_04",
+"gain": 0.6027,
+"s": 1.52,
+"en": "In front, in front!"
+}
+],
+"one": [
+{
+"f": "voice/anton/V_anton_one_01",
+"gain": 0.6788,
+"s": 1.1,
+"en": "I see one!"
+},
+{
+"f": "voice/anton/V_anton_one_02",
+"gain": 0.6826,
+"s": 1.13,
+"en": "I see one!"
+},
+{
+"f": "voice/anton/V_anton_one_03",
+"gain": 0.6951,
+"s": 1.3,
+"en": "One, straight ahead!"
+}
+],
+"two": [
+{
+"f": "voice/anton/V_anton_two_01",
+"gain": 0.7123,
+"s": 1.62,
+"en": "Two, I see two!"
+},
+{
+"f": "voice/anton/V_anton_two_02",
+"gain": 0.6793,
+"s": 1.71,
+"en": "Two, I see two!"
+},
+{
+"f": "voice/anton/V_anton_two_03",
+"gain": 0.5778,
+"s": 1.0,
+"en": "Two of them!"
+}
+],
+"three": [
+{
+"f": "voice/anton/V_anton_three_01",
+"gain": 0.6427,
+"s": 1.58,
+"en": "Three of them!"
+},
+{
+"f": "voice/anton/V_anton_three_02",
+"gain": 0.5654,
+"s": 1.66,
+"en": "Three of them!"
+}
+],
+"hall": [
+{
+"f": "voice/anton/V_anton_hall_01",
+"gain": 0.6319,
+"s": 1.28,
+"en": "In the machine hall!"
+},
+{
+"f": "voice/anton/V_anton_hall_02",
+"gain": 0.7032,
+"s": 1.35,
+"en": "In the machine hall!"
+}
+],
+"corr": [
+{
+"f": "voice/anton/V_anton_corr_01",
+"gain": 0.6628,
+"s": 0.9,
+"en": "In the corridor!"
+},
+{
+"f": "voice/anton/V_anton_corr_02",
+"gain": 0.6942,
+"s": 0.96,
+"en": "In the corridor!"
+}
+],
+"offA": [
+{
+"f": "voice/anton/V_anton_offA_01",
+"gain": 0.7247,
+"s": 1.0,
+"en": "First office!"
+},
+{
+"f": "voice/anton/V_anton_offA_02",
+"gain": 0.7635,
+"s": 1.01,
+"en": "First office!"
+}
+],
+"offB": [
+{
+"f": "voice/anton/V_anton_offB_01",
+"gain": 0.6023,
+"s": 1.08,
+"en": "Second office!"
+},
+{
+"f": "voice/anton/V_anton_offB_02",
+"gain": 0.6385,
+"s": 1.1,
+"en": "Second office!"
+}
+],
+"offC": [
+{
+"f": "voice/anton/V_anton_offC_01",
+"gain": 0.4947,
+"s": 1.07,
+"en": "Third office!"
+},
+{
+"f": "voice/anton/V_anton_offC_02",
+"gain": 0.5369,
+"s": 1.14,
+"en": "Third office!"
+}
+],
+"offD": [
+{
+"f": "voice/anton/V_anton_offD_01",
+"gain": 0.5599,
+"s": 1.41,
+"en": "In the last office!"
+},
+{
+"f": "voice/anton/V_anton_offD_02",
+"gain": 0.5928,
+"s": 1.42,
+"en": "In the last office!"
+}
+],
+"lobby": [
+{
+"f": "voice/anton/V_anton_lobby_01",
+"gain": 0.558,
+"s": 1.08,
+"en": "In the lobby!"
+},
+{
+"f": "voice/anton/V_anton_lobby_02",
+"gain": 0.5181,
+"s": 1.16,
+"en": "In the lobby!"
+}
+],
+"wash": [
+{
+"f": "voice/anton/V_anton_wash_01",
+"gain": 0.6758,
+"s": 1.07,
+"en": "In the washroom!"
+},
+{
+"f": "voice/anton/V_anton_wash_02",
+"gain": 0.5942,
+"s": 1.05,
+"en": "In the washroom!"
+}
+],
+"bay": [
+{
+"f": "voice/anton/V_anton_bay_01",
+"gain": 0.7378,
+"s": 1.03,
+"en": "In the loading bay!"
+},
+{
+"f": "voice/anton/V_anton_bay_02",
+"gain": 0.6976,
+"s": 1.09,
+"en": "In the loading bay!"
+}
+],
+"move": [
+{
+"f": "voice/anton/V_anton_move_01",
+"gain": 0.7123,
+"s": 1.44,
+"en": "Moving!"
+},
+{
+"f": "voice/anton/V_anton_move_02",
+"gain": 0.5828,
+"s": 1.44,
+"en": "Going, cover me!"
+},
+{
+"f": "voice/anton/V_anton_move_03",
+"gain": 0.7233,
+"s": 0.91,
+"en": "Moving!"
+},
+{
+"f": "voice/anton/V_anton_move_04",
+"gain": 0.582,
+"s": 1.48,
+"en": "Going, cover me!"
+},
+{
+"f": "voice/anton/V_anton_move_05",
+"gain": 0.5962,
+"s": 1.26,
+"en": "Changing position!"
+},
+{
+"f": "voice/anton/V_anton_move_06",
+"gain": 0.8299,
+"s": 0.94,
+"en": "I'm going!"
+}
+],
+"flank": [
+{
+"f": "voice/anton/V_anton_flank_01",
+"gain": 0.5865,
+"s": 1.32,
+"en": "Going round his side!"
+},
+{
+"f": "voice/anton/V_anton_flank_02",
+"gain": 0.6163,
+"s": 1.94,
+"en": "Coming in from the side, keep him there!"
+},
+{
+"f": "voice/anton/V_anton_flank_03",
+"gain": 0.7205,
+"s": 1.36,
+"en": "Going round his side!"
+},
+{
+"f": "voice/anton/V_anton_flank_04",
+"gain": 0.6556,
+"s": 2.01,
+"en": "Coming in from the side, keep him there!"
+},
+{
+"f": "voice/anton/V_anton_flank_05",
+"gain": 0.5805,
+"s": 0.95,
+"en": "Going round!"
+},
+{
+"f": "voice/anton/V_anton_flank_06",
+"gain": 0.6104,
+"s": 1.76,
+"en": "Keep him busy, I'm on the side!"
+}
+],
+"load": [
+{
+"f": "voice/anton/V_anton_load_01",
+"gain": 0.5768,
+"s": 1.1,
+"en": "Reloading!"
+},
+{
+"f": "voice/anton/V_anton_load_02",
+"gain": 0.5838,
+"s": 1.64,
+"en": "Changing mags, cover me!"
+},
+{
+"f": "voice/anton/V_anton_load_03",
+"gain": 0.8152,
+"s": 1.13,
+"en": "Reloading!"
+},
+{
+"f": "voice/anton/V_anton_load_04",
+"gain": 0.6324,
+"s": 1.7,
+"en": "Changing mags, cover me!"
+},
+{
+"f": "voice/anton/V_anton_load_05",
+"gain": 0.5682,
+"s": 1.35,
+"en": "Empty, one second!"
+},
+{
+"f": "voice/anton/V_anton_load_06",
+"gain": 0.7352,
+"s": 0.91,
+"en": "Mag!"
+}
+],
+"pin": [
+{
+"f": "voice/anton/V_anton_pin_01",
+"gain": 0.6142,
+"s": 1.43,
+"en": "I have him pinned, go!"
+},
+{
+"f": "voice/anton/V_anton_pin_02",
+"gain": 0.6546,
+"s": 1.52,
+"en": "Keeping his head down!"
+},
+{
+"f": "voice/anton/V_anton_pin_03",
+"gain": 0.649,
+"s": 1.59,
+"en": "I have him pinned, go!"
+},
+{
+"f": "voice/anton/V_anton_pin_04",
+"gain": 0.6599,
+"s": 1.56,
+"en": "Keeping his head down!"
+},
+{
+"f": "voice/anton/V_anton_pin_05",
+"gain": 0.4883,
+"s": 1.77,
+"en": "He's behind cover, I'm on him!"
+},
+{
+"f": "voice/anton/V_anton_pin_06",
+"gain": 0.644,
+"s": 1.35,
+"en": "He's not lifting his head!"
+}
+],
+"lost": [
+{
+"f": "voice/anton/V_anton_lost_01",
+"gain": 0.8574,
+"s": 1.76,
+"en": "Man down, man down!"
+},
+{
+"f": "voice/anton/V_anton_lost_02",
+"gain": 0.6345,
+"s": 1.15,
+"en": "They got him!"
+},
+{
+"f": "voice/anton/V_anton_lost_03",
+"gain": 0.595,
+"s": 1.78,
+"en": "Damn, we lost one!"
+},
+{
+"f": "voice/anton/V_anton_lost_04",
+"gain": 0.6885,
+"s": 1.78,
+"en": "Man down, man down!"
+},
+{
+"f": "voice/anton/V_anton_lost_05",
+"gain": 0.6953,
+"s": 1.19,
+"en": "They got him!"
+},
+{
+"f": "voice/anton/V_anton_lost_06",
+"gain": 0.7573,
+"s": 1.99,
+"en": "Damn, we lost one!"
+},
+{
+"f": "voice/anton/V_anton_lost_07",
+"gain": 0.662,
+"s": 1.17,
+"en": "Man down!"
+},
+{
+"f": "voice/anton/V_anton_lost_08",
+"gain": 0.6675,
+"s": 1.38,
+"en": "No, no, no!"
+}
+],
+"bombdrop": [
+{
+"f": "voice/anton/V_anton_bombdrop_01",
+"gain": 0.5829,
+"s": 1.99,
+"en": "Bomb is on the floor, pick it up!"
+},
+{
+"f": "voice/anton/V_anton_bombdrop_02",
+"gain": 0.7444,
+"s": 2.1,
+"en": "Bomb is on the floor, pick it up!"
+}
+],
+"bombset": [
+{
+"f": "voice/anton/V_anton_bombset_01",
+"gain": 0.6281,
+"s": 1.77,
+"en": "Bomb is set, hold them off!"
+},
+{
+"f": "voice/anton/V_anton_bombset_02",
+"gain": 0.683,
+"s": 1.74,
+"en": "Bomb is set, hold them off!"
+}
+],
+"bombA": [
+{
+"f": "voice/anton/V_anton_bombA_01",
+"gain": 0.6751,
+"s": 2.14,
+"en": "They set the bomb, site A!"
+},
+{
+"f": "voice/anton/V_anton_bombA_02",
+"gain": 0.7696,
+"s": 2.19,
+"en": "They set the bomb, site A!"
+}
+],
+"bombB": [
+{
+"f": "voice/anton/V_anton_bombB_01",
+"gain": 0.709,
+"s": 2.15,
+"en": "They set the bomb, site B!"
+},
+{
+"f": "voice/anton/V_anton_bombB_02",
+"gain": 0.6657,
+"s": 2.24,
+"en": "They set the bomb, site B!"
+}
+],
+"hurt": [
+{
+"f": "voice/anton/V_anton_hurt_01",
+"gain": 0.7319,
+"s": 1.29,
+"en": "I'm hit!"
+},
+{
+"f": "voice/anton/V_anton_hurt_02",
+"gain": 0.7043,
+"s": 1.69,
+"en": "I'm hit, I'm hit!"
+},
+{
+"f": "voice/anton/V_anton_hurt_03",
+"gain": 0.5615,
+"s": 1.28,
+"en": "I'm hit!"
+},
+{
+"f": "voice/anton/V_anton_hurt_04",
+"gain": 0.6523,
+"s": 1.72,
+"en": "I'm hit, I'm hit!"
+},
+{
+"f": "voice/anton/V_anton_hurt_05",
+"gain": 0.5792,
+"s": 1.48,
+"en": "Damn, I'm hit!"
+}
+],
+"hold": [
+{
+"f": "voice/anton/V_anton_hold_01",
+"gain": 0.7995,
+"s": 2.62,
+"en": "Holding this corner."
+},
+{
+"f": "voice/anton/V_anton_hold_02",
+"gain": 1.1013,
+"s": 1.87,
+"en": "This side is mine, watching."
+}
+],
+"copy": [
+{
+"f": "voice/anton/V_anton_copy_01",
+"gain": 1.3387,
+"s": 0.6,
+"en": "Copy."
+},
+{
+"f": "voice/anton/V_anton_copy_02",
+"gain": 1.1157,
+"s": 0.81,
+"en": "Understood."
+},
+{
+"f": "voice/anton/V_anton_copy_03",
+"gain": 0.5591,
+"s": 0.62,
+"en": "Copy."
+}
+],
+"tape": [
+{
+"f": "voice/anton/V_anton_tape_01",
+"gain": 0.9313,
+"s": 3.4,
+"en": "Watch the tape. Blue is us, red is them."
+}
+],
+"swap": [
+{
+"f": "voice/anton/V_anton_swap_01",
+"gain": 1.0707,
+"s": 2.26,
+"en": "We swapped sides. Starting from here."
+}
+],
+"ready": [
+{
+"f": "voice/anton/V_anton_ready_01",
+"gain": 1.3551,
+"s": 0.83,
+"en": "Ready."
+}
+],
+"go": [
+{
+"f": "voice/anton/V_anton_go_01",
+"gain": 0.635,
+"s": 0.65,
+"en": "Go."
+}
+],
+"wake": [
+{
+"f": "voice/anton/V_anton_wake_01",
+"gain": 0.7828,
+"s": 1.6,
+"en": "Hey, can you hear me?"
+}
+],
+"gone": [
+{
+"f": "voice/anton/V_anton_gone_01",
+"gain": 0.6078,
+"s": 2.2,
+"en": "He's gone."
+}
+],
+"scream": [
+{
+"f": "voice/anton/V_anton_scream_01",
+"gain": 0.7082,
+"s": 0.97,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_scream_02",
+"gain": 0.6772,
+"s": 1.73,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_scream_03",
+"gain": 0.7462,
+"s": 1.39,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/anton/V_anton_groan_01",
+"gain": 0.4667,
+"s": 0.64,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_groan_02",
+"gain": 0.5514,
+"s": 0.87,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/anton/V_anton_gasp_01",
+"gain": 0.7684,
+"s": 0.46,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_gasp_02",
+"gain": 0.7104,
+"s": 0.65,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/anton/V_anton_moan_01",
+"gain": 0.3682,
+"s": 1.06,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_moan_02",
+"gain": 0.4882,
+"s": 0.98,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_moan_03",
+"gain": 0.4055,
+"s": 0.96,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/anton/V_anton_help_01",
+"gain": 0.5635,
+"s": 1.78,
+"en": "Help me."
+}
+],
+"killed": [
+{
+"f": "voice/anton/V_anton_killed_01",
+"gain": 0.6262,
+"s": 1.13,
+"en": "Got him, he's down!"
+},
+{
+"f": "voice/anton/V_anton_killed_02",
+"gain": 0.5966,
+"s": 0.95,
+"en": "Dropped him!"
+}
+],
+"near": [
+{
+"f": "voice/anton/V_anton_near_01",
+"gain": 0.6444,
+"s": 0.78,
+"en": "Get down!"
+},
+{
+"f": "voice/anton/V_anton_near_02",
+"gain": 0.722,
+"s": 1.58,
+"en": "Shooting, take cover!"
+}
+],
+"curse": [
+{
+"f": "voice/anton/V_anton_curse_01",
+"gain": 0.5008,
+"s": 1.27,
+"en": "Fuck!"
+}
+],
+"hear": [
+{
+"f": "voice/anton/V_anton_hear_01",
+"gain": 0.8167,
+"s": 1.04,
+"en": "Quiet. You hear that?"
+}
+],
+"clean": [
+{
+"f": "voice/anton/V_anton_clean_01",
+"gain": 0.7928,
+"s": 0.55,
+"en": "Clear."
+}
+],
+"leg": [
+{
+"f": "voice/anton/V_anton_leg_01",
+"gain": 0.6174,
+"s": 1.59,
+"en": "Aah, my leg!"
+}
+],
+"cough": [
+{
+"f": "voice/anton/V_anton_cough_01",
+"gain": 0.9405,
+"s": 1.55,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/anton/V_anton_throat_01",
+"gain": 0.7447,
+"s": 0.5,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_throat_02",
+"gain": 0.9196,
+"s": 0.55,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_throat_03",
+"gain": 1.1055,
+"s": 0.54,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/anton/V_anton_phew_01",
+"gain": 0.3543,
+"s": 1.78,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/anton/V_anton_pant_01",
+"gain": 0.7339,
+"s": 5.63,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/anton/V_anton_effort_01",
+"gain": 1.0633,
+"s": 0.54,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_effort_02",
+"gain": 0.8855,
+"s": 0.53,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/anton/V_anton_ouch_01",
+"gain": 0.9198,
+"s": 0.69,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_ouch_02",
+"gain": 0.2045,
+"s": 0.37,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_ouch_03",
+"gain": 0.8284,
+"s": 0.9,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/anton/V_anton_cry_01",
+"gain": 1.1035,
+"s": 0.92,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_cry_02",
+"gain": 0.4069,
+"s": 0.34,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_cry_03",
+"gain": 0.877,
+"s": 1.3,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/anton/V_anton_wheeze_01",
+"gain": 0.349,
+"s": 4.05,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/anton/V_anton_drag_01",
+"gain": 0.6624,
+"s": 2.06,
+"en": "Hold on, I'll get you out!"
+},
+{
+"f": "voice/anton/V_anton_drag_02",
+"gain": 0.5264,
+"s": 1.89,
+"en": "Cover me, I'm dragging him!"
+}
+],
+"pull": [
+{
+"f": "voice/anton/V_anton_pull_01",
+"gain": 0.6717,
+"s": 2.1,
+"en": "Come on, come on, I've got you!"
+}
+],
+"haul": [
+{
+"f": "voice/anton/V_anton_haul_01",
+"gain": 0.6955,
+"s": 0.97,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_haul_02",
+"gain": 0.693,
+"s": 0.83,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_haul_03",
+"gain": 0.1374,
+"s": 0.36,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_haul_04",
+"gain": 0.4997,
+"s": 0.64,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_haul_05",
+"gain": 0.1796,
+"s": 0.21,
+"en": ""
+},
+{
+"f": "voice/anton/V_anton_haul_06",
+"gain": 0.5977,
+"s": 0.8,
+"en": ""
+}
+]
+},
+"vital": {
+"contact": [
+{
+"f": "voice/vital/V_vital_contact_01",
+"gain": 0.6549,
+"s": 0.88,
+"en": "Contact!"
+},
+{
+"f": "voice/vital/V_vital_contact_02",
+"gain": 0.7069,
+"s": 1.1,
+"en": "Target!"
+},
+{
+"f": "voice/vital/V_vital_contact_03",
+"gain": 0.682,
+"s": 1.55,
+"en": "In front, in front!"
+}
+],
+"one": [
+{
+"f": "voice/vital/V_vital_one_01",
+"gain": 0.6468,
+"s": 1.1,
+"en": "I see one!"
+},
+{
+"f": "voice/vital/V_vital_one_02",
+"gain": 0.7821,
+"s": 1.4,
+"en": "One, straight ahead!"
+}
+],
+"two": [
+{
+"f": "voice/vital/V_vital_two_01",
+"gain": 0.6488,
+"s": 1.66,
+"en": "Two, I see two!"
+},
+{
+"f": "voice/vital/V_vital_two_02",
+"gain": 0.6997,
+"s": 0.92,
+"en": "Two of them!"
+}
+],
+"three": [
+{
+"f": "voice/vital/V_vital_three_01",
+"gain": 0.6191,
+"s": 1.58,
+"en": "Three of them!"
+}
+],
+"hall": [
+{
+"f": "voice/vital/V_vital_hall_01",
+"gain": 0.6718,
+"s": 1.27,
+"en": "In the machine hall!"
+}
+],
+"corr": [
+{
+"f": "voice/vital/V_vital_corr_01",
+"gain": 0.6741,
+"s": 0.92,
+"en": "In the corridor!"
+}
+],
+"offA": [
+{
+"f": "voice/vital/V_vital_offA_01",
+"gain": 0.6251,
+"s": 0.94,
+"en": "First office!"
+}
+],
+"offB": [
+{
+"f": "voice/vital/V_vital_offB_01",
+"gain": 0.6612,
+"s": 1.06,
+"en": "Second office!"
+}
+],
+"offC": [
+{
+"f": "voice/vital/V_vital_offC_01",
+"gain": 0.5506,
+"s": 1.09,
+"en": "Third office!"
+}
+],
+"offD": [
+{
+"f": "voice/vital/V_vital_offD_01",
+"gain": 0.6267,
+"s": 1.36,
+"en": "In the last office!"
+}
+],
+"lobby": [
+{
+"f": "voice/vital/V_vital_lobby_01",
+"gain": 0.5908,
+"s": 1.1,
+"en": "In the lobby!"
+}
+],
+"wash": [
+{
+"f": "voice/vital/V_vital_wash_01",
+"gain": 0.6043,
+"s": 1.02,
+"en": "In the washroom!"
+}
+],
+"bay": [
+{
+"f": "voice/vital/V_vital_bay_01",
+"gain": 0.6127,
+"s": 1.07,
+"en": "In the loading bay!"
+}
+],
+"move": [
+{
+"f": "voice/vital/V_vital_move_01",
+"gain": 0.6382,
+"s": 1.18,
+"en": "Moving!"
+},
+{
+"f": "voice/vital/V_vital_move_02",
+"gain": 0.6793,
+"s": 1.47,
+"en": "Going, cover me!"
+},
+{
+"f": "voice/vital/V_vital_move_03",
+"gain": 0.6843,
+"s": 1.39,
+"en": "Changing position!"
+},
+{
+"f": "voice/vital/V_vital_move_04",
+"gain": 0.7748,
+"s": 0.91,
+"en": "I'm going!"
+}
+],
+"flank": [
+{
+"f": "voice/vital/V_vital_flank_01",
+"gain": 0.6416,
+"s": 1.33,
+"en": "Going round his side!"
+},
+{
+"f": "voice/vital/V_vital_flank_02",
+"gain": 0.5928,
+"s": 1.88,
+"en": "Coming in from the side, keep him there!"
+},
+{
+"f": "voice/vital/V_vital_flank_03",
+"gain": 0.707,
+"s": 1.02,
+"en": "Going round!"
+},
+{
+"f": "voice/vital/V_vital_flank_04",
+"gain": 0.7408,
+"s": 1.82,
+"en": "Keep him busy, I'm on the side!"
+}
+],
+"load": [
+{
+"f": "voice/vital/V_vital_load_01",
+"gain": 0.7676,
+"s": 0.97,
+"en": "Reloading!"
+},
+{
+"f": "voice/vital/V_vital_load_02",
+"gain": 0.598,
+"s": 1.6,
+"en": "Changing mags, cover me!"
+},
+{
+"f": "voice/vital/V_vital_load_03",
+"gain": 0.6181,
+"s": 1.36,
+"en": "Empty, one second!"
+},
+{
+"f": "voice/vital/V_vital_load_04",
+"gain": 0.7716,
+"s": 0.83,
+"en": "Mag!"
+}
+],
+"pin": [
+{
+"f": "voice/vital/V_vital_pin_01",
+"gain": 0.7163,
+"s": 1.53,
+"en": "I have him pinned, go!"
+},
+{
+"f": "voice/vital/V_vital_pin_02",
+"gain": 0.647,
+"s": 1.52,
+"en": "Keeping his head down!"
+},
+{
+"f": "voice/vital/V_vital_pin_03",
+"gain": 0.5288,
+"s": 1.72,
+"en": "He's behind cover, I'm on him!"
+},
+{
+"f": "voice/vital/V_vital_pin_04",
+"gain": 0.7428,
+"s": 1.29,
+"en": "He's not lifting his head!"
+}
+],
+"lost": [
+{
+"f": "voice/vital/V_vital_lost_01",
+"gain": 0.6231,
+"s": 1.78,
+"en": "Man down, man down!"
+},
+{
+"f": "voice/vital/V_vital_lost_02",
+"gain": 0.5588,
+"s": 1.18,
+"en": "They got him!"
+},
+{
+"f": "voice/vital/V_vital_lost_03",
+"gain": 0.6654,
+"s": 1.78,
+"en": "Damn, we lost one!"
+},
+{
+"f": "voice/vital/V_vital_lost_04",
+"gain": 0.6065,
+"s": 1.1,
+"en": "Man down!"
+},
+{
+"f": "voice/vital/V_vital_lost_05",
+"gain": 0.769,
+"s": 1.33,
+"en": "No, no, no!"
+}
+],
+"bombdrop": [
+{
+"f": "voice/vital/V_vital_bombdrop_01",
+"gain": 0.5598,
+"s": 2.01,
+"en": "Bomb is on the floor, pick it up!"
+}
+],
+"bombset": [
+{
+"f": "voice/vital/V_vital_bombset_01",
+"gain": 0.5861,
+"s": 1.8,
+"en": "Bomb is set, hold them off!"
+}
+],
+"bombA": [
+{
+"f": "voice/vital/V_vital_bombA_01",
+"gain": 0.5824,
+"s": 2.09,
+"en": "They set the bomb, site A!"
+}
+],
+"bombB": [
+{
+"f": "voice/vital/V_vital_bombB_01",
+"gain": 0.6773,
+"s": 2.21,
+"en": "They set the bomb, site B!"
+}
+],
+"hurt": [
+{
+"f": "voice/vital/V_vital_hurt_01",
+"gain": 0.6106,
+"s": 1.35,
+"en": "I'm hit!"
+},
+{
+"f": "voice/vital/V_vital_hurt_02",
+"gain": 0.5961,
+"s": 1.8,
+"en": "I'm hit, I'm hit!"
+},
+{
+"f": "voice/vital/V_vital_hurt_03",
+"gain": 0.5976,
+"s": 1.43,
+"en": "Damn, I'm hit!"
+}
+],
+"hold": [
+{
+"f": "voice/vital/V_vital_hold_01",
+"gain": 0.8417,
+"s": 1.898,
+"en": "Holding this corner."
+},
+{
+"f": "voice/vital/V_vital_hold_02",
+"gain": 1.0857,
+"s": 3.43,
+"en": "This side is mine, watching."
+}
+],
+"copy": [
+{
+"f": "voice/vital/V_vital_copy_01",
+"gain": 1.2979,
+"s": 0.57,
+"en": "Copy."
+},
+{
+"f": "voice/vital/V_vital_copy_02",
+"gain": 1.2081,
+"s": 0.77,
+"en": "Understood."
+},
+{
+"f": "voice/vital/V_vital_copy_03",
+"gain": 0.4871,
+"s": 0.56,
+"en": "Copy."
+}
+],
+"tape": [
+{
+"f": "voice/vital/V_vital_tape_01",
+"gain": 1.2814,
+"s": 3.28,
+"en": "Watch the tape. Blue is us, red is them."
+}
+],
+"swap": [
+{
+"f": "voice/vital/V_vital_swap_01",
+"gain": 1.1926,
+"s": 2.26,
+"en": "We swapped sides. Starting from here."
+}
+],
+"ready": [
+{
+"f": "voice/vital/V_vital_ready_01",
+"gain": 0.6973,
+"s": 0.78,
+"en": "Ready."
+}
+],
+"go": [
+{
+"f": "voice/vital/V_vital_go_01",
+"gain": 0.7635,
+"s": 0.6,
+"en": "Go."
+}
+],
+"wake": [
+{
+"f": "voice/vital/V_vital_wake_01",
+"gain": 1.0912,
+"s": 1.59,
+"en": "Hey, can you hear me?"
+}
+],
+"gone": [
+{
+"f": "voice/vital/V_vital_gone_01",
+"gain": 0.9291,
+"s": 1.94,
+"en": "He's gone."
+}
+],
+"scream": [
+{
+"f": "voice/vital/V_vital_scream_01",
+"gain": 0.8435,
+"s": 1.11,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_scream_02",
+"gain": 0.6753,
+"s": 0.74,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_scream_03",
+"gain": 0.6792,
+"s": 1.24,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/vital/V_vital_groan_01",
+"gain": 0.2999,
+"s": 0.55,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_groan_02",
+"gain": 0.5769,
+"s": 0.9,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_groan_03",
+"gain": 0.8698,
+"s": 0.41,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/vital/V_vital_gasp_01",
+"gain": 1.0367,
+"s": 0.48,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_gasp_02",
+"gain": 0.5431,
+"s": 0.62,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/vital/V_vital_moan_01",
+"gain": 0.4425,
+"s": 0.98,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_moan_02",
+"gain": 0.3806,
+"s": 1.96,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/vital/V_vital_help_01",
+"gain": 0.7112,
+"s": 0.86,
+"en": "Help me."
+}
+],
+"killed": [
+{
+"f": "voice/vital/V_vital_killed_01",
+"gain": 0.6116,
+"s": 1.24,
+"en": "Got him, he's down!"
+},
+{
+"f": "voice/vital/V_vital_killed_02",
+"gain": 0.6443,
+"s": 0.91,
+"en": "Dropped him!"
+}
+],
+"near": [
+{
+"f": "voice/vital/V_vital_near_01",
+"gain": 0.655,
+"s": 0.83,
+"en": "Get down!"
+},
+{
+"f": "voice/vital/V_vital_near_02",
+"gain": 0.7077,
+"s": 1.57,
+"en": "Shooting, take cover!"
+}
+],
+"curse": [
+{
+"f": "voice/vital/V_vital_curse_01",
+"gain": 0.6601,
+"s": 1.3,
+"en": "Fuck!"
+}
+],
+"hear": [
+{
+"f": "voice/vital/V_vital_hear_01",
+"gain": 0.9294,
+"s": 1.2,
+"en": "Quiet. You hear that?"
+}
+],
+"clean": [
+{
+"f": "voice/vital/V_vital_clean_01",
+"gain": 0.8101,
+"s": 0.6,
+"en": "Clear."
+}
+],
+"leg": [
+{
+"f": "voice/vital/V_vital_leg_01",
+"gain": 0.6554,
+"s": 1.6,
+"en": "Aah, my leg!"
+}
+],
+"cough": [
+{
+"f": "voice/vital/V_vital_cough_01",
+"gain": 0.8078,
+"s": 1.62,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/vital/V_vital_throat_01",
+"gain": 0.6248,
+"s": 0.48,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_throat_02",
+"gain": 0.4188,
+"s": 0.44,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/vital/V_vital_phew_01",
+"gain": 0.2568,
+"s": 1.92,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/vital/V_vital_pant_01",
+"gain": 0.5062,
+"s": 5.16,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/vital/V_vital_effort_01",
+"gain": 0.6628,
+"s": 0.48,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_effort_02",
+"gain": 0.7233,
+"s": 0.57,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_effort_03",
+"gain": 0.714,
+"s": 0.54,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/vital/V_vital_ouch_01",
+"gain": 0.657,
+"s": 0.61,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_ouch_02",
+"gain": 0.6974,
+"s": 0.84,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/vital/V_vital_cry_01",
+"gain": 0.9625,
+"s": 1.17,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/vital/V_vital_wheeze_01",
+"gain": 0.3047,
+"s": 3.37,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/vital/V_vital_drag_01",
+"gain": 0.6489,
+"s": 2.1,
+"en": "Hold on, I'll get you out!"
+},
+{
+"f": "voice/vital/V_vital_drag_02",
+"gain": 0.5467,
+"s": 1.89,
+"en": "Cover me, I'm dragging him!"
+}
+],
+"pull": [
+{
+"f": "voice/vital/V_vital_pull_01",
+"gain": 0.5074,
+"s": 1.87,
+"en": "Come on, come on, I've got you!"
+}
+],
+"haul": [
+{
+"f": "voice/vital/V_vital_haul_01",
+"gain": 0.4401,
+"s": 0.48,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_haul_02",
+"gain": 0.7095,
+"s": 0.77,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_haul_03",
+"gain": 0.255,
+"s": 0.69,
+"en": ""
+},
+{
+"f": "voice/vital/V_vital_haul_04",
+"gain": 0.825,
+"s": 0.96,
+"en": ""
+}
+]
+},
+"alex": {
+"contact": [
+{
+"f": "voice/alex/V_alex_contact_01",
+"gain": 0.7958,
+"s": 0.98,
+"en": "Contact!"
+},
+{
+"f": "voice/alex/V_alex_contact_02",
+"gain": 0.8479,
+"s": 1.28,
+"en": "Target!"
+},
+{
+"f": "voice/alex/V_alex_contact_03",
+"gain": 0.8204,
+"s": 1.71,
+"en": "In front, in front!"
+}
+],
+"one": [
+{
+"f": "voice/alex/V_alex_one_01",
+"gain": 0.7062,
+"s": 1.18,
+"en": "I see one!"
+},
+{
+"f": "voice/alex/V_alex_one_02",
+"gain": 0.9124,
+"s": 1.37,
+"en": "One, straight ahead!"
+}
+],
+"two": [
+{
+"f": "voice/alex/V_alex_two_01",
+"gain": 0.7049,
+"s": 1.8,
+"en": "Two, I see two!"
+},
+{
+"f": "voice/alex/V_alex_two_02",
+"gain": 0.7894,
+"s": 0.97,
+"en": "Two of them!"
+}
+],
+"three": [
+{
+"f": "voice/alex/V_alex_three_01",
+"gain": 0.6582,
+"s": 1.69,
+"en": "Three of them!"
+}
+],
+"hall": [
+{
+"f": "voice/alex/V_alex_hall_01",
+"gain": 0.7434,
+"s": 1.41,
+"en": "In the machine hall!"
+}
+],
+"corr": [
+{
+"f": "voice/alex/V_alex_corr_01",
+"gain": 0.6236,
+"s": 1.0,
+"en": "In the corridor!"
+}
+],
+"offA": [
+{
+"f": "voice/alex/V_alex_offA_01",
+"gain": 0.8124,
+"s": 1.15,
+"en": "First office!"
+}
+],
+"offB": [
+{
+"f": "voice/alex/V_alex_offB_01",
+"gain": 0.5618,
+"s": 1.12,
+"en": "Second office!"
+}
+],
+"offC": [
+{
+"f": "voice/alex/V_alex_offC_01",
+"gain": 0.6391,
+"s": 1.24,
+"en": "Third office!"
+}
+],
+"offD": [
+{
+"f": "voice/alex/V_alex_offD_01",
+"gain": 0.6481,
+"s": 1.5,
+"en": "In the last office!"
+}
+],
+"lobby": [
+{
+"f": "voice/alex/V_alex_lobby_01",
+"gain": 0.6318,
+"s": 1.2,
+"en": "In the lobby!"
+}
+],
+"wash": [
+{
+"f": "voice/alex/V_alex_wash_01",
+"gain": 0.6636,
+"s": 1.13,
+"en": "In the washroom!"
+}
+],
+"bay": [
+{
+"f": "voice/alex/V_alex_bay_01",
+"gain": 0.6959,
+"s": 1.18,
+"en": "In the loading bay!"
+}
+],
+"move": [
+{
+"f": "voice/alex/V_alex_move_01",
+"gain": 0.9056,
+"s": 1.56,
+"en": "Moving!"
+},
+{
+"f": "voice/alex/V_alex_move_02",
+"gain": 0.5511,
+"s": 1.62,
+"en": "Going, cover me!"
+},
+{
+"f": "voice/alex/V_alex_move_03",
+"gain": 0.8389,
+"s": 1.85,
+"en": "Changing position!"
+},
+{
+"f": "voice/alex/V_alex_move_04",
+"gain": 0.881,
+"s": 1.0,
+"en": "I'm going!"
+}
+],
+"flank": [
+{
+"f": "voice/alex/V_alex_flank_01",
+"gain": 0.7024,
+"s": 1.46,
+"en": "Going round his side!"
+},
+{
+"f": "voice/alex/V_alex_flank_02",
+"gain": 0.708,
+"s": 2.2,
+"en": "Coming in from the side, keep him there!"
+},
+{
+"f": "voice/alex/V_alex_flank_03",
+"gain": 0.5939,
+"s": 1.1,
+"en": "Going round!"
+},
+{
+"f": "voice/alex/V_alex_flank_04",
+"gain": 0.8684,
+"s": 1.93,
+"en": "Keep him busy, I'm on the side!"
+}
+],
+"load": [
+{
+"f": "voice/alex/V_alex_load_01",
+"gain": 0.6119,
+"s": 1.22,
+"en": "Reloading!"
+},
+{
+"f": "voice/alex/V_alex_load_02",
+"gain": 0.6694,
+"s": 1.82,
+"en": "Changing mags, cover me!"
+},
+{
+"f": "voice/alex/V_alex_load_03",
+"gain": 0.7733,
+"s": 1.42,
+"en": "Empty, one second!"
+},
+{
+"f": "voice/alex/V_alex_load_04",
+"gain": 0.9398,
+"s": 0.87,
+"en": "Mag!"
+}
+],
+"pin": [
+{
+"f": "voice/alex/V_alex_pin_01",
+"gain": 0.8015,
+"s": 1.69,
+"en": "I have him pinned, go!"
+},
+{
+"f": "voice/alex/V_alex_pin_02",
+"gain": 0.7657,
+"s": 1.7,
+"en": "Keeping his head down!"
+},
+{
+"f": "voice/alex/V_alex_pin_03",
+"gain": 0.5682,
+"s": 1.76,
+"en": "He's behind cover, I'm on him!"
+},
+{
+"f": "voice/alex/V_alex_pin_04",
+"gain": 0.5767,
+"s": 1.4,
+"en": "He's not lifting his head!"
+}
+],
+"lost": [
+{
+"f": "voice/alex/V_alex_lost_01",
+"gain": 0.7073,
+"s": 1.91,
+"en": "Man down, man down!"
+},
+{
+"f": "voice/alex/V_alex_lost_02",
+"gain": 0.7173,
+"s": 1.3,
+"en": "They got him!"
+},
+{
+"f": "voice/alex/V_alex_lost_03",
+"gain": 0.7655,
+"s": 2.04,
+"en": "Damn, we lost one!"
+},
+{
+"f": "voice/alex/V_alex_lost_04",
+"gain": 0.6387,
+"s": 1.18,
+"en": "Man down!"
+},
+{
+"f": "voice/alex/V_alex_lost_05",
+"gain": 0.6506,
+"s": 1.46,
+"en": "No, no, no!"
+}
+],
+"bombdrop": [
+{
+"f": "voice/alex/V_alex_bombdrop_01",
+"gain": 0.62,
+"s": 2.21,
+"en": "Bomb is on the floor, pick it up!"
+}
+],
+"bombset": [
+{
+"f": "voice/alex/V_alex_bombset_01",
+"gain": 0.6642,
+"s": 1.99,
+"en": "Bomb is set, hold them off!"
+}
+],
+"bombA": [
+{
+"f": "voice/alex/V_alex_bombA_01",
+"gain": 0.7149,
+"s": 2.32,
+"en": "They set the bomb, site A!"
+}
+],
+"bombB": [
+{
+"f": "voice/alex/V_alex_bombB_01",
+"gain": 0.7126,
+"s": 2.42,
+"en": "They set the bomb, site B!"
+}
+],
+"hurt": [
+{
+"f": "voice/alex/V_alex_hurt_01",
+"gain": 0.6461,
+"s": 1.37,
+"en": "I'm hit!"
+},
+{
+"f": "voice/alex/V_alex_hurt_02",
+"gain": 0.7002,
+"s": 1.8,
+"en": "I'm hit, I'm hit!"
+},
+{
+"f": "voice/alex/V_alex_hurt_03",
+"gain": 0.6048,
+"s": 1.63,
+"en": "Damn, I'm hit!"
+}
+],
+"hold": [
+{
+"f": "voice/alex/V_alex_hold_01",
+"gain": 0.9051,
+"s": 1.64,
+"en": "Holding this corner."
+},
+{
+"f": "voice/alex/V_alex_hold_02",
+"gain": 0.9176,
+"s": 2.07,
+"en": "This side is mine, watching."
+}
+],
+"copy": [
+{
+"f": "voice/alex/V_alex_copy_01",
+"gain": 1.3621,
+"s": 0.55,
+"en": "Copy."
+},
+{
+"f": "voice/alex/V_alex_copy_02",
+"gain": 1.2775,
+"s": 0.81,
+"en": "Understood."
+},
+{
+"f": "voice/alex/V_alex_copy_03",
+"gain": 0.5775,
+"s": 0.66,
+"en": "Copy."
+}
+],
+"tape": [
+{
+"f": "voice/alex/V_alex_tape_01",
+"gain": 0.9426,
+"s": 3.55,
+"en": "Watch the tape. Blue is us, red is them."
+}
+],
+"swap": [
+{
+"f": "voice/alex/V_alex_swap_01",
+"gain": 1.0686,
+"s": 2.42,
+"en": "We swapped sides. Starting from here."
+}
+],
+"ready": [
+{
+"f": "voice/alex/V_alex_ready_01",
+"gain": 1.5131,
+"s": 0.75,
+"en": "Ready."
+}
+],
+"go": [
+{
+"f": "voice/alex/V_alex_go_01",
+"gain": 1.1187,
+"s": 0.63,
+"en": "Go."
+}
+],
+"wake": [
+{
+"f": "voice/alex/V_alex_wake_01",
+"gain": 0.7826,
+"s": 1.67,
+"en": "Hey, can you hear me?"
+}
+],
+"gone": [
+{
+"f": "voice/alex/V_alex_gone_01",
+"gain": 0.7317,
+"s": 2.09,
+"en": "He's gone."
+}
+],
+"scream": [
+{
+"f": "voice/alex/V_alex_scream_01",
+"gain": 0.8081,
+"s": 1.09,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_scream_02",
+"gain": 0.2266,
+"s": 0.53,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_scream_03",
+"gain": 0.6744,
+"s": 1.37,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_scream_04",
+"gain": 0.5979,
+"s": 1.39,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/alex/V_alex_groan_01",
+"gain": 0.7165,
+"s": 1.69,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_groan_02",
+"gain": 0.1518,
+"s": 0.32,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/alex/V_alex_gasp_01",
+"gain": 0.775,
+"s": 0.47,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_gasp_02",
+"gain": 1.0255,
+"s": 0.73,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/alex/V_alex_moan_01",
+"gain": 0.6183,
+"s": 1.05,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_moan_02",
+"gain": 0.4462,
+"s": 0.95,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_moan_03",
+"gain": 0.3998,
+"s": 0.82,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/alex/V_alex_help_01",
+"gain": 0.6472,
+"s": 1.0,
+"en": "Help me."
+}
+],
+"killed": [
+{
+"f": "voice/alex/V_alex_killed_01",
+"gain": 0.745,
+"s": 1.22,
+"en": "Got him, he's down!"
+},
+{
+"f": "voice/alex/V_alex_killed_02",
+"gain": 0.7341,
+"s": 1.01,
+"en": "Dropped him!"
+}
+],
+"near": [
+{
+"f": "voice/alex/V_alex_near_01",
+"gain": 0.5872,
+"s": 0.78,
+"en": "Get down!"
+},
+{
+"f": "voice/alex/V_alex_near_02",
+"gain": 0.6335,
+"s": 1.62,
+"en": "Shooting, take cover!"
+}
+],
+"curse": [
+{
+"f": "voice/alex/V_alex_curse_01",
+"gain": 0.6236,
+"s": 1.44,
+"en": "Fuck!"
+}
+],
+"hear": [
+{
+"f": "voice/alex/V_alex_hear_01",
+"gain": 0.9526,
+"s": 1.2,
+"en": "Quiet. You hear that?"
+}
+],
+"clean": [
+{
+"f": "voice/alex/V_alex_clean_01",
+"gain": 1.0423,
+"s": 0.65,
+"en": "Clear."
+}
+],
+"leg": [
+{
+"f": "voice/alex/V_alex_leg_01",
+"gain": 0.6859,
+"s": 1.65,
+"en": "Aah, my leg!"
+}
+],
+"cough": [
+{
+"f": "voice/alex/V_alex_cough_01",
+"gain": 0.7902,
+"s": 1.13,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/alex/V_alex_throat_01",
+"gain": 0.3182,
+"s": 0.56,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_throat_02",
+"gain": 0.8744,
+"s": 0.57,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_throat_03",
+"gain": 0.8656,
+"s": 0.46,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/alex/V_alex_phew_01",
+"gain": 0.6469,
+"s": 1.83,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/alex/V_alex_pant_01",
+"gain": 0.6982,
+"s": 5.37,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/alex/V_alex_effort_01",
+"gain": 0.6106,
+"s": 0.62,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_effort_02",
+"gain": 0.7046,
+"s": 0.65,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/alex/V_alex_ouch_01",
+"gain": 0.7217,
+"s": 0.67,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_ouch_02",
+"gain": 0.739,
+"s": 0.85,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/alex/V_alex_cry_01",
+"gain": 0.9817,
+"s": 1.14,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_cry_02",
+"gain": 0.674,
+"s": 1.38,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/alex/V_alex_wheeze_01",
+"gain": 0.366,
+"s": 2.81,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/alex/V_alex_drag_01",
+"gain": 0.624,
+"s": 2.24,
+"en": "Hold on, I'll get you out!"
+},
+{
+"f": "voice/alex/V_alex_drag_02",
+"gain": 0.5536,
+"s": 1.94,
+"en": "Cover me, I'm dragging him!"
+}
+],
+"pull": [
+{
+"f": "voice/alex/V_alex_pull_01",
+"gain": 0.636,
+"s": 2.08,
+"en": "Come on, come on, I've got you!"
+}
+],
+"haul": [
+{
+"f": "voice/alex/V_alex_haul_01",
+"gain": 0.7205,
+"s": 1.07,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_haul_02",
+"gain": 0.8106,
+"s": 0.84,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_haul_03",
+"gain": 0.1858,
+"s": 0.42,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_haul_04",
+"gain": 0.476,
+"s": 0.99,
+"en": ""
+},
+{
+"f": "voice/alex/V_alex_haul_05",
+"gain": 0.8847,
+"s": 0.93,
+"en": ""
+}
+]
+},
+"andrii": {
+"contact": [
+{
+"f": "voice/andrii/V_andrii_contact_01",
+"gain": 0.7916,
+"s": 0.76,
+"en": "Contact!"
+},
+{
+"f": "voice/andrii/V_andrii_contact_02",
+"gain": 0.6136,
+"s": 1.09,
+"en": "Target!"
+},
+{
+"f": "voice/andrii/V_andrii_contact_03",
+"gain": 0.6999,
+"s": 1.38,
+"en": "In front, in front!"
+}
+],
+"one": [
+{
+"f": "voice/andrii/V_andrii_one_01",
+"gain": 0.8569,
+"s": 1.11,
+"en": "I see one!"
+},
+{
+"f": "voice/andrii/V_andrii_one_02",
+"gain": 0.6844,
+"s": 1.18,
+"en": "One, straight ahead!"
+}
+],
+"two": [
+{
+"f": "voice/andrii/V_andrii_two_01",
+"gain": 0.5837,
+"s": 1.63,
+"en": "Two, I see two!"
+},
+{
+"f": "voice/andrii/V_andrii_two_02",
+"gain": 0.6399,
+"s": 0.92,
+"en": "Two of them!"
+}
+],
+"three": [
+{
+"f": "voice/andrii/V_andrii_three_01",
+"gain": 0.6467,
+"s": 1.52,
+"en": "Three of them!"
+}
+],
+"hall": [
+{
+"f": "voice/andrii/V_andrii_hall_01",
+"gain": 0.6588,
+"s": 1.29,
+"en": "In the machine hall!"
+}
+],
+"corr": [
+{
+"f": "voice/andrii/V_andrii_corr_01",
+"gain": 0.5675,
+"s": 0.9,
+"en": "In the corridor!"
+}
+],
+"offA": [
+{
+"f": "voice/andrii/V_andrii_offA_01",
+"gain": 0.6153,
+"s": 1.06,
+"en": "First office!"
+}
+],
+"offB": [
+{
+"f": "voice/andrii/V_andrii_offB_01",
+"gain": 0.8075,
+"s": 1.06,
+"en": "Second office!"
+}
+],
+"offC": [
+{
+"f": "voice/andrii/V_andrii_offC_01",
+"gain": 0.5783,
+"s": 1.07,
+"en": "Third office!"
+}
+],
+"offD": [
+{
+"f": "voice/andrii/V_andrii_offD_01",
+"gain": 0.6452,
+"s": 1.38,
+"en": "In the last office!"
+}
+],
+"lobby": [
+{
+"f": "voice/andrii/V_andrii_lobby_01",
+"gain": 0.7348,
+"s": 1.11,
+"en": "In the lobby!"
+}
+],
+"wash": [
+{
+"f": "voice/andrii/V_andrii_wash_01",
+"gain": 0.5551,
+"s": 1.04,
+"en": "In the washroom!"
+}
+],
+"bay": [
+{
+"f": "voice/andrii/V_andrii_bay_01",
+"gain": 0.6801,
+"s": 1.06,
+"en": "In the loading bay!"
+}
+],
+"move": [
+{
+"f": "voice/andrii/V_andrii_move_01",
+"gain": 0.6631,
+"s": 0.96,
+"en": "Moving!"
+},
+{
+"f": "voice/andrii/V_andrii_move_02",
+"gain": 0.6015,
+"s": 1.4,
+"en": "Going, cover me!"
+},
+{
+"f": "voice/andrii/V_andrii_move_03",
+"gain": 0.6439,
+"s": 1.24,
+"en": "Changing position!"
+},
+{
+"f": "voice/andrii/V_andrii_move_04",
+"gain": 0.6853,
+"s": 0.92,
+"en": "I'm going!"
+}
+],
+"flank": [
+{
+"f": "voice/andrii/V_andrii_flank_01",
+"gain": 0.8775,
+"s": 1.3,
+"en": "Going round his side!"
+},
+{
+"f": "voice/andrii/V_andrii_flank_02",
+"gain": 0.6858,
+"s": 1.91,
+"en": "Coming in from the side, keep him there!"
+},
+{
+"f": "voice/andrii/V_andrii_flank_03",
+"gain": 0.6853,
+"s": 0.93,
+"en": "Going round!"
+},
+{
+"f": "voice/andrii/V_andrii_flank_04",
+"gain": 0.6544,
+"s": 1.67,
+"en": "Keep him busy, I'm on the side!"
+}
+],
+"load": [
+{
+"f": "voice/andrii/V_andrii_load_01",
+"gain": 0.7667,
+"s": 1.14,
+"en": "Reloading!"
+},
+{
+"f": "voice/andrii/V_andrii_load_02",
+"gain": 0.6331,
+"s": 1.61,
+"en": "Changing mags, cover me!"
+},
+{
+"f": "voice/andrii/V_andrii_load_03",
+"gain": 0.6082,
+"s": 1.3,
+"en": "Empty, one second!"
+},
+{
+"f": "voice/andrii/V_andrii_load_04",
+"gain": 0.7004,
+"s": 0.85,
+"en": "Mag!"
+}
+],
+"pin": [
+{
+"f": "voice/andrii/V_andrii_pin_01",
+"gain": 0.8492,
+"s": 1.55,
+"en": "I have him pinned, go!"
+},
+{
+"f": "voice/andrii/V_andrii_pin_02",
+"gain": 0.7879,
+"s": 1.53,
+"en": "Keeping his head down!"
+},
+{
+"f": "voice/andrii/V_andrii_pin_03",
+"gain": 0.6181,
+"s": 1.55,
+"en": "He's behind cover, I'm on him!"
+},
+{
+"f": "voice/andrii/V_andrii_pin_04",
+"gain": 0.5634,
+"s": 1.27,
+"en": "He's not lifting his head!"
+}
+],
+"lost": [
+{
+"f": "voice/andrii/V_andrii_lost_01",
+"gain": 0.7372,
+"s": 1.77,
+"en": "Man down, man down!"
+},
+{
+"f": "voice/andrii/V_andrii_lost_02",
+"gain": 0.6313,
+"s": 1.18,
+"en": "They got him!"
+},
+{
+"f": "voice/andrii/V_andrii_lost_03",
+"gain": 0.7762,
+"s": 1.83,
+"en": "Damn, we lost one!"
+},
+{
+"f": "voice/andrii/V_andrii_lost_04",
+"gain": 0.613,
+"s": 1.17,
+"en": "Man down!"
+},
+{
+"f": "voice/andrii/V_andrii_lost_05",
+"gain": 0.6467,
+"s": 1.37,
+"en": "No, no, no!"
+}
+],
+"bombdrop": [
+{
+"f": "voice/andrii/V_andrii_bombdrop_01",
+"gain": 0.774,
+"s": 1.97,
+"en": "Bomb is on the floor, pick it up!"
+}
+],
+"bombset": [
+{
+"f": "voice/andrii/V_andrii_bombset_01",
+"gain": 0.7254,
+"s": 1.7,
+"en": "Bomb is set, hold them off!"
+}
+],
+"bombA": [
+{
+"f": "voice/andrii/V_andrii_bombA_01",
+"gain": 0.7332,
+"s": 2.14,
+"en": "They set the bomb, site A!"
+}
+],
+"bombB": [
+{
+"f": "voice/andrii/V_andrii_bombB_01",
+"gain": 0.8253,
+"s": 2.17,
+"en": "They set the bomb, site B!"
+}
+],
+"hurt": [
+{
+"f": "voice/andrii/V_andrii_hurt_01",
+"gain": 0.6228,
+"s": 1.29,
+"en": "I'm hit!"
+},
+{
+"f": "voice/andrii/V_andrii_hurt_02",
+"gain": 0.7095,
+"s": 1.62,
+"en": "I'm hit, I'm hit!"
+},
+{
+"f": "voice/andrii/V_andrii_hurt_03",
+"gain": 0.5929,
+"s": 1.51,
+"en": "Damn, I'm hit!"
+}
+],
+"hold": [
+{
+"f": "voice/andrii/V_andrii_hold_01",
+"gain": 0.8433,
+"s": 1.56,
+"en": "Holding this corner."
+},
+{
+"f": "voice/andrii/V_andrii_hold_02",
+"gain": 1.2045,
+"s": 1.99,
+"en": "This side is mine, watching."
+}
+],
+"copy": [
+{
+"f": "voice/andrii/V_andrii_copy_01",
+"gain": 1.0101,
+"s": 0.6,
+"en": "Copy."
+},
+{
+"f": "voice/andrii/V_andrii_copy_02",
+"gain": 1.133,
+"s": 0.82,
+"en": "Understood."
+},
+{
+"f": "voice/andrii/V_andrii_copy_03",
+"gain": 0.7744,
+"s": 0.69,
+"en": "Copy."
+}
+],
+"tape": [
+{
+"f": "voice/andrii/V_andrii_tape_01",
+"gain": 1.1573,
+"s": 3.38,
+"en": "Watch the tape. Blue is us, red is them."
+}
+],
+"swap": [
+{
+"f": "voice/andrii/V_andrii_swap_01",
+"gain": 1.1833,
+"s": 2.38,
+"en": "We swapped sides. Starting from here."
+}
+],
+"ready": [
+{
+"f": "voice/andrii/V_andrii_ready_01",
+"gain": 1.3393,
+"s": 0.69,
+"en": "Ready."
+}
+],
+"go": [
+{
+"f": "voice/andrii/V_andrii_go_01",
+"gain": 0.9122,
+"s": 0.55,
+"en": "Go."
+}
+],
+"wake": [
+{
+"f": "voice/andrii/V_andrii_wake_01",
+"gain": 0.594,
+"s": 1.62,
+"en": "Hey, can you hear me?"
+}
+],
+"gone": [
+{
+"f": "voice/andrii/V_andrii_gone_01",
+"gain": 0.5921,
+"s": 1.94,
+"en": "He's gone."
+}
+],
+"scream": [
+{
+"f": "voice/andrii/V_andrii_scream_01",
+"gain": 0.7705,
+"s": 1.12,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_scream_02",
+"gain": 0.5748,
+"s": 1.34,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_scream_03",
+"gain": 0.514,
+"s": 1.29,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/andrii/V_andrii_groan_01",
+"gain": 0.4185,
+"s": 0.56,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_groan_02",
+"gain": 0.762,
+"s": 0.86,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_groan_03",
+"gain": 0.3024,
+"s": 0.48,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/andrii/V_andrii_gasp_01",
+"gain": 0.9723,
+"s": 0.9,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_gasp_02",
+"gain": 0.8859,
+"s": 0.62,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/andrii/V_andrii_moan_01",
+"gain": 0.5701,
+"s": 0.96,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_moan_02",
+"gain": 0.3617,
+"s": 0.95,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_moan_03",
+"gain": 0.2696,
+"s": 0.76,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/andrii/V_andrii_help_01",
+"gain": 0.4363,
+"s": 0.93,
+"en": "Help me."
+}
+],
+"killed": [
+{
+"f": "voice/andrii/V_andrii_killed_01",
+"gain": 0.6999,
+"s": 1.16,
+"en": "Got him, he's down!"
+},
+{
+"f": "voice/andrii/V_andrii_killed_02",
+"gain": 0.5826,
+"s": 0.97,
+"en": "Dropped him!"
+}
+],
+"near": [
+{
+"f": "voice/andrii/V_andrii_near_01",
+"gain": 0.6745,
+"s": 0.78,
+"en": "Get down!"
+},
+{
+"f": "voice/andrii/V_andrii_near_02",
+"gain": 0.6515,
+"s": 1.5,
+"en": "Shooting, take cover!"
+}
+],
+"curse": [
+{
+"f": "voice/andrii/V_andrii_curse_01",
+"gain": 0.5836,
+"s": 1.3,
+"en": "Fuck!"
+}
+],
+"hear": [
+{
+"f": "voice/andrii/V_andrii_hear_01",
+"gain": 0.8493,
+"s": 1.15,
+"en": "Quiet. You hear that?"
+}
+],
+"clean": [
+{
+"f": "voice/andrii/V_andrii_clean_01",
+"gain": 0.7065,
+"s": 0.68,
+"en": "Clear."
+}
+],
+"leg": [
+{
+"f": "voice/andrii/V_andrii_leg_01",
+"gain": 0.5553,
+"s": 1.57,
+"en": "Aah, my leg!"
+}
+],
+"cough": [
+{
+"f": "voice/andrii/V_andrii_cough_01",
+"gain": 0.7185,
+"s": 1.72,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/andrii/V_andrii_throat_01",
+"gain": 0.5049,
+"s": 0.54,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_throat_02",
+"gain": 0.5276,
+"s": 0.4,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_throat_03",
+"gain": 0.4604,
+"s": 0.51,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/andrii/V_andrii_phew_01",
+"gain": 0.2899,
+"s": 1.95,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/andrii/V_andrii_pant_01",
+"gain": 0.6568,
+"s": 4.31,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/andrii/V_andrii_effort_01",
+"gain": 0.6697,
+"s": 0.57,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_effort_02",
+"gain": 0.601,
+"s": 0.62,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_effort_03",
+"gain": 0.6732,
+"s": 0.55,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/andrii/V_andrii_ouch_01",
+"gain": 0.5752,
+"s": 0.57,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_ouch_02",
+"gain": 0.6148,
+"s": 0.77,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_ouch_03",
+"gain": 0.5655,
+"s": 0.83,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/andrii/V_andrii_cry_01",
+"gain": 0.5586,
+"s": 0.52,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_cry_02",
+"gain": 0.4266,
+"s": 0.6,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/andrii/V_andrii_wheeze_01",
+"gain": 0.272,
+"s": 4.63,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/andrii/V_andrii_drag_01",
+"gain": 0.6468,
+"s": 2.11,
+"en": "Hold on, I'll get you out!"
+},
+{
+"f": "voice/andrii/V_andrii_drag_02",
+"gain": 0.5626,
+"s": 1.91,
+"en": "Cover me, I'm dragging him!"
+}
+],
+"pull": [
+{
+"f": "voice/andrii/V_andrii_pull_01",
+"gain": 0.5753,
+"s": 1.94,
+"en": "Come on, come on, I've got you!"
+}
+],
+"haul": [
+{
+"f": "voice/andrii/V_andrii_haul_01",
+"gain": 0.5661,
+"s": 0.97,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_haul_02",
+"gain": 0.6808,
+"s": 0.78,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_haul_03",
+"gain": 0.1441,
+"s": 0.27,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_haul_04",
+"gain": 0.6051,
+"s": 0.74,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_haul_05",
+"gain": 0.1508,
+"s": 0.3,
+"en": ""
+},
+{
+"f": "voice/andrii/V_andrii_haul_06",
+"gain": 0.6831,
+"s": 0.92,
+"en": ""
+}
+]
+},
+"red1": {
+"contact": [
+{
+"f": "voice/red1/V_red1_contact_01",
+"gain": 0.5738,
+"s": 1.02,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_contact_02",
+"gain": 0.5912,
+"s": 1.15,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_contact_03",
+"gain": 0.702,
+"s": 2.03,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_contact_04",
+"gain": 0.6504,
+"s": 1.01,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_contact_05",
+"gain": 0.6316,
+"s": 1.26,
+"en": ""
+}
+],
+"police": [
+{
+"f": "voice/red1/V_red1_police_01",
+"gain": 0.6203,
+"s": 1.53,
+"en": ""
+}
+],
+"back": [
+{
+"f": "voice/red1/V_red1_back_01",
+"gain": 0.7244,
+"s": 1.54,
+"en": ""
+}
+],
+"move": [
+{
+"f": "voice/red1/V_red1_move_01",
+"gain": 0.6956,
+"s": 1.4,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_move_02",
+"gain": 0.6392,
+"s": 1.09,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_move_03",
+"gain": 0.5927,
+"s": 1.31,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_move_04",
+"gain": 0.7043,
+"s": 1.27,
+"en": ""
+}
+],
+"flank": [
+{
+"f": "voice/red1/V_red1_flank_01",
+"gain": 0.7774,
+"s": 1.75,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_flank_02",
+"gain": 0.8708,
+"s": 1.38,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_flank_03",
+"gain": 0.6757,
+"s": 1.2,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_flank_04",
+"gain": 0.6356,
+"s": 1.61,
+"en": ""
+}
+],
+"load": [
+{
+"f": "voice/red1/V_red1_load_01",
+"gain": 0.6776,
+"s": 1.12,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_load_02",
+"gain": 0.5867,
+"s": 1.34,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_load_03",
+"gain": 0.7099,
+"s": 0.87,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_load_04",
+"gain": 0.7223,
+"s": 0.92,
+"en": ""
+}
+],
+"pin": [
+{
+"f": "voice/red1/V_red1_pin_01",
+"gain": 0.6894,
+"s": 1.42,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_pin_02",
+"gain": 0.7247,
+"s": 1.07,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_pin_03",
+"gain": 0.8051,
+"s": 1.44,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_pin_04",
+"gain": 0.6956,
+"s": 1.59,
+"en": ""
+}
+],
+"hold": [
+{
+"f": "voice/red1/V_red1_hold_01",
+"gain": 0.7741,
+"s": 1.23,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hold_02",
+"gain": 0.7299,
+"s": 1.28,
+"en": ""
+}
+],
+"sergei": [
+{
+"f": "voice/red1/V_red1_sergei_01",
+"gain": 0.6154,
+"s": 1.27,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_sergei_02",
+"gain": 0.5976,
+"s": 1.62,
+"en": ""
+}
+],
+"lost": [
+{
+"f": "voice/red1/V_red1_lost_01",
+"gain": 0.6461,
+"s": 1.81,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_lost_02",
+"gain": 0.586,
+"s": 1.68,
+"en": ""
+}
+],
+"angry": [
+{
+"f": "voice/red1/V_red1_angry_01",
+"gain": 0.5846,
+"s": 1.16,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_angry_02",
+"gain": 0.7061,
+"s": 1.38,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_angry_03",
+"gain": 0.6759,
+"s": 1.07,
+"en": ""
+}
+],
+"yield": [
+{
+"f": "voice/red1/V_red1_yield_01",
+"gain": 0.6563,
+"s": 1.6,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_yield_02",
+"gain": 0.6325,
+"s": 1.85,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_yield_03",
+"gain": 0.7365,
+"s": 1.8,
+"en": ""
+}
+],
+"hurt": [
+{
+"f": "voice/red1/V_red1_hurt_01",
+"gain": 0.735,
+"s": 1.31,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hurt_02",
+"gain": 0.678,
+"s": 1.07,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hurt_03",
+"gain": 0.5814,
+"s": 1.73,
+"en": ""
+}
+],
+"bombset": [
+{
+"f": "voice/red1/V_red1_bombset_01",
+"gain": 0.6994,
+"s": 1.69,
+"en": ""
+}
+],
+"hear": [
+{
+"f": "voice/red1/V_red1_hear_01",
+"gain": 0.919,
+"s": 0.84,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hear_02",
+"gain": 1.4547,
+"s": 0.87,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hear_03",
+"gain": 1.4712,
+"s": 1.05,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hear_04",
+"gain": 0.9763,
+"s": 0.69,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_hear_05",
+"gain": 0.8107,
+"s": 1.15,
+"en": ""
+}
+],
+"ready": [
+{
+"f": "voice/red1/V_red1_ready_01",
+"gain": 1.0617,
+"s": 0.76,
+"en": ""
+}
+],
+"go": [
+{
+"f": "voice/red1/V_red1_go_01",
+"gain": 0.8242,
+"s": 0.65,
+"en": ""
+}
+],
+"wake": [
+{
+"f": "voice/red1/V_red1_wake_01",
+"gain": 1.1576,
+"s": 1.89,
+"en": ""
+}
+],
+"gone": [
+{
+"f": "voice/red1/V_red1_gone_01",
+"gain": 1.9991,
+"s": 1.72,
+"en": ""
+}
+],
+"scream": [
+{
+"f": "voice/red1/V_red1_scream_01",
+"gain": 0.6244,
+"s": 0.99,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_scream_02",
+"gain": 0.672,
+"s": 1.32,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_scream_03",
+"gain": 0.714,
+"s": 1.28,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/red1/V_red1_groan_01",
+"gain": 0.534,
+"s": 1.5,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/red1/V_red1_gasp_01",
+"gain": 0.5202,
+"s": 0.43,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_gasp_02",
+"gain": 0.5752,
+"s": 0.55,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/red1/V_red1_moan_01",
+"gain": 0.4454,
+"s": 1.04,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_moan_02",
+"gain": 0.5996,
+"s": 1.07,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_moan_03",
+"gain": 0.5712,
+"s": 0.77,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/red1/V_red1_help_01",
+"gain": 0.7332,
+"s": 0.94,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_help_02",
+"gain": 0.7208,
+"s": 1.54,
+"en": ""
+}
+],
+"killed": [
+{
+"f": "voice/red1/V_red1_killed_01",
+"gain": 0.757,
+"s": 1.22,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_killed_02",
+"gain": 0.6928,
+"s": 1.12,
+"en": ""
+}
+],
+"near": [
+{
+"f": "voice/red1/V_red1_near_01",
+"gain": 0.697,
+"s": 0.81,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_near_02",
+"gain": 0.5282,
+"s": 1.36,
+"en": ""
+}
+],
+"curse": [
+{
+"f": "voice/red1/V_red1_curse_01",
+"gain": 0.6282,
+"s": 1.44,
+"en": ""
+}
+],
+"leg": [
+{
+"f": "voice/red1/V_red1_leg_01",
+"gain": 0.5258,
+"s": 1.64,
+"en": ""
+}
+],
+"cough": [
+{
+"f": "voice/red1/V_red1_cough_01",
+"gain": 0.9685,
+"s": 1.67,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/red1/V_red1_throat_01",
+"gain": 0.9901,
+"s": 0.69,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_throat_02",
+"gain": 0.9036,
+"s": 0.57,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/red1/V_red1_phew_01",
+"gain": 0.6122,
+"s": 1.52,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/red1/V_red1_pant_01",
+"gain": 0.5546,
+"s": 6.29,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/red1/V_red1_effort_01",
+"gain": 0.6628,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_effort_02",
+"gain": 0.8727,
+"s": 0.51,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/red1/V_red1_ouch_01",
+"gain": 0.7267,
+"s": 0.61,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_ouch_02",
+"gain": 0.7075,
+"s": 0.9,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/red1/V_red1_cry_01",
+"gain": 0.8171,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_cry_02",
+"gain": 0.7178,
+"s": 1.14,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/red1/V_red1_wheeze_01",
+"gain": 0.4187,
+"s": 4.42,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/red1/V_red1_drag_01",
+"gain": 0.6431,
+"s": 2.06,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_drag_02",
+"gain": 0.5655,
+"s": 1.93,
+"en": ""
+}
+],
+"pull": [
+{
+"f": "voice/red1/V_red1_pull_01",
+"gain": 0.6886,
+"s": 1.94,
+"en": ""
+}
+],
+"haul": [
+{
+"f": "voice/red1/V_red1_haul_01",
+"gain": 0.4948,
+"s": 1.1,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_haul_02",
+"gain": 0.4346,
+"s": 0.79,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_haul_03",
+"gain": 0.1472,
+"s": 0.29,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_haul_04",
+"gain": 0.5655,
+"s": 0.96,
+"en": ""
+}
+],
+"lens": [
+{
+"f": "voice/red1/V_red1_lens_01",
+"gain": 1.3472,
+"s": 1.52,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_lens_02",
+"gain": 2.0341,
+"s": 1.43,
+"en": ""
+},
+{
+"f": "voice/red1/V_red1_lens_03",
+"gain": 1.2347,
+"s": 2.33,
+"en": ""
+}
+]
+},
+"red2": {
+"contact": [
+{
+"f": "voice/red2/V_red2_contact_01",
+"gain": 0.5174,
+"s": 0.92,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_contact_02",
+"gain": 0.5646,
+"s": 1.22,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_contact_03",
+"gain": 0.5976,
+"s": 2.01,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_contact_04",
+"gain": 0.6029,
+"s": 0.97,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_contact_05",
+"gain": 0.5557,
+"s": 1.18,
+"en": ""
+}
+],
+"police": [
+{
+"f": "voice/red2/V_red2_police_01",
+"gain": 0.5985,
+"s": 1.49,
+"en": ""
+}
+],
+"back": [
+{
+"f": "voice/red2/V_red2_back_01",
+"gain": 0.5693,
+"s": 1.41,
+"en": ""
+}
+],
+"move": [
+{
+"f": "voice/red2/V_red2_move_01",
+"gain": 0.5401,
+"s": 1.41,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_move_02",
+"gain": 0.5704,
+"s": 1.11,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_move_03",
+"gain": 0.5105,
+"s": 1.3,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_move_04",
+"gain": 0.5001,
+"s": 1.25,
+"en": ""
+}
+],
+"flank": [
+{
+"f": "voice/red2/V_red2_flank_01",
+"gain": 0.7151,
+"s": 1.72,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_flank_02",
+"gain": 0.5844,
+"s": 1.4,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_flank_03",
+"gain": 0.5831,
+"s": 1.18,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_flank_04",
+"gain": 0.576,
+"s": 1.61,
+"en": ""
+}
+],
+"load": [
+{
+"f": "voice/red2/V_red2_load_01",
+"gain": 0.662,
+"s": 1.18,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_load_02",
+"gain": 0.4713,
+"s": 1.33,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_load_03",
+"gain": 0.6021,
+"s": 0.85,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_load_04",
+"gain": 0.6587,
+"s": 0.92,
+"en": ""
+}
+],
+"pin": [
+{
+"f": "voice/red2/V_red2_pin_01",
+"gain": 0.6984,
+"s": 1.51,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_pin_02",
+"gain": 0.4709,
+"s": 1.22,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_pin_03",
+"gain": 0.5755,
+"s": 1.34,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_pin_04",
+"gain": 0.5622,
+"s": 1.45,
+"en": ""
+}
+],
+"hold": [
+{
+"f": "voice/red2/V_red2_hold_01",
+"gain": 0.7198,
+"s": 1.25,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hold_02",
+"gain": 0.5772,
+"s": 1.27,
+"en": ""
+}
+],
+"sergei": [
+{
+"f": "voice/red2/V_red2_sergei_01",
+"gain": 0.503,
+"s": 1.43,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_sergei_02",
+"gain": 0.5426,
+"s": 1.55,
+"en": ""
+}
+],
+"lost": [
+{
+"f": "voice/red2/V_red2_lost_01",
+"gain": 0.6131,
+"s": 1.87,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_lost_02",
+"gain": 0.5971,
+"s": 1.47,
+"en": ""
+}
+],
+"angry": [
+{
+"f": "voice/red2/V_red2_angry_01",
+"gain": 0.5203,
+"s": 1.16,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_angry_02",
+"gain": 0.4866,
+"s": 1.26,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_angry_03",
+"gain": 0.6322,
+"s": 1.12,
+"en": ""
+}
+],
+"yield": [
+{
+"f": "voice/red2/V_red2_yield_01",
+"gain": 0.6032,
+"s": 1.63,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_yield_02",
+"gain": 0.6113,
+"s": 1.99,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_yield_03",
+"gain": 0.6079,
+"s": 1.87,
+"en": ""
+}
+],
+"hurt": [
+{
+"f": "voice/red2/V_red2_hurt_01",
+"gain": 0.5984,
+"s": 1.45,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hurt_02",
+"gain": 0.6115,
+"s": 1.13,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hurt_03",
+"gain": 0.5425,
+"s": 1.56,
+"en": ""
+}
+],
+"bombset": [
+{
+"f": "voice/red2/V_red2_bombset_01",
+"gain": 0.5889,
+"s": 1.82,
+"en": ""
+}
+],
+"hear": [
+{
+"f": "voice/red2/V_red2_hear_01",
+"gain": 0.7688,
+"s": 0.76,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hear_02",
+"gain": 1.0007,
+"s": 0.87,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hear_03",
+"gain": 1.0552,
+"s": 1.04,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hear_04",
+"gain": 0.8652,
+"s": 0.64,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_hear_05",
+"gain": 1.0423,
+"s": 1.09,
+"en": ""
+}
+],
+"ready": [
+{
+"f": "voice/red2/V_red2_ready_01",
+"gain": 0.9678,
+"s": 0.68,
+"en": ""
+}
+],
+"go": [
+{
+"f": "voice/red2/V_red2_go_01",
+"gain": 0.6599,
+"s": 0.57,
+"en": ""
+}
+],
+"wake": [
+{
+"f": "voice/red2/V_red2_wake_01",
+"gain": 0.9153,
+"s": 1.89,
+"en": ""
+}
+],
+"gone": [
+{
+"f": "voice/red2/V_red2_gone_01",
+"gain": 0.886,
+"s": 1.48,
+"en": ""
+}
+],
+"scream": [
+{
+"f": "voice/red2/V_red2_scream_01",
+"gain": 0.6329,
+"s": 1.12,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_scream_02",
+"gain": 0.6106,
+"s": 1.51,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_scream_03",
+"gain": 0.5994,
+"s": 1.33,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/red2/V_red2_groan_01",
+"gain": 0.5505,
+"s": 1.59,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/red2/V_red2_gasp_01",
+"gain": 0.5527,
+"s": 0.42,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_gasp_02",
+"gain": 0.6129,
+"s": 0.71,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/red2/V_red2_moan_01",
+"gain": 0.4859,
+"s": 0.84,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_moan_02",
+"gain": 0.4997,
+"s": 0.86,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_moan_03",
+"gain": 0.4747,
+"s": 0.83,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/red2/V_red2_help_01",
+"gain": 0.7745,
+"s": 0.98,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_help_02",
+"gain": 0.8008,
+"s": 1.3,
+"en": ""
+}
+],
+"killed": [
+{
+"f": "voice/red2/V_red2_killed_01",
+"gain": 0.6131,
+"s": 1.15,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_killed_02",
+"gain": 0.5909,
+"s": 0.94,
+"en": ""
+}
+],
+"near": [
+{
+"f": "voice/red2/V_red2_near_01",
+"gain": 0.5453,
+"s": 0.78,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_near_02",
+"gain": 0.5139,
+"s": 1.35,
+"en": ""
+}
+],
+"curse": [
+{
+"f": "voice/red2/V_red2_curse_01",
+"gain": 0.6072,
+"s": 1.27,
+"en": ""
+}
+],
+"leg": [
+{
+"f": "voice/red2/V_red2_leg_01",
+"gain": 0.5549,
+"s": 1.48,
+"en": ""
+}
+],
+"cough": [
+{
+"f": "voice/red2/V_red2_cough_01",
+"gain": 0.8251,
+"s": 1.6,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/red2/V_red2_throat_01",
+"gain": 0.8056,
+"s": 0.64,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_throat_02",
+"gain": 0.8462,
+"s": 0.46,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/red2/V_red2_phew_01",
+"gain": 0.5215,
+"s": 1.56,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/red2/V_red2_pant_01",
+"gain": 0.5821,
+"s": 5.17,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/red2/V_red2_effort_01",
+"gain": 0.593,
+"s": 0.52,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_effort_02",
+"gain": 0.5831,
+"s": 0.63,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/red2/V_red2_ouch_01",
+"gain": 0.5925,
+"s": 0.95,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_ouch_02",
+"gain": 0.6276,
+"s": 0.75,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_ouch_03",
+"gain": 0.6042,
+"s": 0.91,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/red2/V_red2_cry_01",
+"gain": 0.8237,
+"s": 1.21,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/red2/V_red2_wheeze_01",
+"gain": 0.5109,
+"s": 4.39,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/red2/V_red2_drag_01",
+"gain": 0.6863,
+"s": 2.66,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_drag_02",
+"gain": 0.5695,
+"s": 1.97,
+"en": ""
+}
+],
+"pull": [
+{
+"f": "voice/red2/V_red2_pull_01",
+"gain": 0.521,
+"s": 2.36,
+"en": ""
+}
+],
+"haul": [
+{
+"f": "voice/red2/V_red2_haul_01",
+"gain": 0.4949,
+"s": 0.88,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_haul_02",
+"gain": 0.58,
+"s": 0.82,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_haul_03",
+"gain": 0.4418,
+"s": 1.2,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_haul_04",
+"gain": 0.5054,
+"s": 1.03,
+"en": ""
+}
+],
+"lens": [
+{
+"f": "voice/red2/V_red2_lens_01",
+"gain": 0.8224,
+"s": 1.46,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_lens_02",
+"gain": 0.8279,
+"s": 1.46,
+"en": ""
+},
+{
+"f": "voice/red2/V_red2_lens_03",
+"gain": 1.0506,
+"s": 2.31,
+"en": ""
+}
+]
+},
+"red3": {
+"contact": [
+{
+"f": "voice/red3/V_red3_contact_01",
+"gain": 0.5224,
+"s": 0.93,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_contact_02",
+"gain": 0.5867,
+"s": 1.05,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_contact_03",
+"gain": 0.6547,
+"s": 1.81,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_contact_04",
+"gain": 0.5828,
+"s": 0.97,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_contact_05",
+"gain": 0.6116,
+"s": 1.14,
+"en": ""
+}
+],
+"police": [
+{
+"f": "voice/red3/V_red3_police_01",
+"gain": 0.7077,
+"s": 1.46,
+"en": ""
+}
+],
+"back": [
+{
+"f": "voice/red3/V_red3_back_01",
+"gain": 0.6346,
+"s": 1.3,
+"en": ""
+}
+],
+"move": [
+{
+"f": "voice/red3/V_red3_move_01",
+"gain": 0.6287,
+"s": 1.24,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_move_02",
+"gain": 0.6721,
+"s": 1.06,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_move_03",
+"gain": 0.6213,
+"s": 1.15,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_move_04",
+"gain": 0.619,
+"s": 1.21,
+"en": ""
+}
+],
+"flank": [
+{
+"f": "voice/red3/V_red3_flank_01",
+"gain": 0.7321,
+"s": 1.57,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_flank_02",
+"gain": 0.6264,
+"s": 1.25,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_flank_03",
+"gain": 0.554,
+"s": 1.17,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_flank_04",
+"gain": 0.7248,
+"s": 1.56,
+"en": ""
+}
+],
+"load": [
+{
+"f": "voice/red3/V_red3_load_01",
+"gain": 0.6516,
+"s": 1.09,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_load_02",
+"gain": 0.5541,
+"s": 1.23,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_load_03",
+"gain": 0.558,
+"s": 0.82,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_load_04",
+"gain": 0.695,
+"s": 0.88,
+"en": ""
+}
+],
+"pin": [
+{
+"f": "voice/red3/V_red3_pin_01",
+"gain": 0.6184,
+"s": 1.4,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_pin_02",
+"gain": 0.5404,
+"s": 1.04,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_pin_03",
+"gain": 0.6712,
+"s": 1.28,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_pin_04",
+"gain": 0.6412,
+"s": 1.51,
+"en": ""
+}
+],
+"hold": [
+{
+"f": "voice/red3/V_red3_hold_01",
+"gain": 0.7015,
+"s": 1.13,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hold_02",
+"gain": 0.5758,
+"s": 1.31,
+"en": ""
+}
+],
+"sergei": [
+{
+"f": "voice/red3/V_red3_sergei_01",
+"gain": 0.4729,
+"s": 1.28,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_sergei_02",
+"gain": 0.5887,
+"s": 1.5,
+"en": ""
+}
+],
+"lost": [
+{
+"f": "voice/red3/V_red3_lost_01",
+"gain": 0.6652,
+"s": 1.78,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_lost_02",
+"gain": 0.7357,
+"s": 1.36,
+"en": ""
+}
+],
+"angry": [
+{
+"f": "voice/red3/V_red3_angry_01",
+"gain": 0.5748,
+"s": 1.19,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_angry_02",
+"gain": 0.5631,
+"s": 1.24,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_angry_03",
+"gain": 0.7609,
+"s": 1.13,
+"en": ""
+}
+],
+"yield": [
+{
+"f": "voice/red3/V_red3_yield_01",
+"gain": 0.7003,
+"s": 1.45,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_yield_02",
+"gain": 0.6104,
+"s": 1.64,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_yield_03",
+"gain": 0.681,
+"s": 1.65,
+"en": ""
+}
+],
+"hurt": [
+{
+"f": "voice/red3/V_red3_hurt_01",
+"gain": 0.6201,
+"s": 1.27,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hurt_02",
+"gain": 0.691,
+"s": 0.99,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hurt_03",
+"gain": 0.6223,
+"s": 1.51,
+"en": ""
+}
+],
+"bombset": [
+{
+"f": "voice/red3/V_red3_bombset_01",
+"gain": 0.6039,
+"s": 1.66,
+"en": ""
+}
+],
+"hear": [
+{
+"f": "voice/red3/V_red3_hear_01",
+"gain": 0.977,
+"s": 0.75,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hear_02",
+"gain": 0.9832,
+"s": 0.75,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hear_03",
+"gain": 0.9729,
+"s": 0.99,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hear_04",
+"gain": 1.1773,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_hear_05",
+"gain": 1.0675,
+"s": 1.02,
+"en": ""
+}
+],
+"ready": [
+{
+"f": "voice/red3/V_red3_ready_01",
+"gain": 0.8575,
+"s": 0.63,
+"en": ""
+}
+],
+"go": [
+{
+"f": "voice/red3/V_red3_go_01",
+"gain": 0.853,
+"s": 0.55,
+"en": ""
+}
+],
+"wake": [
+{
+"f": "voice/red3/V_red3_wake_01",
+"gain": 1.3055,
+"s": 1.44,
+"en": ""
+}
+],
+"gone": [
+{
+"f": "voice/red3/V_red3_gone_01",
+"gain": 1.2584,
+"s": 1.43,
+"en": ""
+}
+],
+"scream": [
+{
+"f": "voice/red3/V_red3_scream_01",
+"gain": 0.8797,
+"s": 1.37,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_scream_02",
+"gain": 0.6924,
+"s": 1.5,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_scream_03",
+"gain": 0.6859,
+"s": 1.42,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/red3/V_red3_groan_01",
+"gain": 0.6097,
+"s": 1.31,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_groan_02",
+"gain": 0.1874,
+"s": 0.33,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/red3/V_red3_gasp_01",
+"gain": 1.0025,
+"s": 1.11,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/red3/V_red3_moan_01",
+"gain": 0.4232,
+"s": 0.88,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_moan_02",
+"gain": 0.3371,
+"s": 0.8,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/red3/V_red3_help_01",
+"gain": 0.7975,
+"s": 0.84,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_help_02",
+"gain": 0.6949,
+"s": 1.23,
+"en": ""
+}
+],
+"killed": [
+{
+"f": "voice/red3/V_red3_killed_01",
+"gain": 0.6825,
+"s": 1.08,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_killed_02",
+"gain": 0.7793,
+"s": 0.95,
+"en": ""
+}
+],
+"near": [
+{
+"f": "voice/red3/V_red3_near_01",
+"gain": 0.6644,
+"s": 0.76,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_near_02",
+"gain": 0.5643,
+"s": 1.43,
+"en": ""
+}
+],
+"curse": [
+{
+"f": "voice/red3/V_red3_curse_01",
+"gain": 0.688,
+"s": 1.27,
+"en": ""
+}
+],
+"leg": [
+{
+"f": "voice/red3/V_red3_leg_01",
+"gain": 0.6745,
+"s": 1.46,
+"en": ""
+}
+],
+"cough": [
+{
+"f": "voice/red3/V_red3_cough_01",
+"gain": 0.9994,
+"s": 1.1,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/red3/V_red3_throat_01",
+"gain": 0.952,
+"s": 0.54,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_throat_02",
+"gain": 0.6011,
+"s": 0.43,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_throat_03",
+"gain": 0.3305,
+"s": 0.54,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/red3/V_red3_phew_01",
+"gain": 0.5125,
+"s": 1.96,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/red3/V_red3_pant_01",
+"gain": 0.7067,
+"s": 5.45,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/red3/V_red3_effort_01",
+"gain": 0.6479,
+"s": 0.49,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_effort_02",
+"gain": 0.6825,
+"s": 0.59,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/red3/V_red3_ouch_01",
+"gain": 0.7478,
+"s": 0.65,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_ouch_02",
+"gain": 0.2621,
+"s": 0.33,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_ouch_03",
+"gain": 0.7054,
+"s": 0.88,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/red3/V_red3_cry_01",
+"gain": 0.7052,
+"s": 1.3,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/red3/V_red3_wheeze_01",
+"gain": 0.2951,
+"s": 4.02,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/red3/V_red3_drag_01",
+"gain": 0.6331,
+"s": 2.08,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_drag_02",
+"gain": 0.5519,
+"s": 1.87,
+"en": ""
+}
+],
+"pull": [
+{
+"f": "voice/red3/V_red3_pull_01",
+"gain": 0.6278,
+"s": 2.06,
+"en": ""
+}
+],
+"haul": [
+{
+"f": "voice/red3/V_red3_haul_01",
+"gain": 0.5346,
+"s": 0.9,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_haul_02",
+"gain": 0.473,
+"s": 0.71,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_haul_03",
+"gain": 0.1468,
+"s": 0.26,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_haul_04",
+"gain": 0.517,
+"s": 0.84,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_haul_05",
+"gain": 0.5698,
+"s": 0.84,
+"en": ""
+}
+],
+"lens": [
+{
+"f": "voice/red3/V_red3_lens_01",
+"gain": 0.9682,
+"s": 1.39,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_lens_02",
+"gain": 1.4338,
+"s": 1.29,
+"en": ""
+},
+{
+"f": "voice/red3/V_red3_lens_03",
+"gain": 1.0123,
+"s": 1.71,
+"en": ""
+}
+]
+},
+"red4": {
+"contact": [
+{
+"f": "voice/red4/V_red4_contact_01",
+"gain": 0.549,
+"s": 0.96,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_contact_02",
+"gain": 0.6331,
+"s": 1.09,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_contact_03",
+"gain": 0.6097,
+"s": 1.79,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_contact_04",
+"gain": 0.6429,
+"s": 1.06,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_contact_05",
+"gain": 0.6273,
+"s": 1.27,
+"en": ""
+}
+],
+"police": [
+{
+"f": "voice/red4/V_red4_police_01",
+"gain": 0.5637,
+"s": 1.45,
+"en": ""
+}
+],
+"back": [
+{
+"f": "voice/red4/V_red4_back_01",
+"gain": 0.5189,
+"s": 1.39,
+"en": ""
+}
+],
+"move": [
+{
+"f": "voice/red4/V_red4_move_01",
+"gain": 0.591,
+"s": 1.28,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_move_02",
+"gain": 0.5383,
+"s": 1.07,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_move_03",
+"gain": 0.6006,
+"s": 1.23,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_move_04",
+"gain": 0.694,
+"s": 1.24,
+"en": ""
+}
+],
+"flank": [
+{
+"f": "voice/red4/V_red4_flank_01",
+"gain": 0.6114,
+"s": 1.55,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_flank_02",
+"gain": 0.5602,
+"s": 1.32,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_flank_03",
+"gain": 0.5584,
+"s": 1.24,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_flank_04",
+"gain": 0.8015,
+"s": 1.54,
+"en": ""
+}
+],
+"load": [
+{
+"f": "voice/red4/V_red4_load_01",
+"gain": 0.6373,
+"s": 1.08,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_load_02",
+"gain": 0.5512,
+"s": 1.3,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_load_03",
+"gain": 0.5791,
+"s": 0.81,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_load_04",
+"gain": 0.6867,
+"s": 0.87,
+"en": ""
+}
+],
+"pin": [
+{
+"f": "voice/red4/V_red4_pin_01",
+"gain": 0.6055,
+"s": 1.44,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_pin_02",
+"gain": 0.6243,
+"s": 1.1,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_pin_03",
+"gain": 0.6091,
+"s": 1.36,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_pin_04",
+"gain": 0.7074,
+"s": 1.47,
+"en": ""
+}
+],
+"hold": [
+{
+"f": "voice/red4/V_red4_hold_01",
+"gain": 0.7831,
+"s": 1.08,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hold_02",
+"gain": 0.6085,
+"s": 1.27,
+"en": ""
+}
+],
+"sergei": [
+{
+"f": "voice/red4/V_red4_sergei_01",
+"gain": 0.4785,
+"s": 1.3,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_sergei_02",
+"gain": 0.5679,
+"s": 1.55,
+"en": ""
+}
+],
+"lost": [
+{
+"f": "voice/red4/V_red4_lost_01",
+"gain": 0.62,
+"s": 1.9,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_lost_02",
+"gain": 0.7235,
+"s": 1.36,
+"en": ""
+}
+],
+"angry": [
+{
+"f": "voice/red4/V_red4_angry_01",
+"gain": 0.5627,
+"s": 1.13,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_angry_02",
+"gain": 0.578,
+"s": 1.27,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_angry_03",
+"gain": 0.7418,
+"s": 1.06,
+"en": ""
+}
+],
+"yield": [
+{
+"f": "voice/red4/V_red4_yield_01",
+"gain": 0.5815,
+"s": 1.56,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_yield_02",
+"gain": 0.5931,
+"s": 1.8,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_yield_03",
+"gain": 0.6,
+"s": 1.7,
+"en": ""
+}
+],
+"hurt": [
+{
+"f": "voice/red4/V_red4_hurt_01",
+"gain": 0.5991,
+"s": 1.32,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hurt_02",
+"gain": 0.6671,
+"s": 1.03,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hurt_03",
+"gain": 0.4684,
+"s": 1.56,
+"en": ""
+}
+],
+"bombset": [
+{
+"f": "voice/red4/V_red4_bombset_01",
+"gain": 0.613,
+"s": 1.72,
+"en": ""
+}
+],
+"hear": [
+{
+"f": "voice/red4/V_red4_hear_01",
+"gain": 0.9955,
+"s": 0.76,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hear_02",
+"gain": 1.0301,
+"s": 0.75,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hear_03",
+"gain": 0.9105,
+"s": 0.96,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hear_04",
+"gain": 0.6986,
+"s": 0.61,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_hear_05",
+"gain": 0.6654,
+"s": 1.06,
+"en": ""
+}
+],
+"ready": [
+{
+"f": "voice/red4/V_red4_ready_01",
+"gain": 0.8306,
+"s": 0.71,
+"en": ""
+}
+],
+"go": [
+{
+"f": "voice/red4/V_red4_go_01",
+"gain": 0.7929,
+"s": 0.6,
+"en": ""
+}
+],
+"wake": [
+{
+"f": "voice/red4/V_red4_wake_01",
+"gain": 0.9104,
+"s": 1.53,
+"en": ""
+}
+],
+"gone": [
+{
+"f": "voice/red4/V_red4_gone_01",
+"gain": 1.2126,
+"s": 1.31,
+"en": ""
+}
+],
+"scream": [
+{
+"f": "voice/red4/V_red4_scream_01",
+"gain": 0.9069,
+"s": 0.96,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_scream_02",
+"gain": 0.2188,
+"s": 0.24,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_scream_03",
+"gain": 0.7527,
+"s": 1.3,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_scream_04",
+"gain": 0.7245,
+"s": 1.36,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/red4/V_red4_groan_01",
+"gain": 0.4841,
+"s": 0.61,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_groan_02",
+"gain": 0.6212,
+"s": 0.88,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/red4/V_red4_gasp_01",
+"gain": 0.9093,
+"s": 0.45,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_gasp_02",
+"gain": 1.0014,
+"s": 0.64,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_gasp_03",
+"gain": 0.2243,
+"s": 0.31,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/red4/V_red4_moan_01",
+"gain": 0.4251,
+"s": 1.43,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_moan_02",
+"gain": 0.3985,
+"s": 0.94,
+"en": ""
+}
+],
+"help": [
+{
+"f": "voice/red4/V_red4_help_01",
+"gain": 0.8023,
+"s": 1.7,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_help_02",
+"gain": 0.7287,
+"s": 1.27,
+"en": ""
+}
+],
+"killed": [
+{
+"f": "voice/red4/V_red4_killed_01",
+"gain": 0.7449,
+"s": 1.1,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_killed_02",
+"gain": 0.6935,
+"s": 0.92,
+"en": ""
+}
+],
+"near": [
+{
+"f": "voice/red4/V_red4_near_01",
+"gain": 0.5489,
+"s": 0.71,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_near_02",
+"gain": 0.5326,
+"s": 1.34,
+"en": ""
+}
+],
+"curse": [
+{
+"f": "voice/red4/V_red4_curse_01",
+"gain": 0.5374,
+"s": 1.21,
+"en": ""
+}
+],
+"leg": [
+{
+"f": "voice/red4/V_red4_leg_01",
+"gain": 0.6109,
+"s": 1.49,
+"en": ""
+}
+],
+"cough": [
+{
+"f": "voice/red4/V_red4_cough_01",
+"gain": 1.0142,
+"s": 0.93,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/red4/V_red4_throat_01",
+"gain": 0.8683,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_throat_02",
+"gain": 1.0148,
+"s": 0.57,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/red4/V_red4_phew_01",
+"gain": 0.3431,
+"s": 1.75,
+"en": ""
+}
+],
+"pant": [
+{
+"f": "voice/red4/V_red4_pant_01",
+"gain": 0.6729,
+"s": 6.11,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/red4/V_red4_effort_01",
+"gain": 0.805,
+"s": 0.51,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_effort_02",
+"gain": 0.2208,
+"s": 0.26,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_effort_03",
+"gain": 0.8659,
+"s": 0.58,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/red4/V_red4_ouch_01",
+"gain": 0.8148,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_ouch_02",
+"gain": 0.2354,
+"s": 0.28,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_ouch_03",
+"gain": 0.8092,
+"s": 0.69,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_ouch_04",
+"gain": 0.749,
+"s": 0.87,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/red4/V_red4_cry_01",
+"gain": 1.0052,
+"s": 0.6,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_cry_02",
+"gain": 0.3727,
+"s": 0.33,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_cry_03",
+"gain": 0.8644,
+"s": 1.15,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/red4/V_red4_wheeze_01",
+"gain": 0.4759,
+"s": 3.85,
+"en": ""
+}
+],
+"drag": [
+{
+"f": "voice/red4/V_red4_drag_01",
+"gain": 0.5929,
+"s": 2.06,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_drag_02",
+"gain": 0.5429,
+"s": 1.91,
+"en": ""
+}
+],
+"pull": [
+{
+"f": "voice/red4/V_red4_pull_01",
+"gain": 0.6032,
+"s": 1.87,
+"en": ""
+}
+],
+"haul": [
+{
+"f": "voice/red4/V_red4_haul_01",
+"gain": 0.6063,
+"s": 1.06,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_haul_02",
+"gain": 0.6738,
+"s": 0.85,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_haul_03",
+"gain": 0.6964,
+"s": 1.01,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_haul_04",
+"gain": 0.575,
+"s": 1.03,
+"en": ""
+}
+],
+"lens": [
+{
+"f": "voice/red4/V_red4_lens_01",
+"gain": 0.7571,
+"s": 1.35,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_lens_02",
+"gain": 1.5693,
+"s": 1.39,
+"en": ""
+},
+{
+"f": "voice/red4/V_red4_lens_03",
+"gain": 1.2704,
+"s": 2.07,
+"en": ""
+}
+]
+},
+"you": {
+"police": [
+{
+"f": "voice/you/V_you_police_01",
+"gain": 0.6696,
+"s": 2.44,
+"en": "Police! Hands, show me your hands!"
+},
+{
+"f": "voice/you/V_you_police_02",
+"gain": 0.7793,
+"s": 1.88,
+"en": "Drop the gun, drop it!"
+},
+{
+"f": "voice/you/V_you_police_03",
+"gain": 0.6134,
+"s": 1.89,
+"en": "On the ground, now!"
+},
+{
+"f": "voice/you/V_you_police_04",
+"gain": 0.6394,
+"s": 1.81,
+"en": "Don't move, hands up!"
+}
+],
+"contact": [
+{
+"f": "voice/you/V_you_contact_01",
+"gain": 0.8123,
+"s": 1.28,
+"en": "Contact front!"
+},
+{
+"f": "voice/you/V_you_contact_02",
+"gain": 0.6475,
+"s": 1.49,
+"en": "Got one, over there!"
+},
+{
+"f": "voice/you/V_you_contact_03",
+"gain": 0.5815,
+"s": 0.9,
+"en": "I see him!"
+}
+],
+"push": [
+{
+"f": "voice/you/V_you_push_01",
+"gain": 0.6775,
+"s": 1.3,
+"en": "On me, move up!"
+},
+{
+"f": "voice/you/V_you_push_02",
+"gain": 0.7332,
+"s": 1.29,
+"en": "With me, go!"
+},
+{
+"f": "voice/you/V_you_push_03",
+"gain": 0.7415,
+"s": 1.25,
+"en": "Push, push!"
+}
+],
+"jam": [
+{
+"f": "voice/you/V_you_jam_01",
+"gain": 0.4354,
+"s": 1.07,
+"en": "Jammed!"
+},
+{
+"f": "voice/you/V_you_jam_02",
+"gain": 0.7284,
+"s": 0.86,
+"en": "Misfire!"
+},
+{
+"f": "voice/you/V_you_jam_03",
+"gain": 0.7457,
+"s": 1.0,
+"en": "Stoppage!"
+}
+],
+"load": [
+{
+"f": "voice/you/V_you_load_01",
+"gain": 0.7118,
+"s": 1.1,
+"en": "Reloading!"
+},
+{
+"f": "voice/you/V_you_load_02",
+"gain": 0.6249,
+"s": 1.19,
+"en": "Changing mags!"
+},
+{
+"f": "voice/you/V_you_load_03",
+"gain": 0.5594,
+"s": 0.9,
+"en": "Mag!"
+}
+],
+"empty": [
+{
+"f": "voice/you/V_you_empty_01",
+"gain": 0.6655,
+"s": 1.78,
+"en": "I'm empty, no rounds."
+}
+],
+"copy": [
+{
+"f": "voice/you/V_you_copy_01",
+"gain": 0.6157,
+"s": 0.64,
+"en": "Copy."
+},
+{
+"f": "voice/you/V_you_copy_02",
+"gain": 0.8098,
+"s": 0.59,
+"en": "Got it."
+},
+{
+"f": "voice/you/V_you_copy_03",
+"gain": 0.7542,
+"s": 0.65,
+"en": "Copy."
+},
+{
+"f": "voice/you/V_you_copy_04",
+"gain": 0.9273,
+"s": 0.81,
+"en": "Moving."
+}
+],
+"down": [
+{
+"f": "voice/you/V_you_down_01",
+"gain": 0.8599,
+"s": 1.13,
+"en": "He's down."
+},
+{
+"f": "voice/you/V_you_down_02",
+"gain": 0.8074,
+"s": 0.88,
+"en": "One less."
+},
+{
+"f": "voice/you/V_you_down_03",
+"gain": 0.7785,
+"s": 0.72,
+"en": "He dropped."
+}
+],
+"clear": [
+{
+"f": "voice/you/V_you_clear_01",
+"gain": 0.8987,
+"s": 2.19,
+"en": "Building clear. Send the medics in."
+}
+],
+"cuff": [
+{
+"f": "voice/you/V_you_cuff_01",
+"gain": 0.7571,
+"s": 1.65,
+"en": "Stay down, don't move."
+},
+{
+"f": "voice/you/V_you_cuff_02",
+"gain": 0.6905,
+"s": 1.85,
+"en": "You're detained. Lie still."
+}
+],
+"fired": [
+{
+"f": "voice/you/V_you_fired_01",
+"gain": 0.7975,
+"s": 3.01,
+"en": "Shots fired, shots fired. Halden Works, main building."
+}
+],
+"start": [
+{
+"f": "voice/you/V_you_start_01",
+"gain": 0.5899,
+"s": 1.47,
+"en": "Unit 12, going in."
+}
+],
+"close": [
+{
+"f": "voice/you/V_you_close_01",
+"gain": 0.4081,
+"s": 1.38,
+"en": "Damn, close."
+}
+],
+"go": [
+{
+"f": "voice/you/V_you_go_01",
+"gain": 0.4551,
+"s": 0.54,
+"en": "Go."
+}
+],
+"scream": [
+{
+"f": "voice/you/V_you_scream_01",
+"gain": 0.6383,
+"s": 1.25,
+"en": ""
+}
+],
+"groan": [
+{
+"f": "voice/you/V_you_groan_01",
+"gain": 0.5641,
+"s": 0.76,
+"en": ""
+}
+],
+"gasp": [
+{
+"f": "voice/you/V_you_gasp_01",
+"gain": 0.4849,
+"s": 0.47,
+"en": ""
+},
+{
+"f": "voice/you/V_you_gasp_02",
+"gain": 0.6587,
+"s": 0.63,
+"en": ""
+}
+],
+"hurt": [
+{
+"f": "voice/you/V_you_hurt_01",
+"gain": 0.3414,
+"s": 2.05,
+"en": "I'm hit, damn it!"
+}
+],
+"cough": [
+{
+"f": "voice/you/V_you_cough_01",
+"gain": 0.8624,
+"s": 1.53,
+"en": ""
+}
+],
+"throat": [
+{
+"f": "voice/you/V_you_throat_01",
+"gain": 0.5597,
+"s": 0.48,
+"en": ""
+},
+{
+"f": "voice/you/V_you_throat_02",
+"gain": 0.6528,
+"s": 0.43,
+"en": ""
+}
+],
+"phew": [
+{
+"f": "voice/you/V_you_phew_01",
+"gain": 0.3452,
+"s": 1.71,
+"en": ""
+}
+],
+"effort": [
+{
+"f": "voice/you/V_you_effort_01",
+"gain": 0.6483,
+"s": 0.59,
+"en": ""
+},
+{
+"f": "voice/you/V_you_effort_02",
+"gain": 0.9191,
+"s": 0.58,
+"en": ""
+}
+],
+"ouch": [
+{
+"f": "voice/you/V_you_ouch_01",
+"gain": 0.6909,
+"s": 0.68,
+"en": ""
+},
+{
+"f": "voice/you/V_you_ouch_02",
+"gain": 0.8147,
+"s": 0.87,
+"en": ""
+}
+],
+"cry": [
+{
+"f": "voice/you/V_you_cry_01",
+"gain": 0.9601,
+"s": 0.66,
+"en": ""
+},
+{
+"f": "voice/you/V_you_cry_02",
+"gain": 0.9067,
+"s": 0.53,
+"en": ""
+},
+{
+"f": "voice/you/V_you_cry_03",
+"gain": 0.7376,
+"s": 1.09,
+"en": ""
+}
+],
+"wheeze": [
+{
+"f": "voice/you/V_you_wheeze_01",
+"gain": 0.2353,
+"s": 3.49,
+"en": ""
+}
+],
+"moan": [
+{
+"f": "voice/you/V_you_moan_01",
+"gain": 0.4303,
+"s": 0.89,
+"en": ""
+},
+{
+"f": "voice/you/V_you_moan_02",
+"gain": 0.2602,
+"s": 0.77,
+"en": ""
+}
+],
+"comeon": [
+{
+"f": "voice/you/V_you_comeon_01",
+"gain": 0.5584,
+"s": 1.97,
+"en": "Come on, come on!"
+},
+{
+"f": "voice/you/V_you_comeon_02",
+"gain": 0.4874,
+"s": 0.82,
+"en": "Come on!"
+}
+],
+"near": [
+{
+"f": "voice/you/V_you_near_01",
+"gain": 0.527,
+"s": 1.69,
+"en": "Shit!"
+}
+],
+"friendly": [
+{
+"f": "voice/you/V_you_friendly_01",
+"gain": 0.5735,
+"s": 1.34,
+"en": "Don't shoot, friendly!"
+}
+],
+"set": [
+{
+"f": "voice/you/V_you_set_01",
+"gain": 0.9251,
+"s": 1.19,
+"en": "Okay, ready."
+}
+],
+"holding": [
+{
+"f": "voice/you/V_you_holding_01",
+"gain": 0.9019,
+"s": 0.69,
+"en": "Holding."
+}
+],
+"two": [
+{
+"f": "voice/you/V_you_two_01",
+"gain": 0.5976,
+"s": 0.96,
+"en": "I see two!"
+}
+]
+},
+"disp": {
+"start": [
+{
+"f": "voice/disp/V_disp_start_01",
+"gain": 0.8592,
+"s": 7.49,
+"en": "Unit 12, Halden Works. Caller reports several armed people inside. Nearest backup is eight minutes away."
+}
+],
+"fired": [
+{
+"f": "voice/disp/V_disp_fired_01",
+"gain": 0.7963,
+"s": 3.19,
+"en": "Copy, shots fired. Units are eight minutes out."
+}
+],
+"clear": [
+{
+"f": "voice/disp/V_disp_clear_01",
+"gain": 0.6646,
+"s": 1.67,
+"en": "Copy, medics are coming in."
+}
+],
+"chat": [
+{
+"f": "voice/disp/V_disp_chat_01",
+"gain": 0.7352,
+"s": 2.12,
+"en": "Unit 12, report."
+},
+{
+"f": "voice/disp/V_disp_chat_02",
+"gain": 0.7668,
+"s": 2.11,
+"en": ""
+},
+{
+"f": "voice/disp/V_disp_chat_03",
+"gain": 0.763,
+"s": 2.48,
+"en": ""
+},
+{
+"f": "voice/disp/V_disp_chat_04",
+"gain": 0.8812,
+"s": 2.52,
+"en": ""
+},
+{
+"f": "voice/disp/V_disp_chat_05",
+"gain": 0.6786,
+"s": 2.39,
+"en": ""
+}
+]
+}
+}
+}
