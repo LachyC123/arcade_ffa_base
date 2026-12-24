@@ -69,6 +69,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
 | `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
 | `src/gait.js`, `src/legs.js` | Walking from motion capture, feet that stay where they are put |
+| `src/manner.js` | How each person carries themselves, and how they flinch when a bullet comes close |
 | `src/doors.js` | Doors on hinges: hands, shoulders, latches, bullet holes |
 | `src/loose.js` | Things that can be knocked about, and glass that breaks |
 | `src/fx.js`, `src/blood.js`, `src/paper.js` | Muzzle flash, smoke, sparks, dust, dripping water, blood, loose paper |

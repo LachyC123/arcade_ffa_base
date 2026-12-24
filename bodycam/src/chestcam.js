@@ -3,6 +3,7 @@
 // play in it, so every knock shakes the picture before it settles.
 import * as THREE from 'three';
 import { Hostile, swing } from './hostile.js';
+import { PLAIN } from './manner.js';
 import { Spring, angDiff, clamp, damp, lerp, rand, smooth } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V(), c = V(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), turn = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI), E = new THREE.Euler();
@@ -43,7 +44,7 @@ function whole(g, A) {
  * whole person for the sun to throw a shadow of. Head and arms are left out of the picture then, the arms in view are drawn separately.
  */
 export class Fallen extends Hostile {
-  constructor(game, gltf, clips, gun, skin) { super(game, gltf, clips, gun, V(0, 0, 0), 0, skin); this.own = true; this.cam = new ChestCam(game.world); this.shift = V(); this.gaitOf = { at: 0, len: 1.4, back: false }; this.veil(); this.hide(); }
+  constructor(game, gltf, clips, gun, skin) { super(game, gltf, clips, gun, V(0, 0, 0), 0, skin); this.own = true; this.man = PLAIN; this.cam = new ChestCam(game.world); this.shift = V(); this.gaitOf = { at: 0, len: 1.4, back: false }; this.veil(); this.hide(); }
   /** Marks what the lens must not see of its own wearer, and leaves the pistol in this hand to the shadow alone. */
   veil() {
     this.uOwn = { value: 0 }; const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.gunRoot.traverse((o) => { if (o.isMesh) o.material = none; });

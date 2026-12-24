@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { post } from './tactics.js';
 import { clamp, gauss, lerp, pick, rand } from './util.js';
+import { manner } from './manner.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V();
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -16,7 +17,7 @@ export const TRAITS = ['push', 'care', 'sly', 'pack', 'trig'];
 /** One person, for one match. */
 export function nature(k = pick(TRAITS)) {
   const n = {}; for (const k of TRAITS) n[k] = clamp(0.48 + gauss() * 0.2, 0.05, 0.95); n[k] = rand(0.82, 1); // there is always something they are known for
-  if (k !== 'care') n.care = clamp(n.care - (n.push - 0.5) * 0.5, 0.05, 1); n.hand = clamp(gauss() * 0.09, -0.16, 0.16); return n;
+  if (k !== 'care') n.care = clamp(n.care - (n.push - 0.5) * 0.5, 0.05, 1); n.hand = clamp(gauss() * 0.09, -0.16, 0.16); n.man = manner(); return n;
 }
 
 /** What a side feels like doing. What lost the last round is less popular in the next. */
@@ -35,7 +36,7 @@ export function around(w, p, ring, tries = 24, see = false) { for (let k = 0; k 
 export class Mind {
   /** `n` nature, `M` match, `last` how the previous round went for this one. */
   constructor(me, n, M, last) {
-    this.me = me; this.M = M; this.w = M.w; this.been = []; this.pal = null; this.stops = 0; this.legs = (Math.random() * 3.2) | 0; for (const k of TRAITS) this[k] = clamp(n[k] + rand(-0.2, 0.2), 0, 1); this.hand = n.hand;
+    this.me = me; this.M = M; this.w = M.w; this.been = []; this.pal = null; this.stops = 0; this.legs = (Math.random() * 3.2) | 0; for (const k of TRAITS) this[k] = clamp(n[k] + rand(-0.2, 0.2), 0, 1); this.hand = n.hand; this.man = n.man;
     if (last) { if (last.died !== undefined) { if (n.trig + n.push > 1.25) this.push = clamp(this.push + 0.2, 0, 1); else { this.care = clamp(this.care + 0.22, 0, 1); this.push = clamp(this.push - 0.18, 0, 1); } } else if (last.kills) this.push = clamp(this.push + 0.12, 0, 1); }
     const p = M.plan[me.team]; this.plan = Math.random() < 0.78 ? p.k : 'free'; this.first = null;
     if (this.plan === 'rush') { this.push = clamp(this.push + 0.4, 0, 1); this.care *= 0.5; this.first = p.at[0]; } else if (this.plan === 'slow') { this.care = clamp(this.care + 0.28, 0, 1); this.push *= 0.7; } else if (this.plan === 'split') this.first = p.at[me.id % 2];
