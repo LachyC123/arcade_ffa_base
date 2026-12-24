@@ -16,6 +16,8 @@ public:
 	Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Audio& audio);
 	void fate(const char* kind); void brace(const Blow& hit); bool steady() const; void push(int i, const V3& dir, double k) { o[i].addK(dir, -k); }
 	void impulse(const V3& point, const V3& dir, double power); void update(double dt); void pose(); void still0() { still = 0; done = false; }
+	/** Let go of: it settles again from where it is. */
+	void release() { held = nullptr; wedge = false; cap = t + 5; still = 0; }
 	const char* how = "cut"; double T = 0, off = 0, over[2], twist = 0; struct Foot { int i; double x, z, sx = 0, sz = 0, t = 0, T = 1; bool down = true; } foot[2];
 	struct Gasp { double br, kt, k0, ht, h0; int leg, side; bool prone, crawl; V3 dir; double ct = 0, late = 0; bool grip = false; V3 at; }; bool gasping = false; Gasp gasp{};
 private:

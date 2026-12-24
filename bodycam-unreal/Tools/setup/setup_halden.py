@@ -164,8 +164,8 @@ def make_rest():
     for v, p in ((.12, 'MP_ROUGHNESS'), (.28, 'MP_OPACITY'), (0, 'MP_METALLIC')): g.out(g.node('Constant', r=v), p)
     g.out(g.node('Constant3Vector', constant=unreal.LinearColor(.275, .296, .262, 1)), 'MP_BASE_COLOR'); g.done()
     g = Graph('M_Sky', shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), two_sided=True, is_sky=True); g.out(g.code('return hwSky(-Parameters.CameraVector, Sky, SkySampler);', 'CMOT_FLOAT3', {'Sky': g.picture('Sky', 'T_Sky', 'data')}), 'MP_EMISSIVE_COLOR'); g.done()
-    g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
-    g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
+    g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Creases': g.picture('Creases', 'T_Creases_N', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
+    g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Texture2DSample(Creases, CreasesSampler, UV0 / 0.32).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
 
 def instance(name, parent, scalars=None, vectors=None, textures=None, two_sided=None):
     path = f'{GAME}/Mat/{name}'; mi = load(path) or TOOLS.create_asset(name, GAME + '/Mat', unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, load(f'{GAME}/Mat/{parent}'))
@@ -199,7 +199,7 @@ def prop_instance(prop, m):
 # ---------------------------------------------------------------- the parts of the job
 def job_pictures():
     lv, gun = os.path.join(IMP, 'level'), os.path.join(IMP, 'gun'); j = [(f'{lv}/T_One.png', 'T_One', 'color', False), (f'{lv}/T_One.png', 'T_OneData', 'masks', False), (f'{lv}/T_Flat.png', 'T_Flat', 'normal', False), (f'{lv}/T_Signs.png', 'T_Signs', 'cutout', False), (f'{lv}/T_Paper.png', 'T_Paper', 'color', False), (f'{lv}/T_Sill.png', 'T_Sill', 'color', False)]
-    j += [(f'{lv}/{n}', n[:-4], 'data', False) for n in ('T_Noise.png', 'T_FloorMask.png', 'T_FloorPaint.png', 'T_LM_hall.jpg', 'T_LM_rest.jpg', 'T_Sky.jpg')] + [(f'{gun}/T_Arms_sleeve_D.jpg', 'T_Arms_sleeve_D', 'data', False), (f'{gun}/T_Arms_glove_D.jpg', 'T_Arms_glove_D', 'color', False), (f'{gun}/T_Arms_glove_N.jpg', 'T_Arms_glove_N', 'normal', False)]
+    j += [(f'{lv}/{n}', n[:-4], 'data', False) for n in ('T_Noise.png', 'T_FloorMask.png', 'T_FloorPaint.png', 'T_LM_hall.jpg', 'T_LM_rest.jpg', 'T_Sky.jpg')] + [(f'{gun}/T_Arms_sleeve_D.jpg', 'T_Arms_sleeve_D', 'data', False), (f'{gun}/T_Creases_N.png', 'T_Creases_N', 'data', False), (f'{gun}/T_Arms_glove_D.jpg', 'T_Arms_glove_D', 'color', False), (f'{gun}/T_Arms_glove_N.jpg', 'T_Arms_glove_N', 'normal', False)]
     for n in sorted({s[k] for s in T['surfaces'].values() for k in ('a', 'b', 'c') if s.get(k)} | {d['t'] for d in T['details'].values() if d.get('t')}): j += [(f'{PH}/{n}_d.jpg', n + '_d', 'color', False), (f'{PH}/{n}_n.jpg', n + '_n', 'normal', False), (f'{PH}/{n}_r.jpg', n + '_r', 'masks', False)]
     seen = set()
     for prop, v in P.items():

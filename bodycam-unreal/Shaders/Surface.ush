@@ -105,16 +105,19 @@ HwLook hwKit(FMaterialPixelParameters Q, float3 b, float2 uv0, float height, flo
 /** Your own sleeves. The folds are real shape from a cloth simulation; this adds what is smaller: threads, the ripstop grid, seams with their stitches, fading and dirt.
 	v, vertex colour: shade, how high on a fold (.5 is flat), distance from the cuff seam in 12 cm, inside of the cuff. */
 float hwStitch(float d, float l) { return smoothstep(0.00055, 0.0002, abs(d)) * smoothstep(0.32, 0.26, abs(frac(l / 0.0028) - 0.5)); }
-HwLook hwSleeve(FMaterialPixelParameters Q, float2 uv0, float4 v, float3 wv, HW_T Noise, HW_S Ns)
+HwLook hwSleeve(FMaterialPixelParameters Q, float2 uv0, float4 v, float3 wv, float3 cr, HW_T Noise, HW_S Ns)
 {
 	HwLook o; float2 uv = float2(uv0.x, 1.0 - uv0.y), at = uv * 0.264; float4 c1 = Texture2DSample(Noise, Ns, uv * 0.55), c2 = Texture2DSample(Noise, Ns, uv * 3.1 + c1.xy * 0.1);
-	float close_ = smoothstep(0.0016, 0.0004, abs(DDX(at.y)) + abs(DDY(at.y))), high = (v.g - 0.5) * 10.0, z = (v.b - 0.5) * 0.12, band = smoothstep(-0.0006, 0.0006, z), shade = v.r; float2 slope = (wv.xy * 2.0 - 1.0) * lerp(1.0, 0.72, band) * lerp(0.10, 1.0, smoothstep(0.0011, 0.0003, length(abs(DDX(at)) + abs(DDY(at))))); // threads thinner than a pixel only flicker
-	float3 c = float3(0.0665, 0.0685, 0.0715) * lerp(1.0, wv.z * 2.0, 0.85) * lerp(0.84, 1.18, c1.r), pale = float3(0.150, 0.147, 0.141); c *= 1.0 + 0.20 * clamp(high, -2.4, 2.6); c = lerp(c, pale, 0.42 * smoothstep(1.0, 3.6, high + (c2.g - 0.5) * 3.0)); // the tops of the folds have gone pale, the valleys keep the dirt
+	float close_ = smoothstep(0.0016, 0.0004, abs(DDX(at.y)) + abs(DDY(at.y))), high = (v.g - 0.5) * 10.0, z = (v.b - 0.5) * 0.12, band = smoothstep(-0.0006, 0.0006, z), shade = v.r; float2 slope = (wv.xy * 2.0 - 1.0) * lerp(1.0, 0.72, band) * lerp(0.04, 0.34, smoothstep(0.0011, 0.0003, length(abs(DDX(at)) + abs(DDY(at))))); // threads thinner than a pixel only flicker, and strong ones look like fur where the light runs out
+	// Heavy work cloth: a stronger thread every six millimetres both ways, and the small creases that never come out again.
+	float px = length(abs(DDX(at)) + abs(DDY(at))), rip = smoothstep(0.0030, 0.0009, px) * band; float2 gr = frac(at / 0.0062) - 0.5, on = smoothstep(0.42, 0.485, abs(gr)); slope += sign(gr) * on * 0.30 * rip;
+	float k0 = Texture2DSample(Noise, Ns, at * 5.3 + c1.xy * 0.08).g; slope += (cr.xy * 2.0 - 1.0) * float2(1, -1) * 2.1 * lerp(0.35, 1.0, band);
+	float3 c = float3(0.0600, 0.0590, 0.0570) * lerp(1.0, wv.z * 2.0, 0.85) * lerp(0.84, 1.18, c1.r), pale = float3(0.150, 0.147, 0.141); c *= 1.0 + 0.20 * clamp(high, -2.4, 2.6); c *= (1.0 + 0.16 * max(on.x, on.y) * rip) * lerp(0.86, 1.14, k0) * lerp(0.80, 1.16, smoothstep(0.30, 0.70, cr.z)); c = lerp(c, pale, 0.26 * smoothstep(1.0, 3.6, high + (c2.g - 0.5) * 3.0)); // the tops of the folds have gone pale, the valleys keep the dirt
 	c = lerp(c, float3(0.150, 0.132, 0.108), 0.32 * smoothstep(0.50, 0.78, c1.g * 0.65 + c2.r * 0.35)); c = lerp(c, float3(0.028, 0.025, 0.022), 0.50 * smoothstep(0.55, 0.76, c1.b * 0.6 + c2.a * 0.4) + 0.35 * smoothstep(0.035, 0.054, z));
 	float side = min(at.x, 0.30 - at.x), row = min(abs(z - 0.0028), abs(z - 0.0495)); c *= 1.0 - 0.42 * smoothstep(0.0016, 0.0, abs(z + 0.0004)) - 0.40 * smoothstep(0.0012, 0.0, side);
 	float th = max(hwStitch(row, at.x), max(hwStitch(side - 0.0022, at.y), hwStitch(side - 0.0085, at.y))) * close_; c = lerp(c, c * 0.6 + float3(0.030, 0.031, 0.034), th * 0.9);
 	slope.x -= sign(0.15 - at.x) * 0.55 * smoothstep(0.0020, 0.0, abs(side - 0.0095)); slope.y += 0.3 * smoothstep(0.0009, 0.0, abs(z - 0.0028)) * sign(z - 0.0028); c *= 1.0 - 0.85 * v.a; c *= lerp(0.72, 1.0, shade);
-	slope /= 1.0 + 0.25 * length(abs(DDX(uv)) + abs(DDY(uv))) * 1024.0; o.color = saturate(c); o.rough = 0.92; o.metal = 0; o.spec = 0.05; o.shade = pow(shade, 1.5); o.alpha = 1; o.normal = normalize(mul(normalize(float3(slope.x, -slope.y, 1)), Q.TangentToWorld)); return o;
+	slope /= 1.0 + 0.25 * length(abs(DDX(uv)) + abs(DDY(uv))) * 1024.0; o.color = saturate(c); o.rough = 0.96; o.metal = 0; o.spec = 0.03; o.shade = pow(shade, 1.5); o.alpha = 1; o.normal = normalize(mul(normalize(float3(slope.x, -slope.y, 1)), Q.TangentToWorld)); return o;
 }
 
 /** Where this point is, metres. */
