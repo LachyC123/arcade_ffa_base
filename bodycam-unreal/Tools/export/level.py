@@ -112,9 +112,11 @@ for i, (x0, y0, x1, y1) in enumerate(T['sills']):  # world.js, sills(): a worn p
     put(f'SM_Sill_{i}', next((z for z, r in L['rooms'].items() if r[0] <= (x0 + x1) / 2 <= r[2] and r[1] <= (y0 + y1) / 2 <= r[3]), 'hall'), 'sill', 'vl', None, (np.array([[x0, y0, .003], [x1, y0, .003], [x1, y1, .003], [x0, y1, .003]]), np.tile([0., 0, 1], (4, 1)), u, None, np.array([[0, 1, 2], [0, 2, 3]]), np.zeros(4)))
 # The light of the web game, for "baked light" in Unreal: ambient cubes on a grid, in the order +x -x up down -north +north of the web (x, y, z)
 pb = L['probes']; q = np.frombuffer(B, '<f4', pb['nx'] * pb['ny'] * 18, pb['off']).reshape(-1, 6, 3)[:, [0, 1, 4, 5, 3, 2]]; q.astype('<f4').tofile(OUT + 'data/probes.bin')
-from PIL import Image
-for a, b in (('lm_hall', 'T_LM_hall'), ('lm_rest', 'T_LM_rest'), ('sky', 'T_Sky')): Image.open(WEB + a + '.webp').convert('RGB').save(OUT + f'level/{b}.jpg', quality=96, subsampling=0)
-for a, b in (('floormask', 'T_FloorMask'), ('floorpaint', 'T_FloorPaint'), ('signs', 'T_Signs')): Image.open(WEB + a + '.webp').save(OUT + f'level/{b}.png', optimize=True)
+try: from PIL import Image
+except ImportError: Image = None; print('no Pillow in this Python: the pictures of the building stay as they are')
+if Image:
+  for a, b in (('lm_hall', 'T_LM_hall'), ('lm_rest', 'T_LM_rest'), ('sky', 'T_Sky')): Image.open(WEB + a + '.webp').convert('RGB').save(OUT + f'level/{b}.jpg', quality=96, subsampling=0)
+  for a, b in (('floormask', 'T_FloorMask'), ('floorpaint', 'T_FloorPaint'), ('signs', 'T_Signs')): Image.open(WEB + a + '.webp').save(OUT + f'level/{b}.png', optimize=True)
 save(OUT + 'level/Level.fbx', walls)
 # Layout: Blender metres (x, y, z up). Unreal: (x, -y, z) * 100, yaw turns the other way.
 nav = L['nav']; props = [{'n': p['n'], 'p': [p['p'][0], -p['p'][2], p['p'][1]], 'yaw': p['r'], 'tilt': p['t'], 's': p['s'], 'zone': p['zone'], 'loose': p['n'] in T['loose']} for p in L['props']]
