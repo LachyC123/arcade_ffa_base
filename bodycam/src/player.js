@@ -26,7 +26,7 @@ export class Player {
     this.armsRoot = armsGltf.scene; const own = []; this.armsRoot.traverse((o) => { if (o.isMesh) own.push(o); });
     const weave = own.find((o) => o.material.name === 'sleeve').material.map; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 8; weave.repeat.setScalar(1 / 0.264); weave.needsUpdate = true; WEAVE.value = weave;
     for (const o of own) { const sleeve = o.material.name === 'sleeve'; o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; if (sleeve) o.material.defines.SLEEVE = ''; Object.assign(o.material.userData.u, { tNoise: { value: w.noise }, tWeave: { value: weave } }); o.castShadow = false; o.receiveShadow = true; }
-    w.scene.add(this.armsRoot); this.rig = new Rig(this.armsRoot);
+    w.scene.add(this.armsRoot); this.rig = new Rig(this.armsRoot); for (const o of own) fill(o, this.rig, o.material.name === 'sleeve' ? SLEEVE : WRIST);
     this.gun = makePistol(gunGltf, 'a', dress); this.gunRoot = this.gun.root; this.gunRoot.matrixAutoUpdate = false; this.gunRoot.traverse((o) => { o.castShadow = false; }); w.scene.add(this.gunRoot);
     this.brass = game.fx.stuckCase(); this.brass.material = dress(new THREE.MeshStandardMaterial({ color: 0x8a6a34, roughness: 0.42, metalness: 0.9 })); this.brass.scale.setScalar(0.86); this.brass.position.set(EJECT.x - 0.010, EJECT.y + 0.005, 0.001); this.brass.rotation.set(0.25, 0, 1.25); this.brass.castShadow = this.brass.receiveShadow = true; this.gunRoot.add(this.brass);
     this.magHome = m1.compose(this.gun.parts.mag.position, this.gun.parts.mag.quaternion, V(1, 1, 1)).clone();
@@ -90,8 +90,8 @@ export class Player {
   atDoor(L, what, palm, k) {
     if (this.dead) return; const u = this.g.audio, s = Math.random() < 0.7 ? 1 : -1; // mostly the left shoulder
     if (what === 'hand') {
-      this.sp.p.kick(-0.22 * k); this.sp.z.kick(0.10 * k); if (this.act && (this.act.reload || /cuff|jam|device|door/.test(this.act.name))) return; if (this.act) this.abort(); this.ads *= 0.6; const P = { ...H.POSE.grip, space: 'cam' }, v = [rand(0.02, 0.05), rand(-0.05, -0.03), rand(0.04, 0.07), rand(-0.12, 0), rand(0.04, 0.16), rand(0.05, 0.16)];
-      this.begin({ name: 'door', dur: 30, palm, on: true, keys: [{ t: 0, pose: this.lastPose && !this.gripped ? this.lastPose : H.POSE.grip }, { t: 0.17, pose: P }, { t: 30, pose: P }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.2, v }, { t: 30, v }] }); u.knock('cloth', 0.7 * k, rand(0.9, 1.1)); return;
+      this.sp.p.kick(-0.22 * k); this.sp.z.kick(0.10 * k); if (this.act && (this.act.reload || /cuff|jam|device|door/.test(this.act.name))) return; if (this.sinceShot < 1.1 || this.ads > 0.5) return; /* nobody lets go of the gun in a fight: the arm and the shoulder do it */ const from = this.handNow(); this.ads *= 0.6; const G0 = H.POSE.grip, P = { ...G0, space: 'cam', p: G0.p.clone(), f: G0.f.clone(), s: G0.s.clone() }, v = [rand(0.02, 0.05), rand(-0.05, -0.03), rand(0.04, 0.07), rand(-0.12, 0), rand(0.04, 0.16), rand(0.05, 0.16)];
+      this.begin({ name: 'door', dur: 30, palm, on: true, keys: [{ t: 0, pose: from }, { t: 0.17, pose: P }, { t: 30, pose: P }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.2, v }, { t: 30, v }] }); u.knock('cloth', 0.7 * k, rand(0.9, 1.1)); return;
     }
     if (what === 'bash') { this.sp.r.kick(s * rand(3.2, 5) * k); this.sp.yw.kick(s * rand(1.2, 2.4) * k); this.sp.z.kick(1.9 * k); this.sp.p.kick(rand(1.4, 2.8) * k); this.sp.x.kick(-s * 0.9 * k); this.shk.p.kick(rand(-3, 3)); this.shk.r.kick(rand(-3, 3)); this.gs.p.kick(rand(-3, 0)); this.gs.x.kick(-s * 0.8); this.gs.r.kick(rand(-3, 3)); this.slip.r = clamp(this.slip.r + s * rand(0, 0.03), -0.16, 0.16); u.mic?.jolt(1.5 * k, u.knock.bind(u), 1); u.knock('cloth', 1.6 * k, 0.8); u.knock('creak', 1.1 * k, rand(0.8, 1.1), 0.05); this.gasp = Math.max(this.gasp || 0, 0.25); if (this.act && !this.act.reload && this.act.name !== 'cuff') this.abort(); return; }
     this.sp.z.kick(0.8 * k); this.sp.p.kick(0.7 * k); u.mic?.jolt(0.8 * k, u.knock.bind(u), 0.5); // it swings back into them
@@ -100,7 +100,7 @@ export class Player {
   doorHand(camM, camQ) {
     const A = this.act, d = A.palm, D = this.g.doors; if (A.on) {
       D.point(d.L, d.u, d.h = lerp(1.37, 1.03, this.crouch) + clamp(this.pitch * 0.25, -0.12, 0.1), d.side, t1, t2); t3.copy(t1).sub(this.eye); const far = t3.setY(0).length(), cross = t3.x * camM.elements[0] + t3.z * camM.elements[2], facing = -t2.dot(t3) / Math.max(far, 1e-3); A.k = (A.k || 0) + (d.on ? 0 : 1);
-      if ((A.k > 5 && this.actT > 0.26) || far > 0.86 || (far > 0.3 && facing < 0.42) || cross > 0.11 || this.sprint > 0.6) { A.on = false; const v = Array.from(this.trk), t = this.actT; A.keys = [{ t, pose: { ...A.keys[1].pose, p: A.keys[1].pose.p.clone(), f: A.keys[1].pose.f.clone(), s: A.keys[1].pose.s.clone() } }, { t: t + 0.27, pose: H.POSE.grip }]; A.gun = [{ t, v }, { t: t + 0.3, v: [0, 0, 0, 0, 0, 0] }]; A.dur = t + 0.3; } else {
+      if ((A.k > 5 && this.actT > 0.26) || far > 0.86 || (far > 0.3 && facing < 0.42) || cross > 0.11 || this.sprint > 0.6 || (this.ads > 0.35 && this.actT > 0.2)) { A.on = false; const v = Array.from(this.trk), t = this.actT; A.keys = [{ t, pose: { ...A.keys[1].pose, p: A.keys[1].pose.p.clone(), f: A.keys[1].pose.f.clone(), s: A.keys[1].pose.s.clone() } }, { t: t + 0.27, pose: H.POSE.grip }]; A.gun = [{ t, v }, { t: t + 0.3, v: [0, 0, 0, 0, 0, 0] }]; A.dur = t + 0.3; } else {
         const P = A.keys[1].pose; q1.copy(camQ).invert(); t3.set(-d.L.c * d.side, 0, d.L.s * d.side).multiplyScalar(0.30).add(UP); t3.addScaledVector(t2, -t3.dot(t2)).normalize(); // fingers up and a little inwards
         P.p.copy(t1).addScaledVector(t2, 0.036).addScaledVector(t3, -0.088).applyMatrix4(m1.copy(camM).invert()); P.f.copy(t3).applyQuaternion(q1); t2.negate().applyQuaternion(q1); P.s.copy(t2).cross(P.f).normalize(); P.curl = H.FLAT; P.thumb = H.TH_WIDE; P.lift = 0.1; }
     }
@@ -126,10 +126,13 @@ export class Player {
 
   // -------------------------------------------------------------- actions
   begin(a) { this.act = a; this.actT = 0; this.actE = 0; if (a.reload && this.magIn) this.kindLast = a.kind; }
+  /** Where the left hand is at this moment, as a pose to start from. */
+  handNow() { return this.act && !this.gripped && this.hold?.curl ? H.now(this.hold, this.gunRoot.matrixWorld, this.gunQ) : H.POSE.grip; }
   abort() { // interrupted: whatever state the magazine is in stays that way
     if (this.act?.reload) this.g.audio.play('cloth', { gain: 0.5 });
     this.gun.held = 0; this.lensFix = this.onCase = false; this.heldMag.visible = false; if (this.magIn) this.gun.parts.mag.visible = true; // a check that was cut short puts the magazine back
-    this.act = { ...H.regrip(), dur: 0.36, keys: [{ t: 0, pose: this.lastPose || H.POSE.belt }, { t: 0.36, pose: H.POSE.grip }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.36, v: [0, 0, 0, 0, 0, 0] }] }; this.actT = 0; this.actE = 0;
+    const from = this.handNow(), T = clamp(0.16 + from.p.distanceTo(H.POSE.grip.p) * 0.5, 0.18, 0.34); // the further away, the longer it takes
+    this.act = { ...H.regrip(), dur: T, keys: [{ t: 0, pose: from }, { t: T, pose: H.POSE.grip }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: T, v: [0, 0, 0, 0, 0, 0] }] }; this.actT = 0; this.actE = 0;
   }
   reload() {
     if (this.jam && !this.dead) { if (!this.act || !/jam|cuff/.test(this.act.name)) { this.begin(H.clearJam(this.stress)); if (Math.random() < 0.75) this.g.voices.say(this, 'jam', { loud: this.sinceDanger < 6 ? 1 : 0.5 }); } return; }
@@ -171,7 +174,7 @@ export class Player {
   }
   fire() {
     if (this.dead) return;
-    if (this.act) { if (this.act.reload && this.magIn && this.actT > this.act.dur - 0.32) return; if (this.act.name === 'cuff') return; if (this.act.reload && this.chambered && !this.gun.locked) { this.abort(); } else if (this.act.reload) return; else this.abort(); }
+    if (this.act) { if (this.act.reload && this.magIn && this.actT > this.act.dur - 0.32) return; if (this.act.name === 'cuff') return; if (this.act.reload && this.chambered && !this.gun.locked) { this.abort(); } else if (this.act.reload) return; else if (this.act.name !== 'regrip') this.abort(); }
     if (this.ready > 0.75 || this.sprint > 0.5 || this.cool > 0) return; if (this.rest > 0.15) { this.pull = true; return; } // a lowered gun has to come up first
     if (this.jam) { if (this.act) return; this.trig = 1; this.cool = 0.25; this.g.audio.play('click', { gain: 0.8, wet: 0.2 }); this.gs.p.kick(-1.1); this.dry = rand(0.16, 0.34); return; } // the trigger goes dead, the hand still flinches
     if (!this.chambered) { if (this.cool <= 0) { this.g.audio.play('dry', { gain: 1, wet: 0.2 }); this.trig = 1; this.cool = 0.22; this.gs.p.kick(-0.7); } if (this.mags > 0 && !this.act) this.dry = 0.22; return; }
@@ -355,7 +358,7 @@ export class Player {
     // --- arms: shoulders sit behind and below the lens and follow the reach
     const M = this.gunRoot.matrixWorld, root = this.armsRoot, by = this.yaw + fY * 0.45; root.quaternion.setFromEuler(E.set(-(this.pitch * 0.55 + fP * 0.3) , by + Math.PI, this.lean * 0.1, 'YXZ'));
     root.position.copy(this.eye).add(t3.fromArray(POSE0.chest).add(t1.set(0, rc.push.x * 0.25 + this.hu.x * 0.030, rc.push.x)).applyEuler(E.set(this.pitch * 0.55, by, 0, 'YXZ'))).sub(t3.set(0, 1.428, 0).applyQuaternion(root.quaternion)); root.updateMatrixWorld(true);
-    if (this.act?.name === 'door') this.doorHand(camM, camQ); let hand = null; if (this.act) { H.LENS.m.copy(this.cam.matrixWorld); H.LENS.q.copy(this.cam.quaternion); hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); this.lastPose = nearest(this.act, this.actT); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
+    if (this.act?.name === 'door') this.doorHand(camM, camQ); let hand = null; if (this.act) { H.LENS.m.copy(this.cam.matrixWorld); H.LENS.q.copy(this.cam.quaternion); hand = H.sample(this.rig, this.act, this.actT, M, gq, camM, camQ, (this.hold ||= { p: V(), q: Q(), k: 1 })); } else if (!this.gripped) this.rig.fingers('L', CURL.L, THUMB.L); this.gripped = !this.act;
     // Bring the shoulders forward if either hand would overreach.
     const need = Math.max(this.reach('R', t3.copy(GRIP.R.p).applyMatrix4(M)), hand ? this.reach('L', hand.p) * 0.8 : this.reach('L', t3.copy(GRIP.L.p).applyMatrix4(M))); if (need > 0) { root.position.addScaledVector(this.aimDir, need); root.updateMatrixWorld(true); }
     this.finger = damp(this.finger ?? 0, a > 0.4 || this.sinceShot < 1.2 ? 1 : 0, 12, dt); const cur = CURL.R.map((r, i) => (i ? r : r.map((v, j) => lerp(INDEXED[j], TRIGGER[j] + this.trig * 9, this.finger)))); this.rig.fingers('R', cur, THUMB.R, lerp(SPLAY[0], SPLAY[1], this.finger));
@@ -383,6 +386,22 @@ const YONE = V(1, 1, 1);
 export const POSE0 = { hip: [0.03, -0.158, -0.42], ads: [0, -0.105, -0.465], chest: [0, -0.10, 0.066], elbow: [0.5, -1, 0] };
 const nearest = (act, t) => { let p = act.keys[0].pose; for (const k of act.keys) if (k.t <= t) p = k.pose; return p; };
 
+/**
+ * A jacket sleeve on a grown man is about 12 cm across the thick of the forearm. This lets the cloth out around its own
+ * middle, most below the elbow, less at the cuff. The glove follows at the wrist, the hand itself keeps its hold on the gun.
+ */
+const SLEEVE = [[0, 1.10], [0.55, 1.13], [0.85, 1.20], [1.0, 1.24], [1.28, 1.30], [1.55, 1.28], [1.8, 1.21], [1.94, 1.17], [2.1, 1.14]], WRIST = [[0, 1.16], [1.7, 1.16], [1.96, 1.15], [2.13, 1]];
+function fill(mesh, rig, GIRTH) {
+  const G = mesh.geometry, P = G.attributes.position, n = P.count, out = new Float32Array(n * 3), v = V(), c = V(), to = new THREE.Matrix4().copy(rig.root.matrixWorld).invert().multiply(mesh.matrixWorld), back = to.clone().invert(), N = 30, bins = { R: [], L: [] }, where = new Float32Array(n), R = rig.rest;
+  const line = { R: ['R_UpperArm', 'R_Forearm', 'R_Hand'].map((k) => R[k].p), L: ['L_UpperArm', 'L_Forearm', 'L_Hand'].map((k) => R[k].p) }, sideOf = (x) => (x * line.R[1].x > 0 ? 'R' : 'L');
+  const along = (p, [A, B, C]) => { const f = (a, b) => t1.copy(p).sub(a).dot(t2.copy(b).sub(a)) / t2.lengthSq(), a = f(A, B), b = f(B, C); return clamp(a < 1 && b < 0 ? a : a >= 1 && b <= 0 ? 1 : 1 + b, 0, 2.2); };
+  const mid = (B, s) => { const k = clamp(s / 2.2 * N - 0.5, 0, N - 1.001), i = Math.floor(k); return c.copy(B[i]).lerp(B[i + 1], k - i); };
+  for (const k of ['R', 'L']) for (let i = 0; i < N; i++) bins[k].push(new THREE.Box3());
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(to); const k = sideOf(v.x), s = (where[i] = along(v, line[k])); bins[k][Math.min(N - 1, Math.floor(s / 2.2 * N))].expandByPoint(v); }
+  for (const k of ['R', 'L']) { const [A, B, C] = line[k], m = bins[k].map((b, i) => { const s = (i + 0.5) / N * 2.2, p = s < 1 ? A.clone().lerp(B, s) : B.clone().lerp(C, s - 1), d = (s < 1 ? B.clone().sub(A) : C.clone().sub(B)).normalize(); if (!b.isEmpty()) { b.getCenter(c).sub(p); p.add(c.addScaledVector(d, -c.dot(d))); } return p; }); bins[k] = m.map((p, i) => p.clone().add(m[Math.max(0, i - 1)]).add(m[Math.min(N - 1, i + 1)]).divideScalar(3)); }
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(to); const k = sideOf(v.x), s = where[i], [A, B, C] = line[k], d = t1.copy(s < 1 ? B : C).sub(s < 1 ? A : B).normalize(); let j = 1; while (j < GIRTH.length - 1 && GIRTH[j][0] < s) j++; const g0 = GIRTH[j - 1], g1 = GIRTH[j], g = lerp(g0[1], g1[1], smooth(clamp((s - g0[0]) / (g1[0] - g0[0]), 0, 1))) - 1; const m = mid(bins[k], s); m.subVectors(v, m); m.addScaledVector(d, -m.dot(d)); v.addScaledVector(m, g).applyMatrix4(back).toArray(out, i * 3); }
+  G.setAttribute('position', new THREE.BufferAttribute(out, 3)); G.computeBoundingSphere();
+}
 /** Reflector pattern: hot centre, faint rings, soft spill. */
 function cookie() {
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
