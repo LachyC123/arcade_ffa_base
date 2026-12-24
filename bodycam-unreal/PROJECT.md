@@ -11,16 +11,16 @@ The goal, in the owner's words: as close to the web game as possible, or even mo
 |---|---|---|
 | Factory, props, soldiers, arms, pistol, sounds, voices (`Import/`) | read back and measured against the web game | exported |
 | Game core in C++ (`Source/HaldenWorks/Core`): movement, gun, hands, doors, chest camera, skeletons, falling bodies, sight, paths | the same scenes played in the web code and in C++, every number compared (`Tools/test/run.sh parts`, `player`) | same |
-| Camera picture (`Shaders/BodyCam.usf`, `Source/HaldenLens`) | shaders compiled outside Unreal, picture compared with a web frame | shader matches; the C++ around it only syntax-checked against stand-in headers |
-| Realism on top of the web camera (`HaldenReal`): noise that settles when you stand still, ghosts in the dark, slow white balance, burnt-out windows with violet rims, streaks and dust on the glass, shutter that follows the light, pulsing lamps, key frame coarseness | recorded web frames sent through it, off = web picture unchanged; its C++ syntax-checked against stand-in headers | not seen in motion in Unreal |
+| Camera picture (`Shaders/BodyCam.usf`, `Source/HaldenLens`) | shaders compiled outside Unreal, picture compared with a web frame | shader matches; the C++ around it compiles in Unreal 5.8 |
+| Realism on top of the web camera (`HaldenReal`): noise that settles when you stand still, ghosts in the dark, slow white balance, burnt-out windows with violet rims, streaks and dust on the glass, shutter that follows the light, pulsing lamps, key frame coarseness | recorded web frames sent through it, off = web picture unchanged; its C++ compiles in Unreal 5.8 | not seen in motion in Unreal |
 | Materials and level build (`Tools/setup/setup_halden.py`) | run against a stand-in built from the Unreal 5.6 Python reference; all generated shader code compiled | not run in the editor |
-| Engine layer (`Source/HaldenWorks/Unreal`) | syntax-checked against stand-in headers | not compiled by Unreal |
+| Engine layer (`Source/HaldenWorks/Unreal`) | compiled by Unreal 5.8 without errors or warnings (24 December 2026) | not yet seen running |
 
 Playable once built: walking through the lit factory with the body cam picture, arms, pistol, torch and doors. **Not carried over yet:** enemies and teammates, rounds, sound, blood, dust and sparks, loose things that react to shots. They follow in that order of need: sound, effects, people, bots, rounds.
 
 ## First run
 
-Needs Windows, Unreal Engine 5.4 or newer (names were checked against 5.6; the owner's laptop has 5.8), Visual Studio with "Desktop development with C++" and "Game development with C++", about 25 GB free.
+Needs Windows, Unreal Engine 5.4 or newer (names were checked against 5.6, the code is built with 5.8), Visual Studio with "Desktop development with C++" and "Game development with C++", about 25 GB free.
 
 1. Double-click `SETUP.bat`. It finds Unreal and Visual Studio, downloads 1.4 GB of free textures (Poly Haven, CC0), builds the code, fills the project and opens it. It can be run again at any time and carries on where it stopped.
 2. Press Play in the editor, or double-click `PLAY.bat` for the game alone.
@@ -45,7 +45,7 @@ Open this folder in the Claude desktop app (or run `claude` in it) on the comput
 The props are already the full-detail originals (Nanite), not the slimmed web ones. The weakest models are the people. Free replacements need the owner's Epic login, so they are added on the laptop: Fab (inside the editor: Window > Fab) for soldiers, gear and the pistol, and MetaHuman for faces and hands. Rules:
 
 - Free only, unless the owner says otherwise. Check that the licence allows use in a game.
-- The core moves 53 named bones (`Bip01 ...`). A new soldier needs those names, or a table from his bones to ours in `HaldenBody.cpp`; the rest pose is printed at start ("joints off by at most").
+- The core moves 52 named bones (`Pelvis`, `Spine`, `L_Thigh`, ... under a `root`). A new soldier needs those names, or a table from his bones to ours in `HaldenBody.cpp`; the rest pose is printed at start ("joints off by at most").
 - The pistol is eight pieces with their own pivots (slide, trigger, magazine and so on, `Import/gun/pistol.json`).
 
 ## Decisions that hold
