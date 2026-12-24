@@ -24,6 +24,13 @@ export const THUMB = {
   L: [[0.74, 0.62, 0.10], [0.96, 0.26, 0.02], [0.99, 0.10, 0.08]],
 };
 
+// Your own hands have their own bones, so their own hold: solved so that the pad of the finger lies on the trigger,
+// the web sits high behind the slide and the wrist stays nearly straight.
+export const OWN = {
+  GRIP: { R: { p: V(-0.0744, 0.0168, 0.0327), f: V(0.995, -0.096, 0.006), s: V(0.096, 0.994, -0.045) }, L: { p: V(-0.043, -0.021, -0.054), f: V(0.964, -0.077, 0.256), s: V(0.121, 0.98, -0.159) } },
+  CURL: { R: [[-4, 10, 8], ...CURL.R.slice(1)], L: CURL.L }, THUMB, TRIGGER: [0, 95, 50], SPLAY: [12, 5],
+};
+
 export function makePistol(gltf, variant, dress) {
   const root = new THREE.Group(), parts = {};
   const pick = { body: `pistol_${variant}`, slide: `slide_${variant}`, hammer: `hammer_${variant}`, trigger: `trigger_${variant}`, mag: variant === 'a' ? 'magazine_loaded' : 'magazine_empty', round: 'bullet' };
@@ -62,8 +69,8 @@ const tq = new THREE.Quaternion(), zAxis = V(0, 0, 1);
 
 const gq = new THREE.Quaternion(), hq = new THREE.Quaternion(), hp = new THREE.Vector3(), f = new THREE.Vector3(), s = new THREE.Vector3(), pole = new THREE.Vector3();
 /** Pull one hand of `rig` onto the gun. blend target lets reloads move the left hand away. */
-export function holdGun(rig, side, gunMatrix, poleWorld, override) {
-  const g = GRIP[side];
+export function holdGun(rig, side, gunMatrix, poleWorld, override, grips = GRIP) {
+  const g = grips[side];
   gq.setFromRotationMatrix(gunMatrix);
   hp.copy(g.p).applyMatrix4(gunMatrix);
   f.copy(g.f).applyQuaternion(gq); s.copy(g.s).applyQuaternion(gq);

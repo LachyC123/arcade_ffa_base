@@ -43,9 +43,6 @@ vec3 lift(vec3 at, vec3 n, float h) {
   vec3 sx = dFdx(at), sy = dFdy(at), r1 = cross(sy, n), r2 = cross(n, sx); float dt = dot(sx, r1); if (abs(dt) < 1e-12) return n;
   vec3 g = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) / abs(dt); float l = length(g); return normalize(n - g * min(1.0, 1.4 / max(l, 1e-5)));
 }
-#ifdef CLOTH
-  varying vec3 vBind;
-#endif
 #ifdef KIT
   varying vec3 vBind; uniform int uWounds; uniform vec4 uWound[6], uFall[6]; float gWetK;
 #endif
@@ -194,53 +191,47 @@ normal = normalize(tbn * mapN);
 if (fine > 0.01) normal = lift(-vViewPosition, normal, gLift * (1.0 - gWet) * fine);
 `;
 
-// Sleeves this close to the lens need folds, dust and wear that the character's own texture never had.
-// Height of the cloth over the arm, in metres, from the place on the arm before it was bent: rings that gather
-// at the elbow and above the cuff, long slack pulls between them, and a sewn hem.
-const FOLDS = /* glsl */`
+// Your own arms. The folds are real geometry from a cloth simulation; this adds what is smaller than
+// a vertex: threads, the ripstop grid, washed-in crinkles, seams with their stitches, fading and dirt.
+// Vertex colour: shade, how high on a fold (.5 = flat), distance from the cuff seam in 12 cm, inside of the cuff.
+const CLOTH_PARS = /* glsl */`
 #ifdef CLOTH
-vec4 armAt(vec3 b) { // along the arm from the shoulder (elbow .28, wrist .55), round it (joined underneath), side
-  vec3 q = vec3(abs(b.x) - 0.210, b.y - 1.428, b.z + 0.025); const vec3 D = vec3(0.690, -0.697, 0.193), E1 = vec3(-0.711, -0.703, 0.0), E2 = vec3(0.136, -0.137, -0.981);
-  float s = dot(q, D); vec3 r = q - D * s - vec3(0.012, -0.002, -0.048) * (1.0 - min(1.0, abs(s - 0.28) / 0.27)); return vec4(s, atan(dot(r, E2), -dot(r, E1)) / 6.2831853, sign(b.x), length(r));
-}
-float folds(vec4 a) {
-  float s = a.x, t = a.y, o = a.z * 0.23; if (s < -0.02) return 0.0;
-  float warp = textureLod(tNoise, vec2(s * 0.9 + o, t * 0.5), 3.0).r - 0.5;
-  float n1 = textureLod(tNoise, vec2(s * 2.0 + warp * 0.34 + t * 0.16, t * 0.42 + o), 2.6).g, n2 = textureLod(tNoise, vec2(s * 3.7 - t * 0.22 + warp * 0.3 + 0.4, t * 0.7 - o), 2.4).b;
-  float ring = 1.0 - abs(n1 * 2.0 - 1.0) * 2.4, small = 1.0 - abs(n2 * 2.0 - 1.0) * 2.4; ring = max(ring, 0.0); small = max(small, 0.0);
-  float bend = exp(-pow((s - 0.29) / 0.075, 2.0)), stack = smoothstep(0.38, 0.48, s);
-  float h = ring * ring * (0.0042 + 0.0060 * bend + 0.0048 * stack) + small * small * (0.0016 + 0.0024 * bend + 0.0022 * stack) + 0.0035;
-  return h * (1.0 - smoothstep(0.500, 0.522, s)) * smoothstep(-0.02, 0.04, s) + 0.0034 * smoothstep(0.500, 0.505, s) * (1.0 - smoothstep(0.530, 0.535, s));
+uniform sampler2D tWeave; float gShade = 1.0; vec2 gSlope = vec2(0.0);
+// Rows of stitches: across the seam, along it.
+float stitch(float d, float l) { return smoothstep(0.00055, 0.0002, abs(d)) * smoothstep(0.32, 0.26, abs(fract(l / 0.0028) - 0.5)); }
+vec3 tiltBy(vec3 n, vec3 at, vec2 uv, vec2 k) {
+  vec3 q0 = dFdx(at), q1 = dFdy(at); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 p1 = cross(q1, n), p0 = cross(n, q0), T = p1 * s0.x + p0 * s1.x, B = p1 * s0.y + p0 * s1.y;
+  float m = max(dot(T, T), dot(B, B)); return m < 1e-14 ? n : normalize(n + (T * k.x + B * k.y) * inversesqrt(m));
 }
 #endif
 `;
 const CLOTH_MAP = /* glsl */`
 #ifdef CLOTH
-  float cGlove = 0.0;
-  float cSkin = smoothstep(1.25, 1.6, diffuseColor.r / max(diffuseColor.b, 1e-3));
-  vec4 arm = armAt(vBind), cn1 = texture2D(tNoise, vMapUv * vec2(2.6, 3.4)), cn2 = texture2D(tNoise, vMapUv * vec2(17.0, 21.0) + cn1.xy * 0.1);
-  float onArm = 1.0 - smoothstep(0.530, 0.540, arm.x), lay = folds(arm);
-  // The scanned cloth is blacker than any real cotton: bring it up to a uniform that has been through the wash.
-  { vec3 c = diffuseColor.rgb; float cl = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(cl), c, 0.7) * 3.5 / (1.0 + cl * 16.0) + vec3(0.013, 0.0145, 0.018); diffuseColor.rgb = mix(c, diffuseColor.rgb, cSkin); }
-  // Washed and worn: raised folds have faded, creases hold the dirt.
-  diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.80, 1.18, cn1.r) * mix(1.0, mix(0.72, 1.42, smoothstep(0.002, 0.012, lay)), onArm), diffuseColor.rgb, cSkin);
-  diffuseColor.rgb += vec3(0.022, 0.020, 0.017) * (0.35 + smoothstep(0.50, 0.85, cn1.g + (cn2.b - 0.5) * 0.5)) * (1.0 - cSkin);
-  { float st = min(abs(arm.x - 0.5075), abs(arm.x - 0.5275)); diffuseColor.rgb *= 1.0 - 0.45 * onArm * smoothstep(0.0012, 0.0004, st) * step(0.35, fract(arm.y * 95.0)); }
-  // Hands that have been on the floor, not wax.
-  // Half-finger gloves: black synthetic leather, greyer where the grip has rubbed it, with a closing strap at the wrist.
-  cGlove = (1.0 - cSkin) * smoothstep(0.542, 0.550, arm.x);
-  { float gd = clamp(dot(texture2D(map, vMapUv).rgb, vec3(0.333)) * 34.0, 0.35, 1.9), strap = smoothstep(0.552, 0.555, arm.x) * smoothstep(0.581, 0.578, arm.x), rub = smoothstep(0.52, 0.78, cn1.b * 0.6 + cn2.g * 0.4);
-    vec3 lea = vec3(0.0175, 0.0170, 0.0165) * gd + vec3(0.030, 0.028, 0.025) * rub; lea = mix(lea, vec3(0.034, 0.035, 0.037) * (0.8 + 0.4 * step(0.5, fract(arm.x * 900.0))), strap * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, lea, cGlove); }
-  { float sl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 sk = mix(vec3(sl), diffuseColor.rgb, 0.60) * 1.25 * mix(0.72, 1.10, cn1.b); sk = mix(sk, vec3(0.10, 0.085, 0.07), 0.35 * smoothstep(0.52, 0.75, cn2.g * 0.6 + cn1.a * 0.4)); diffuseColor.rgb = mix(diffuseColor.rgb, sk, cSkin); }
+{ vec4 c1 = texture2D(tNoise, vMapUv * 0.55), c2 = texture2D(tNoise, vMapUv * 3.1 + c1.xy * 0.1);
+  #ifdef SLEEVE
+    vec2 at = vMapUv * 0.264; vec3 wv = diffuseColor.rgb; float near = smoothstep(0.0016, 0.0004, fwidth(at.y)), high = (vColor.g - 0.5) * 10.0, z = (vColor.b - 0.5) * 0.12, inside = vColor.a, band = smoothstep(-0.0006, 0.0006, z);
+    gShade = vColor.r; gSlope = (wv.xy * 2.0 - 1.0) * mix(1.0, 0.72, band);
+    // Cotton that has been through the wash a hundred times: the tops of the folds have gone pale, the valleys keep the dirt.
+    vec3 c = vec3(0.0665, 0.0685, 0.0715) * mix(1.0, wv.z * 2.0, 0.85) * mix(0.84, 1.18, c1.r);
+    c *= 1.0 + 0.20 * clamp(high, -2.4, 2.6); c = mix(c, vec3(0.150, 0.147, 0.141), 0.42 * smoothstep(1.0, 3.6, high + (c2.g - 0.5) * 3.0));
+    c = mix(c, vec3(0.150, 0.132, 0.108), 0.32 * smoothstep(0.50, 0.78, c1.g * 0.65 + c2.r * 0.35)); // dust
+    c = mix(c, vec3(0.028, 0.025, 0.022), 0.50 * smoothstep(0.55, 0.76, c1.b * 0.6 + c2.a * 0.4) + 0.35 * smoothstep(0.035, 0.054, z)); // oil, and the edge that is always handled
+    float side = min(at.x, 0.30 - at.x), row = min(abs(z - 0.0028), abs(z - 0.0495));
+    c *= 1.0 - 0.42 * smoothstep(0.0016, 0.0, abs(z + 0.0004)) - 0.40 * smoothstep(0.0012, 0.0, side);
+    float th = max(stitch(row, at.x), max(stitch(side - 0.0022, at.y), stitch(side - 0.0085, at.y))) * near; c = mix(c, c * 0.6 + vec3(0.030, 0.031, 0.034), th * 0.9);
+    gSlope.x += sign(0.15 - at.x) * -0.55 * smoothstep(0.0020, 0.0, abs(side - 0.0095)); gSlope.y += 0.3 * smoothstep(0.0009, 0.0, abs(z - 0.0028)) * sign(z - 0.0028);
+    c *= 1.0 - 0.85 * inside; diffuseColor.rgb = c;
+  #else
+    vec3 wv = texture2D(tWeave, vMapUv * 2.9).rgb; gShade = mix(1.0, vColor.r, 0.8); gSlope = (wv.xy * 2.0 - 1.0) * 0.55;
+    diffuseColor.rgb *= 1.3 * mix(1.0, wv.z * 2.0, 0.8) * mix(0.86, 1.12, c2.b);
+  #endif
+  diffuseColor.rgb *= mix(0.72, 1.0, gShade);
+}
 #endif
 `;
 const CLOTH_NORMAL = /* glsl */`
 #ifdef CLOTH
-if (onArm > 0.0) { // slopes measured on the cloth itself, not between screen pixels, so sunlit folds stay smooth
-  float hs = (folds(arm + vec4(0.0015, 0.0, 0.0, 0.0)) - lay) / 0.0015, ht = (folds(arm + vec4(0.0, 0.006, 0.0, 0.0)) - lay) / 0.006;
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), dx = hs * dFdx(arm.x) + ht * clamp(dFdx(arm.y), -0.05, 0.05), dy = hs * dFdy(arm.x) + ht * clamp(dFdy(arm.y), -0.05, 0.05);
-  vec3 g = sign(dt) * (dx * r1 + dy * r2) / max(abs(dt), 1e-12); float gn = length(g); normal = normalize(normal - g * min(1.0, 1.5 / max(gn, 1e-5)) * (1.0 - cSkin));
-}
+{ float px = length(fwidth(vMapUv)) * 1024.0; normal = tiltBy(normal, -vViewPosition, vMapUv, gSlope / (1.0 + 0.25 * px)); }
 #endif
 `;
 
@@ -353,24 +344,19 @@ export function patch(mat, mode, { layers = null, zone = null, probe = null, noi
     s.vertexShader = s.vertexShader.replace('#include <uv_pars_vertex>', INSIDE('uv_pars_vertex'))
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; varying vec3 vWNrm;
-#if defined( KIT ) || defined( CLOTH )
+#ifdef KIT
 varying vec3 vBind;
 #endif
-#ifdef CLOTH
-uniform sampler2D tNoise;
-#endif
-${mode === 'probe' ? FOLDS : ''}
 #ifdef BAKED_VERTEX
 attribute vec4 bl; centroid varying vec3 vBaked;
 #ifdef WORN
 centroid varying float vWear;
 #endif
 #endif`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef CLOTH\n{ vec4 am = armAt(position); transformed += normalize(normal) * (folds(am) - 0.005 * (1.0 - smoothstep(0.49, 0.535, am.x))); }\n#endif')
       .replace('#include <project_vertex>', `#include <project_vertex>
 vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWNrm = mat3(modelMatrix) * objectNormal;
-#if defined( KIT ) || defined( CLOTH )
+#ifdef KIT
 vBind = position;
 #endif
 #ifdef BAKED_VERTEX
@@ -379,22 +365,22 @@ vBaked = bl.rgb;
 vWear = bl.a;
 #endif
 #endif`);
-    let f = s.fragmentShader.replace('#include <uv_pars_fragment>', INSIDE('uv_pars_fragment')).replace('#include <common>', '#include <common>\n' + PARS + (mode === 'probe' ? FOLDS : ''))
+    let f = s.fragmentShader.replace('#include <uv_pars_fragment>', INSIDE('uv_pars_fragment')).replace('#include <common>', '#include <common>\n' + PARS + (mode === 'probe' ? CLOTH_PARS : ''))
       .replace('#include <lights_fragment_maps>', LIGHT_MAPS)
       // A sensor clips. Without a ceiling one sunlit pixel of polished steel blooms across the frame.
       .replace('#include <opaque_fragment>', 'outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(26.0));\n#include <opaque_fragment>')
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
         .replace(/envMapRotation \* reflectVec/g, 'envMapRotation * boxProject(reflectVec)'));
     // Cloth and skin scatter light past the terminator; without this, close flashes draw the mesh facets.
-    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction ); float dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;')
+    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction );\n#ifdef CLOTH\nfloat dotNL = dn > 0.1 ? dn : dn < -0.1 ? 0.0 : (dn + 0.1) * (dn + 0.1) / 0.4;\n#else\nfloat dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;\n#endif\n')
       // Highlights keep the true angle: past it the microfacet term divides by almost nothing and the outline lights up.
       .replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += saturate( dn ) * directLight.color *'));
     if (!layers) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + WORN_MAP + DUST_MAP).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef WORN\nroughnessFactor = mix(roughnessFactor, uChip.y, gChip); metalnessFactor = mix(metalnessFactor, uChip.z, gChip);\n#endif\nroughnessFactor = mix(roughnessFactor, 0.95, gDust); metalnessFactor *= 1.0 - gDust;\n#ifdef KIT\nroughnessFactor = mix(roughnessFactor, 0.34, gWetK * 0.85);\n#endif');
     if (chip) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (length(vViewPosition) < 9.0) normal = lift(-vViewPosition, normal, gChipH);');
     if (mode === 'probe') f = f.replace(DUST_MAP, DUST_MAP + CLOTH_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + CLOTH_NORMAL)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef CLOTH\nroughnessFactor = mix(mix(max(roughnessFactor, 0.92), roughnessFactor, cSkin), 0.66, cGlove); metalnessFactor *= cSkin;\n#endif')
+      .replace('#include <color_fragment>', '#ifndef CLOTH\n#include <color_fragment>\n#endif')
       // Woven cotton has no mirror edge, however close the flash.
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef CLOTH\nreflectedLight.directSpecular *= mix(mix(0.06, 0.5, cSkin), 0.22, cGlove);\n#endif');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef CLOTH\n#ifdef SLEEVE\nreflectedLight.directSpecular *= 0.10;\n#else\nreflectedLight.directSpecular *= 0.35;\n#endif\nreflectedLight.directDiffuse *= mix(0.62, 1.0, gShade); reflectedLight.indirectDiffuse *= pow(gShade, 1.5); reflectedLight.indirectSpecular *= gShade * 0.6;\n#endif');
     if (layers) {
       f = f.replace('#include <map_fragment>', LAYER_MAP)
         .replace('#include <roughnessmap_fragment>', LAYER_ROUGH)

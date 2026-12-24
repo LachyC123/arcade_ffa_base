@@ -5,9 +5,8 @@
 // follows once the gun has moved far enough, and it follows with weight.
 import * as THREE from 'three';
 import { Rig } from './ik.js';
-import { makePistol, holdGun, MUZZLE, EJECT, OPEN, SHUT, CURL, THUMB, GRIP, ON_TRIGGER, SPLAY } from './weapon.js';
+import { makePistol, holdGun, MUZZLE, EJECT, OPEN, SHUT, OWN } from './weapon.js';
 import * as H from './hands.js';
-import { roundOff } from './smooth.js';
 import { raySeg } from './hostile.js';
 import { CHEST, chest } from './gait.js';
 import { Spring, clamp, damp, lerp, noise1, rand, smooth, track, angDiff, pick } from './util.js';
@@ -16,14 +15,16 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 const GUN2CAM = Q().setFromAxisAngle(V(0, 1, 0), Math.PI / 2), YUP = V(0, 1, 0);
 const MAG = 8;
 const t1 = V(), t2 = V(), t3 = V(), q1 = Q(), q2 = Q(), m1 = new THREE.Matrix4();
-const TRIGGER = ON_TRIGGER, INDEXED = CURL.R[0];
+const { GRIP, CURL, THUMB, TRIGGER, SPLAY } = OWN, INDEXED = CURL.R[0];
 
 export class Player {
   constructor(game, armsGltf, gunGltf) {
     this.g = game; const w = (this.world = game.world);
     this.probe = Array.from({ length: 6 }, () => V()); this.mats = [];
     const dress = (m) => { const c = m.clone(); w.dynamic(c, this.probe); this.mats.push(c); return c; };
-    this.armsRoot = armsGltf.scene; this.armsRoot.traverse((o) => { if (o.isMesh) { if (o.isSkinnedMesh) o.geometry = roundOff(o.geometry, w.q.torchShadow > 600 ? 2 : 1); o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; o.material.userData.u.tNoise = { value: w.noise }; o.material.color.setScalar(1); o.castShadow = false; o.receiveShadow = true; } });
+    this.armsRoot = armsGltf.scene; const own = []; this.armsRoot.traverse((o) => { if (o.isMesh) own.push(o); });
+    const weave = own.find((o) => o.material.name === 'sleeve').material.map; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 8; weave.repeat.setScalar(1 / 0.264); weave.needsUpdate = true;
+    for (const o of own) { const sleeve = o.material.name === 'sleeve'; o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; if (sleeve) o.material.defines.SLEEVE = ''; Object.assign(o.material.userData.u, { tNoise: { value: w.noise }, tWeave: { value: weave } }); o.castShadow = false; o.receiveShadow = true; }
     w.scene.add(this.armsRoot); this.rig = new Rig(this.armsRoot);
     this.gun = makePistol(gunGltf, 'a', dress); this.gunRoot = this.gun.root; this.gunRoot.matrixAutoUpdate = false; this.gunRoot.traverse((o) => { o.castShadow = false; }); w.scene.add(this.gunRoot);
     this.brass = game.fx.stuckCase(); this.brass.material = dress(new THREE.MeshStandardMaterial({ color: 0x8a6a34, roughness: 0.42, metalness: 0.9 })); this.brass.scale.setScalar(0.86); this.brass.position.set(EJECT.x - 0.010, EJECT.y + 0.005, 0.001); this.brass.rotation.set(0.25, 0, 1.25); this.brass.castShadow = this.brass.receiveShadow = true; this.gunRoot.add(this.brass);
@@ -338,7 +339,7 @@ export class Player {
     // Bring the shoulders forward if either hand would overreach.
     const need = Math.max(this.reach('R', t3.copy(GRIP.R.p).applyMatrix4(M)), hand ? this.reach('L', hand.p) * 0.8 : this.reach('L', t3.copy(GRIP.L.p).applyMatrix4(M))); if (need > 0) { root.position.addScaledVector(this.aimDir, need); root.updateMatrixWorld(true); }
     this.finger = damp(this.finger ?? 0, a > 0.4 || this.sinceShot < 1.2 ? 1 : 0, 12, dt); const cur = CURL.R.map((r, i) => (i ? r : r.map((v, j) => lerp(INDEXED[j], TRIGGER[j] + this.trig * 9, this.finger)))); this.rig.fingers('R', cur, THUMB.R, lerp(SPLAY[0], SPLAY[1], this.finger));
-    holdGun(this.rig, 'R', M, t3.fromArray(POSE0.elbow).applyQuaternion(camQ)); holdGun(this.rig, 'L', M, t3.set(-POSE0.elbow[0], POSE0.elbow[1], POSE0.elbow[2]).applyQuaternion(camQ), hand); root.updateMatrixWorld(true);
+    holdGun(this.rig, 'R', M, t3.fromArray(POSE0.elbow).applyQuaternion(camQ), null, GRIP); holdGun(this.rig, 'L', M, t3.set(-POSE0.elbow[0], POSE0.elbow[1], POSE0.elbow[2]).lerp(t1.set(-1, 0.25, 0.35), hand?.lift || 0).applyQuaternion(camQ), hand, GRIP); root.updateMatrixWorld(true);
     if (this.heldMag.visible) { // the magazine is seated exactly when the hand reaches its `in` pose
       const h = this.rig.bones.L_Hand; if (!this.magLocal) { const o = H.resolve(this.rig, H.POSE.in, new THREE.Matrix4(), Q(), new THREE.Matrix4(), Q(), { p: V(), q: Q() }); this.magLocal = new THREE.Matrix4().compose(o.p, o.q, YONE).invert().multiply(this.magHome); }
       t1.setFromMatrixPosition(h.matrixWorld); this.heldMag.matrix.compose(t1, hand ? hand.q : h.getWorldQuaternion(q2), YONE).multiply(this.magLocal); this.heldMag.updateMatrixWorld(true);
@@ -359,7 +360,7 @@ export class Player {
 }
 const YONE = V(1, 1, 1);
 /** Where the pistol rests relative to the lens, and where the shoulders are behind it. */
-export const POSE0 = { hip: [0.05, -0.150, -0.325], ads: [0, -0.097, -0.335], chest: [0, -0.235, 0.14], elbow: [0.75, -1, 0.1] };
+export const POSE0 = { hip: [0.03, -0.158, -0.42], ads: [0, -0.105, -0.465], chest: [0, -0.10, 0.066], elbow: [0.5, -1, 0] };
 const nearest = (act, t) => { let p = act.keys[0].pose; for (const k of act.keys) if (k.t <= t) p = k.pose; return p; };
 
 /** Reflector pattern: hot centre, faint rings, soft spill. */

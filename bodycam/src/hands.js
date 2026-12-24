@@ -3,10 +3,10 @@
 // used depends on how stressed the operator is.
 import * as THREE from 'three';
 import { basis } from './ik.js';
-import { GRIP, CURL, THUMB } from './weapon.js';
+import { OWN } from './weapon.js';
 import { clamp, rand, smooth, smoother } from './util.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), { GRIP, CURL, THUMB } = OWN;
 /** pose from wrist position, knuckle direction and palm direction (left hand). */
 const pose = (space, p, f, palm, curl, thumb) => { const F = V(...f).normalize(), P = V(...palm); P.addScaledVector(F, -P.dot(F)).normalize(); return { space, p: V(...p), f: F, s: P.clone().cross(F).normalize(), curl, thumb }; };
 
@@ -18,7 +18,8 @@ export const POSE = {
   // magazine work (gun space). `in` is the hand position when the magazine is seated.
   in: pose('gun', [-0.052, -0.150, -0.048], [0.16, 0.92, 0.34], [-0.55, 0.25, 0.79], MAGC, TH_MAG),
   belt: pose('cam', [-0.205, -0.50, -0.06], [0.05, -0.92, -0.35], [0.95, 0, 0.25], LOOSE, TH_OPEN),
-  slide: pose('gun', [-0.064, 0.098, -0.080], [0.30, 0.02, 0.95], [0.05, -1, 0.06], [[44, 52, 28], [46, 54, 28], [48, 56, 30], [50, 58, 30]], TH_OPEN),
+  // over the top, with the elbow up and out: the forearm comes in level instead of folding the wrist
+  slide: { ...pose('gun', [-0.098, 0.100, -0.066], [0.66, -0.04, 0.75], [0.03, -1, 0.10], [[40, 56, 30], [44, 58, 30], [48, 60, 32], [50, 62, 32]], TH_OPEN), lift: 1 },
   // body business
   radio: pose('cam', [-0.215, -0.105, -0.045], [-0.15, 0.93, 0.32], [0.35, 0.2, 0.9], [[8, 10, 6], [62, 70, 38], [66, 74, 40], [70, 78, 42]], TH_MAG),
   // Holding the camera itself. `lens` space moves with the picture, so the fingers stay put in it while the world turns.
@@ -139,6 +140,6 @@ export function sample(rig, act, t, gunM, gunQ, camM, camQ, out) {
   // Long reaches travel in an arc rather than a straight line.
   const d = hA.p.distanceTo(hB.p); if (d > 0.12) { f.set(-0.35, 0.1, -0.5).applyQuaternion(camQ); out.p.addScaledVector(f, Math.sin(e * Math.PI) * d * 0.16); }
   const cu = a.pose.curl.map((r, j) => r.map((x, m) => x + (b.pose.curl[j][m] - x) * e)), th = a.pose.thumb.map((r, j) => r.map((x, m) => x + (b.pose.thumb[j][m] - x) * e));
-  rig.fingers('L', cu, th); return out;
+  out.lift = (a.pose.lift || 0) + ((b.pose.lift || 0) - (a.pose.lift || 0)) * e; rig.fingers('L', cu, th); return out;
 }
 export { basis };
