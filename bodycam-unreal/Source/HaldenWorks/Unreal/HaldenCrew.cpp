@@ -79,8 +79,8 @@ void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me)
 	}
 	// Up and about, the whole of you is only there as a shadow. On the floor it is a body like any other.
 	const bool bUp = Me->visible && Me->veiled, bDown = Me->visible && !Me->veiled; if (bUp) Place(*Own, *Me, false); else Hide(*Own); if (!bUp && !bDown) { Hide(*Shade); return; }
-	if (Shade->Mesh->bHiddenInGame != bUp) { Shade->Mesh->SetCastHiddenShadow(bUp); Shade->Mesh->SetHiddenInGame(bUp); for (UStaticMeshComponent* G : Shade->Gun) { G->SetCastHiddenShadow(bUp); G->SetHiddenInGame(bUp); } Shade->Mesh->SetAffectDynamicIndirectLighting(!bUp); }
-	if (Shade->Who != Me) Start(*Shade, { Me, false }); Place(*Shade, *Me, true);
+	if (Shade->Mesh->bHiddenInGame != bUp) { Shade->Mesh->SetCastHiddenShadow(bUp); Shade->Mesh->SetHiddenInGame(bUp); for (UStaticMeshComponent* G : Shade->Gun) { G->SetCastHiddenShadow(bUp); G->SetHiddenInGame(bUp); } Shade->Mesh->SetAffectDynamicIndirectLighting(!bUp); Shade->Pose.Whole(); if (bUp) { Shade->Pose.Leave(TEXT("L_Clavicle")); Shade->Pose.Leave(TEXT("R_Clavicle")); } } // the arms in front of the lens throw their own shadow; a second pair around them would only darken them
+	if (Shade->Who != Me) Start(*Shade, { Me, false }); Place(*Shade, *Me, bDown);
 }
 
 void FHaldenCrew::Wound(const hw::Body* Of, int32 Slot, const FVector4& At, const FVector4& Runs)

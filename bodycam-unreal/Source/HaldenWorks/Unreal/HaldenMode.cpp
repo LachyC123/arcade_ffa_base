@@ -96,7 +96,7 @@ AHaldenDirector::AHaldenDirector()
 	P.bOverride_MotionBlurAmount = true; P.MotionBlurAmount = 1.f; P.bOverride_MotionBlurMax = true; P.MotionBlurMax = 5.f; P.bOverride_MotionBlurTargetFPS = true; P.MotionBlurTargetFPS = 60;
 	P.bOverride_LumenSceneDetail = true; P.LumenSceneDetail = 2.f; P.bOverride_LumenFinalGatherQuality = true; P.LumenFinalGatherQuality = 1.5f; P.bOverride_LumenReflectionQuality = true; P.LumenReflectionQuality = 1.5f; P.bOverride_LumenMaxTraceDistance = true; P.LumenMaxTraceDistance = 12000.f;
 
-	Arms = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Arms")); Arms->SetupAttachment(Root); Arms->SetCastShadow(false); Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision); Arms->SetBoundsScale(3.f); Arms->bAffectDynamicIndirectLighting = false;
+	Arms = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Arms")); Arms->SetupAttachment(Root); Arms->SetCastShadow(true); Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision); Arms->SetBoundsScale(3.f); Arms->bAffectDynamicIndirectLighting = false;
 	Torch = CreateDefaultSubobject<USpotLightComponent>(TEXT("Torch")); Torch->SetupAttachment(Root); Torch->SetMobility(EComponentMobility::Movable); Torch->IntensityUnits = ELightUnits::Candelas; Torch->Intensity = 62.f; Torch->AttenuationRadius = 3400.f; Torch->OuterConeAngle = 26.36f; Torch->InnerConeAngle = 11.86f; Torch->SourceRadius = 0.9f; Torch->LightColor = FColor(0xf2, 0xf6, 0xff); Torch->bUseInverseSquaredFalloff = true; Torch->SetVisibility(false);
 }
 
@@ -120,8 +120,8 @@ void AHaldenDirector::BeginPlay()
 
 	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Halden/Gun/SK_Arms.SK_Arms"))) { Arms->SetSkinnedAssetAndUpdate(M); In->Arms.Bind(Arms, In->Player->rig); UE_LOG(LogHalden, Display, TEXT("Arms: %d bones the core does not know, joints off by at most %.2f cm"), In->Arms.Unknown, In->Arms.Off); if (In->Arms.Off > 1.0) UE_LOG(LogHalden, Error, TEXT("The arms came in turned or scaled wrongly")); } else UE_LOG(LogHalden, Error, TEXT("Missing SK_Arms"));
 	const hw::Json Pistol = ReadJson(TEXT("gun/pistol.json")); const char* Parts[6] = { "Body", "Slide", "Hammer", "Trigger", "Mag", "Round" };
-	for (int32 i = 0; i < 6; i++) { const FString N = UTF8_TO_TCHAR(Parts[i]); Gun.Add(Piece(*(TEXT("Pistol_") + N), *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), *N, *N), false)); const hw::Json& H = Pistol["parts"][Parts[i]]["home_cm"]; In->Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; }
-	Gun.Add(Piece(TEXT("Pistol_Light"), TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight"), false)); Gun.Add(Piece(TEXT("Pistol_HeldMag"), TEXT("/Game/Halden/Gun/SM_Pistol_Mag.SM_Pistol_Mag"), false));
+	for (int32 i = 0; i < 6; i++) { const FString N = UTF8_TO_TCHAR(Parts[i]); Gun.Add(Piece(*(TEXT("Pistol_") + N), *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), *N, *N), true)); const hw::Json& H = Pistol["parts"][Parts[i]]["home_cm"]; In->Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; }
+	Gun.Add(Piece(TEXT("Pistol_Light"), TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight"), false)); Gun.Add(Piece(TEXT("Pistol_HeldMag"), TEXT("/Game/Halden/Gun/SM_Pistol_Mag.SM_Pistol_Mag"), true));
 	Glass = Gun[6]->CreateDynamicMaterialInstance(1);
 	for (UStaticMeshComponent* C : Gun) { C->SetBoundsScale(3.f); C->bAffectDynamicIndirectLighting = false; }
 	for (auto& L : In->Doors->all) { const FString N = UTF8_TO_TCHAR(L->mesh.c_str()); UStaticMeshComponent* C = Piece(*N, *FString::Printf(TEXT("/Game/Halden/Level/%s.%s"), *N, *N), true); C->ComponentTags.Add(TEXT("door")); Leaves.Add(C); }
@@ -151,6 +151,7 @@ void AHaldenDirector::StandAt(double X, double Y, double FacingDeg, double Pitch
 void AHaldenDirector::Light(bool bBaked)
 {
 	auto Set = [](const TCHAR* Name, int32 V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name)) C->Set(V, ECVF_SetByGameOverride); };
+	Set(TEXT("r.Shadow.Virtual.AllowScreenOverflowMessages"), 0); // a yellow line across the picture is not for the player
 	if (!FParse::Param(FCommandLine::Get(), TEXT("HaldenEpic"))) { Set(TEXT("sg.GlobalIlluminationQuality"), 2); Set(TEXT("sg.ReflectionQuality"), 2); } // one step below the top: half as fast again, and next to no difference in the picture
 	if (In) In->bBaked = bBaked; Set(TEXT("r.DynamicGlobalIlluminationMethod"), bBaked ? 0 : 1); Set(TEXT("r.ReflectionMethod"), bBaked ? 2 : 1); if (Shared) UKismetMaterialLibrary::SetScalarParameterValue(this, Shared, TEXT("Baked"), bBaked ? 1.f : 0.f);
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It) { if (USkyLightComponent* S = It->FindComponentByClass<USkyLightComponent>()) { S->SetVisibility(!bBaked); if (!bBaked) S->RecaptureSky(); } if (It->ActorHasTag(TEXT("LampLight"))) It->SetActorHiddenInGame(bBaked); }
@@ -291,13 +292,13 @@ hw::Input AHaldenDirector::FInside::Drive()
 void AHaldenDirector::FInside::Beside()
 {
 	if (!Close) return; hw::Body* B = nullptr; for (hw::Person* X : Game.crowd) if (X == Close && !X->retired) B = X->flesh(); if (!B) { Close = nullptr; bCut = true; return; }
-	const hw::V3 At = B->mid + hw::V3(0, 0.12, 0); hw::Cam& C = Game.cam; for (double A : { Side, Side + 0.7, Side - 0.7, Side + 1.5, Side - 1.5, Side + 2.4, Side - 2.4, Side + 3.1 }) { const double Y = B->yaw + A; C.p = At + hw::V3(std::sin(Y) * 1.9, 0.18, std::cos(Y) * 1.9); if (Game.world.clear(At, C.p)) break; }
+	const hw::V3 At = B->mid + hw::V3(0, 0.12, 0); hw::Cam& C = Game.cam; bool bRoom = false; for (double Far : { 1.9, 1.3 }) for (double A : { Side, Side + 0.7, Side - 0.7, Side + 1.5, Side - 1.5, Side + 2.4, Side - 2.4, Side + 3.1 }) { if (bRoom) break; const double Y = B->yaw + A; const hw::V3 Out(std::sin(Y), 0, std::cos(Y)); C.p = At + Out * Far + hw::V3(0, 0.18, 0); bRoom = Game.world.clear(At, At + Out * (Far + 0.25) + hw::V3(0, 0.2, 0)) && Game.world.clear(C.p, At); } if (!bRoom) { Close = nullptr; bCut = true; return; }
 	hw::V3 D = At - C.p; D.norm(); C.q = hw::Q4::axis(hw::V3(0, 1, 0), std::atan2(-D.x, -D.z)) * hw::Q4::axis(hw::V3(1, 0, 0), std::asin(D.y)); C.up();
 }
 void AHaldenDirector::Watch(float Dt)
 {
 	FInside& I = *In; if (I.bStart) { I.bStart = false; FHaldenDesk& D = I.Desk; const FHaldenDesk Was = D; D.Size = 5; D.Target = 2; D.bBomb = false; Press(FHaldenDesk::Go); D.Size = Was.Size; D.Target = Was.Target; D.bBomb = Was.bBomb; I.Player->setTorch(true, true); } // one frame after the picture of the menu
-	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) return; I.WatchT += Dt; I.Took += Dt; I.Drawn++; if (I.WatchT < 0) return; I.WatchT = I.WatchAt == 0 ? -5.0 : -1.8;
+	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) return; I.WatchT += Dt; if (I.WatchT > -1.3) { I.Took += Dt; I.Drawn++; } if (I.WatchT < 0) return; // the first half second after a picture is the picture being written, not the game I.WatchT = I.WatchAt == 0 ? -5.0 : -1.8;
 	const TCHAR* What = I.Desk.Page == FHaldenDesk::Title ? TEXT("title") : I.Close ? TEXT("beside") : I.Player->dead ? TEXT("theirs") : TEXT("own"); UE_LOG(LogHalden, Display, TEXT("Watch %02d, %s: %.1f frames a second, %d people; graphics card %.1f ms"), I.WatchAt, What, I.Drawn / FMath::Max(I.Took, 0.001), int32(I.Game.crowd.size()), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0;
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("%02d_%s.png"), I.WatchAt, What), true, false); if (I.WatchAt == 0) I.bStart = true;
 	const bool bWas = !!I.Close; I.Close = nullptr; if (!bWas && I.WatchAt > 0 && I.Game.match) { std::vector<hw::Person*> L; for (hw::Person* X : I.Game.crowd) if (!X->retired && X->flesh() && X != I.Player) L.push_back(X); if (!L.empty()) { I.Close = L[size_t(I.WatchAt * 7 / 2) % L.size()]; I.Side = (I.WatchAt / 2) % 3 * 1.1 - 0.5; } } I.bCut = true;

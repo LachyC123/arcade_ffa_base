@@ -22,7 +22,8 @@ void FHaldenBody::Leave(const TCHAR* Name)
 
 void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
 {
-	if (!Mesh || !Bone.Num()) return; Mesh->SetWorldLocationAndRotation(Anchor, FQuat::Identity);
+	if (!Mesh || !Bone.Num()) return; Rig.root.world(); // the fingers and all else that was only turned, not placed: the browser does this on its own before it draws
+	Mesh->SetWorldLocationAndRotation(Anchor, FQuat::Identity);
 	if (Mesh->BoneSpaceTransforms.Num() != Bone.Num()) return;
 	for (int32 i = 0; i < Bone.Num(); i++)
 	{
