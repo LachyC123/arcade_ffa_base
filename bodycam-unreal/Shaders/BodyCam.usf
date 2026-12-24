@@ -3,7 +3,7 @@
 #include "/Engine/Private/Common.ush"
 
 float4 OutSize; // width, height, 1 / width, 1 / height of what is drawn
-SamplerState Smooth, Exact;
+SamplerState Smooth; SamplerState Exact;
 #define PIXEL(p) float2 vUv = float2(p.x * OutSize.z, 1.0 - p.y * OutSize.w); float2 fc = float2(p.x, OutSize.y - p.y)
 float4 pic(Texture2D t, float2 uv) { return t.SampleLevel(Smooth, float2(uv.x, 1.0 - uv.y), 0); }
 float ign(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
@@ -47,7 +47,7 @@ void UpPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 }
 
 // ---- exposure
-Texture2D LastExposure; float Dt, Fresh;
+Texture2D LastExposure; float Dt; float Fresh;
 void MeterPS(float4 p : SV_POSITION, out float4 o : SV_Target0) { // centre weighted, like a real camera
 	PIXEL(p); float w = lerp(0.25, 1.0, smoothstep(0.75, 0.1, length(vUv - 0.5))); float3 c = pic(Src, vUv).rgb; float2 cast = clamp(log2(max(c.rb, 1e-4) / max(c.g, 1e-4)), -1.5, 1.5);
 	o = float4(log2(max(lumOf(c), 1e-4)) * w, w, cast * w);
@@ -62,9 +62,9 @@ void ExposePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 }
 
 // ---- lens, sensor noise and image processor
-Texture2D Bloom, Local, Exposure, Prev;
+Texture2D Bloom; Texture2D Local; Texture2D Exposure; Texture2D Prev;
 float starved() { return clamp((-5.6 - Exposure.Load(int3(1, 0, 0)).r) * 0.30, 0.20, 1.25); } // 0.2 next to the big windows, above 1 in the dark corridor
-float Fisheye, Time, Dazed, Glitch, Flash, Smudge, Levels, Around, WetLens; float3 Cover, Band; int FaceN;
+float Fisheye; float Time; float Dazed; float Glitch; float Flash; float Smudge; float Levels; float Around; float WetLens; float3 Cover; float3 Band; int FaceN;
 float4 Drops[12]; float4 Faces[11];
 static float gBand = 1.0;
 float hash(float2 p) { float3 q = frac(float3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
@@ -144,7 +144,7 @@ void SettlePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 
 // ---- video compression, the way H.264 does it: every 16 pixel block is guessed from the last frame sent, moved to where the camera turned to;
 // only the difference is turned into 8 x 8 waves, rounded, and added back.
-Texture2D Last, Move; float4 FullSize; float2 Dir; float Stage, Key, Rounding, Span; // Span: rendered frames since the last one that was recorded
+Texture2D Last; Texture2D Move; float4 FullSize; float2 Dir; float Stage; float Key; float Rounding; float Span; // Span: rendered frames since the last one that was recorded
 void MovePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float asp = FullSize.x * FullSize.w; float2 a = vUv; { float2 q = (a - 0.5) * float2(asp, 1.0); float r2 = dot(q, q), rc = 0.25 * (asp * asp + 1.0), k = Fisheye; q *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); a = q / float2(asp, 1.0) + 0.5; }
 	float z = deviceZ(a); if (ConvertFromDeviceZ(z) < 100.0) { o = float4(0, 0, 0, 1); return; }
