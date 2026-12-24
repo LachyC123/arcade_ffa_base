@@ -1,5 +1,6 @@
 #include "HaldenHud.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
@@ -17,7 +18,7 @@ static FString Say(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str(
 void SHaldenSheet::Construct(const FArguments&)
 {
 	const TCHAR* Files[4] = { TEXT("Barlow_500Medium.ttf"), TEXT("BarlowSemiCondensed_600SemiBold.ttf"), TEXT("BarlowSemiCondensed_700Bold.ttf"), TEXT("B612Mono_400Regular.ttf") };
-	for (int32 i = 0; i < 4; i++) { const FString Made = FPaths::ProjectDir() / TEXT("Import/fonts") / Files[i], Packed = FPaths::ProjectContentDir() / TEXT("HaldenData/fonts") / Files[i]; Fonts[i] = FSlateFontInfo(FPaths::FileExists(Made) ? Made : Packed, 12.f); }
+	for (int32 i = 0; i < 4; i++) { const FString Made = FPaths::ProjectDir() / TEXT("Import/fonts") / Files[i], Packed = FPaths::ProjectContentDir() / TEXT("HaldenData/fonts") / Files[i]; Fonts[i] = FSlateFontInfo(MakeShared<const FStandaloneCompositeFont>(NAME_None, FPaths::FileExists(Made) ? Made : Packed, EFontHinting::Default, EFontLoadingPolicy::LazyLoad), 12.f); }
 	Round = MakeUnique<FSlateRoundedBoxBrush>(FLinearColor::White, FVector2f(16.f, 16.f)); SetVisibility(EVisibility::HitTestInvisible); ForceVolatile(true);
 }
 int32 SHaldenSheet::OnPaint(const FPaintArgs& Args, const FGeometry& On, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
@@ -50,7 +51,7 @@ void FHaldenDesk::Load()
 }
 void FHaldenDesk::Save() const
 {
-	const FString& F = GGameUserSettingsIni; GConfig->SetBool(SECTION, TEXT("Bomb"), bBomb, F); GConfig->SetInt64(SECTION, TEXT("Size"), Size, F); GConfig->SetInt64(SECTION, TEXT("Target"), Target, F); GConfig->SetInt64(SECTION, TEXT("Level"), Level, F); GConfig->SetBool(SECTION, TEXT("ScoreAlways"), bAlways, F); GConfig->SetBool(SECTION, TEXT("Blood"), bBlood, F); GConfig->SetBool(SECTION, TEXT("SoftFlash"), bSoft, F); GConfig->SetBool(SECTION, TEXT("Subtitles"), bSubs, F); GConfig->SetFloat(SECTION, TEXT("Look"), Look, F); GConfig->SetFloat(SECTION, TEXT("Volume"), Loud, F); GConfig->SetBool(SECTION, TEXT("BakedLight"), bBaked, F); GConfig->Flush(false, F);
+	const FString& F = GGameUserSettingsIni; GConfig->SetBool(SECTION, TEXT("Bomb"), bBomb, F); GConfig->SetInt(SECTION, TEXT("Size"), Size, F); GConfig->SetInt(SECTION, TEXT("Target"), Target, F); GConfig->SetInt(SECTION, TEXT("Level"), Level, F); GConfig->SetBool(SECTION, TEXT("ScoreAlways"), bAlways, F); GConfig->SetBool(SECTION, TEXT("Blood"), bBlood, F); GConfig->SetBool(SECTION, TEXT("SoftFlash"), bSoft, F); GConfig->SetBool(SECTION, TEXT("Subtitles"), bSubs, F); GConfig->SetFloat(SECTION, TEXT("Look"), Look, F); GConfig->SetFloat(SECTION, TEXT("Volume"), Loud, F); GConfig->SetBool(SECTION, TEXT("BakedLight"), bBaked, F); GConfig->Flush(false, F);
 }
 static const int32 TARGETS[4] = { 2, 3, 4, 6 };
 void FHaldenDesk::Press(int32 B)
