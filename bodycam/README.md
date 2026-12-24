@@ -18,6 +18,10 @@ They fight from cover: hide, lean or stand up to shoot, and move after a few loo
 
 Nothing is drawn on the screen when you are hit. The blow throws the camera away from where the shot came from, the picture tears for a moment, the sound goes dull, and a leg, an arm or the plate each take it differently. A near miss cracks past the ear on its side and the body ducks away from it.
 
+Wounds show on the others too. A hit arm hangs or is held to the belly while they shoot one-handed, a hit leg limps, and some who go down crawl for a moment. They tap a shoulder before moving together, lower the gun when a friend crosses in front, put a hand on the wall at a corner, flinch when someone next to them drops, and may kneel to check on them afterwards.
+
+Looking down shows your own vest, legs and boots. Small things on the floor and on tables move when shot, kicked or fallen on, and windows crack and break. All of it is put back for the next round.
+
 If flashes bother you, set **Muzzle flash** in the menu to Softer.
 
 ## Controls
@@ -57,6 +61,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
 | `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
 | `src/gait.js`, `src/legs.js` | Walking from motion capture, feet that stay where they are put |
+| `src/loose.js` | Things that can be knocked about, and glass that breaks |
 | `src/fx.js`, `src/blood.js`, `src/paper.js` | Muzzle flash, smoke, sparks, dust, dripping water, blood, loose paper |
 | `src/audio.js` | Recorded and synthesised sounds, and where they come from |
 | `src/mic.js` | The camera's microphone, and the noise of the camera being moved |
@@ -72,6 +77,8 @@ The camera then does what a small sensor and a cheap recorder do: a wide lens, o
 ## The pistol
 
 It follows a Walther P38: 8 rounds, an open-topped slide, and cases thrown to the left. The slide opens in 11 ms and shuts by 31 ms. The gun gets three separate blows (the shot, the slide reaching its stop, the slide closing), peaks about 50 ms after the shot and is back on target after about a quarter of a second.
+
+Now and then, more often when it is hot, a case gets stuck in the slide and the gun stops. Your hands clear it by themselves; you only have to stay alive.
 
 ## The sound
 

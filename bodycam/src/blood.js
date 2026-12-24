@@ -139,7 +139,7 @@ export class Blood {
   /** Cloth soaks, drops follow whoever is still walking, and a pool starts once a body lies still. */
   tend(h, dt) {
     const L = h.wounds; if (!L?.length) return; h.bled = (h.bled || 0) + dt; for (const w of L) {
-      w.r += (w.to * (h.down ? 1.3 : 0.9) - w.r) * (1 - Math.exp(-dt * 0.10 * w.k)); if ((w.drip -= dt) > 0) continue; const quick = h.down && h.fell < 1.3; w.drip = quick ? rand(0.05, 0.16) : h.down ? 1e9 : rand(0.5, 1.7) * (1 + h.bled * 0.05); if (h.down && !quick) continue;
+      w.r += (w.to * (h.down ? 1.3 : 0.9) - w.r) * (1 - Math.exp(-dt * 0.10 * w.k)); if ((w.drip -= dt) > 0) continue; const quick = h.down && h.fell < 1.3; const drag = h.down && h.rag?.gasp?.crawl && !h.rag.done; w.drip = quick ? rand(0.05, 0.16) : drag ? rand(0.12, 0.4) : h.down ? (h.rag?.linger ? 0.5 : 1e9) : rand(0.5, 1.7) * (1 + h.bled * 0.05); if (h.down && !quick && !drag) continue;
       w.b.localToWorld(p1.copy(w.at)); this.fling(p1.clone(), p2.copy(h.vel).multiplyScalar(h.down ? 0.2 : 0.7).add(d1.set(gauss(), rand(-0.4, 0.5), gauss()).multiplyScalar(quick ? 0.8 : 0.18)), rand(0.0016, 0.0032)); }
     if (h.down) { h.fell = (h.fell || 0) + dt; if (!h.pooled && h.fell > (h.poolAt ||= rand(2.4, 4.2))) { h.pooled = true; const w = L.reduce((a, b) => (b.head || (!a.head && b.to > a.to) ? b : a)); w.b.localToWorld(p1.copy(w.at)); this.pool(p1.x + rand(-0.05, 0.05), p1.z + rand(-0.05, 0.05), (w.head ? 0.50 : w.limb ? 0.27 : 0.42) * rand(0.8, 1.2), rand(0.022, 0.045)); } }
     if ((h.dressT = (h.dressT || 0) - dt) < 0) { h.dressT = 0.12; this.dress(h); }

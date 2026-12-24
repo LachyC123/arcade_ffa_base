@@ -64,6 +64,7 @@ export class Legs {
     // Standing still: one foot at a time, the one that is furthest from where it should be.
     if (worst && !F[0].step && !F[1].step && (this.wait <= 0 || score > 3)) this.begin(worst, o, 1);
     const lift = F[0].step || F[1].step, other = lift && (F[0].step ? F[1] : F[0]); if (lift) { a.copy(other.out).sub(pos).setY(0); const l = a.length(); a.multiplyScalar(l > 0.16 ? 0.16 / l : 1).multiplyScalar(0.30 * Math.sin(Math.PI * clamp(lift.t, 0, 1))); } else a.set(0, 0, 0);
+    if (o.shift) a.add(o.shift); // off the bad leg
     this.lean.x = damp(this.lean.x, a.x, 11, dt); this.lean.z = damp(this.lean.z, a.z, 11, dt); // weight over the leg that stays
 
     // The pelvis goes as low as asked, and lower when a leg would not reach.

@@ -1,6 +1,7 @@
 // Loads the baked level and answers spatial questions about it.
 // Map space is (x, y) with y north; three.js space is (x, up, -y).
 import * as THREE from 'three';
+import { LOOSE } from './loose.js';
 import { Rays } from './rays.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patch, noiseTexture, softShadows, SURFACES, DETAILS } from './materials.js';
@@ -69,7 +70,7 @@ export class World {
     await this.buildMeshes(meta.meshes);
     progress(0.55, 'SURFACES');
     await this.buildProps(meta.props, (k) => progress(0.55 + 0.25 * k, 'PROPS'));
-    this.shadowCasters(); this.sills(); this.rays = new Rays(this.solids);
+    this.shadowCasters(); this.sills(); this.rays = new Rays(this.solids.filter((m) => !m.userData.loose)); // what can move is asked separately
   }
 
   // ---------------------------------------------------------------- detail levels
@@ -94,14 +95,19 @@ export class World {
     const by = new Map(), v = new THREE.Vector3();
     for (const m of this.solids) {
       if (!m.castShadow || m.material.alphaTest > 0) continue; m.castShadow = false; const z = m.userData.zone || 'ext', g = m.geometry, P = g.attributes.position, L = m.userData.lod, [s, n] = L ? L[Math.min(2, L.length - 1)] : [0, g.index.count]; if (!by.has(z)) by.set(z, { p: [], i: [], n: 0 });
-      const o = by.get(z), map = new Map(), idx = g.index.array; m.updateMatrix && m.matrixAutoUpdate && m.updateMatrix();
+      const o = by.get(z), map = new Map(), idx = g.index.array; if (m.userData.loose) m.userData.cast = { o, s: o.i.length, n }; m.updateMatrix && m.matrixAutoUpdate && m.updateMatrix();
       for (let k = s; k < s + n; k++) { let t = map.get(idx[k]); if (t === undefined) { t = o.n++; map.set(idx[k], t); v.fromBufferAttribute(P, idx[k]).applyMatrix4(m.matrix); o.p.push(v.x, v.y, v.z); } o.i.push(t); }
     }
     const mat = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide, colorWrite: false, depthWrite: false }); this.casters = [];
     for (const [z, o] of by) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(o.i), 1)); g.computeBoundingSphere(); g.setDrawRange(0, 0);
+      const g = (o.g = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(o.i), 1)); g.computeBoundingSphere(); g.setDrawRange(0, 0);
       const c = new THREE.Mesh(g, mat); c.name = 'shadow/' + z; c.matrixAutoUpdate = false; c.castShadow = true; c.onBeforeShadow = () => g.setDrawRange(0, Infinity); c.onAfterShadow = () => g.setDrawRange(0, 0); this.scene.add(c); this.casters.push(c);
     }
+  }
+
+  /** A prop on the move throws its own shadow and is taken out of the room's. `on` false puts it back. */
+  castAlone(m, on) {
+    const C = m.userData.cast; if (!C || !!C.kept === on) return; const I = C.o.g.index, A = I.array; if (on) { C.kept = A.slice(C.s, C.s + C.n); A.fill(0, C.s, C.s + C.n); } else { A.set(C.kept, C.s); C.kept = null; } I.addUpdateRange(C.s, C.n); I.needsUpdate = true; m.castShadow = on;
   }
 
   // ---------------------------------------------------------------- lighting
@@ -332,13 +338,13 @@ export class World {
     this.lib = lib; const light = await lods; for (const n of names) lib[n].forEach((u, i) => { u.userData.lod = this.stack(u.geometry, light[n][i]); });
     const mats = new Map(), M = new THREE.Matrix4(), chk = new THREE.Vector3();
     let bad = 0, odd = "";
-    this.props = []; this.hung = [];
+    this.props = []; this.hung = []; this.movable = [];
     for (const p of list) {
       const units = lib[p.n], zone = this.zones[p.zone];
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r * Math.PI / 180).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), p.t * Math.PI / 180));
       M.compose(new THREE.Vector3(...p.p), q, new THREE.Vector3(p.s, p.s, p.s));
       const total = units.reduce((s, u) => s + u.geometry.attributes.position.count, 0);
-      let off = 0;
+      let off = 0; const own = LOOSE[p.n] ? { name: p.n, meshes: [], rot: q } : null; if (own) this.movable.push(own);
       for (const u of units) {
         const n = u.geometry.attributes.position.count, g = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(u.geometry.attributes)) if (k !== 'tangent' && !k.startsWith('color')) g.setAttribute(k, a);
@@ -355,8 +361,8 @@ export class World {
         const mesh = new THREE.Mesh(g, mats.get(key));
         mesh.matrixAutoUpdate = false; mesh.matrix.multiplyMatrices(M, u.matrixWorld); mesh.matrixWorldNeedsUpdate = true;
         mesh.castShadow = mesh.receiveShadow = true;
-        mesh.userData.surface = 'prop'; mesh.userData.prop = p.n; mesh.userData.zone = p.zone;
-        const L = (mesh.userData.lod = u.userData.lod), sc = mesh.matrix.getMaxScaleOnAxis(); g.computeBoundingSphere(); const at = g.boundingSphere.center.clone().applyMatrix4(mesh.matrix), rad = g.boundingSphere.radius * sc; g.setDrawRange(...L[Math.min(2, L.length - 1)]);
+        mesh.userData.surface = 'prop'; mesh.userData.prop = p.n; mesh.userData.zone = p.zone; if (own) { mesh.userData.loose = true; own.meshes.push(mesh); }
+        const L = (mesh.userData.lod = u.userData.lod), sc = mesh.matrix.getMaxScaleOnAxis(); g.computeBoundingSphere(); const at = g.boundingSphere.center.clone().applyMatrix4(mesh.matrix), rad = g.boundingSphere.radius * sc; g.setDrawRange(...L[Math.min(2, L.length - 1)]); mesh.userData.at = at;
         mesh.onBeforeRender = (r, s, cam) => { g.setDrawRange(...this.level(L, PROP_ERR, cam, at, rad, p.s)); };
         if (p.n === 'hanging_industrial_lamp') { mesh.frustumCulled = false; this.hung.push({ m: mesh, base: mesh.matrix.clone(), at: new THREE.Vector3(p.p[0], 8.05, p.p[2]), k: p.p[0] + p.p[2] * 1.3, w: 1.95 }); }
         off += n;
@@ -384,6 +390,12 @@ export class World {
         }
     });
   }
+
+  /** A piece of furniture that has moved no longer stands in the way where it was. */
+  unbox(b) { if (b.off) return; b.off = true; this.boxes.splice(this.boxes.indexOf(b), 1); for (const l of this.grid.values()) { const i = l.indexOf(b); if (i >= 0) { l.splice(i, 1); (b.cells ||= []).push(l); } } }
+  rebox(b) { if (!b.off) return; b.off = false; this.boxes.push(b); for (const l of b.cells) l.push(b); b.cells = []; }
+  /** Whether anything solid stands within r of a point. */
+  nearSolid(p, r) { const x = p.x, y = -p.z; for (const b of this.boxes) { if (b.z0 > p.y + r || b.z1 < p.y - r) continue; const dx = x - b.x, dy = y - b.y, u = Math.abs(dx * b.c + dy * b.s) - b.hx, v = Math.abs(-dx * b.s + dy * b.c) - b.hy; if (u < r && v < r) return true; } return false; }
 
   /** Push a vertical capsule out of the level. Mutates pos (three.js space). */
   resolve(pos, r, low = 0.3, high = 1.6) {

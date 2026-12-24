@@ -19,7 +19,7 @@ export class Soldier extends Hostile {
   /** o: { team, name, level, n } */
   constructor(game, match, gltf, clips, gun, pos, yaw, skin, o) {
     super(game, gltf, clips, gun, pos, yaw, skin); this.m = match; this.team = o.team; this.name = o.name; this.id = o.n; this.lv = LEVELS[o.level] || LEVELS.normal;
-    Object.assign(this, { state: 'guard', target: null, fake: null, aw: new Map(), senseT: rand(0.12), skill: rand(0.78, 1.12) / this.lv.aim, nerve: rand(0.25, 1), fear: 0, armour: 0.72, turnK: this.lv.turn, job: null, holdT: 0, chase: null, chaseT: 0, scan: rand(100), work: 0, alertT: 0, pauseT: 0, nest: null, oldNest: null, hold: null, sup: 0, supT: 0, breakT: 0, callT: 0 }); this.fingerPose();
+    Object.assign(this, { state: 'guard', target: null, fake: null, aw: new Map(), senseT: rand(0.12), skill: rand(0.78, 1.12) / this.lv.aim, nerve: rand(0.25, 1), fear: 0, armour: 0.72, turnK: this.lv.turn, job: null, holdT: 0, chase: null, chaseT: 0, scan: rand(100), work: 0, alertT: 0, pauseT: 0, shock: null, block: 0, blockT: rand(0.2), backT: rand(2, 6), wallT: rand(1, 4), friend: null, nest: null, oldNest: null, hold: null, sup: 0, supT: 0, breakT: 0, callT: 0 }); this.fingerPose();
   }
   get foe() { return this.target || this.fake || this.g.player; }
   fingerPose() { super.fingerPose(); }
@@ -44,9 +44,31 @@ export class Soldier extends Hostile {
     this.sense(dt); if (this.target && (this.target.dead || M.phase === 'post')) { this.target = null; this.state = 'guard'; this.goal = null; this.nest = null; this.pauseT = rand(0.4, 1.0); this.stateT = 0; }
     let want = 0, look = null, aim = false; if (this.target) [want, look, aim] = this.fight(dt); else if (M.phase === 'live') [want, look, aim] = this.duty(dt); else aim = this.alertT > 0;
     if (this.hurtSlow > 0) want *= 1 - this.hurtSlow * 0.6; if (this.pauseT > 0) want = 0;
-    this.steer(dt, want); if (!look && this.speed < 0.35) look = this.sweep(); this.orient(dt, look, aim, !!this.target);
+    this.steer(dt, want); if (!look && this.speed < 0.35) look = this.sweep();
+    this.nurse(dt, !this.target && this.alertT <= 0); aim = this.manners(dt, aim); this.orient(dt, look, aim, !!this.target);
   }
 
+  /** What people do around each other: the muzzle goes down when a friend walks through it, eyes go to whoever has just been hit, and back to the one behind. */
+  manners(dt, aim) {
+    if ((this.blockT -= dt) < 0) { this.blockT = 0.09; const near = this.target ? 2.4 : 5; for (const f of this.m.mates(this)) { a.copy(f.pos).sub(this.pos).setY(0); const d = a.length(); if (d > 0.3 && d < near && !(this.seen && this.dist < d) && Math.abs(angDiff(Math.atan2(a.x, a.z), this.aimYaw)) < 0.10 + 0.34 / d) { this.block = 0.4; break; } } }
+    if ((this.block -= dt) > 0) aim = false;
+    const S = this.shock, G = this.glance; if (S && (S.t -= dt) > 0) { if (!this.seen) { const y = Math.atan2(S.who.mid.x - this.pos.x, S.who.mid.z - this.pos.z); G.yaw = clamp(angDiff(y, this.aimYaw), -1.25, 1.25); G.pitch = clamp(1.1 / Math.max(1, this.pos.distanceTo(S.who.pos)), 0.1, 0.6); G.t = 0.1; } } else this.shock = null;
+    if (!this.target && this.speed > 0.5 && (this.backT -= dt) < 0) { // still behind me?
+      this.backT = rand(4, 9); let best = null, bd = 9; for (const f of this.m.mates(this)) { const d = f.pos.distanceTo(this.pos), y = Math.abs(angDiff(Math.atan2(f.pos.x - this.pos.x, f.pos.z - this.pos.z), this.aimYaw)); if (d < bd && y > 0.7) { bd = d; best = f; } } if (best) { const y = angDiff(Math.atan2(best.pos.x - this.pos.x, best.pos.z - this.pos.z), this.aimYaw); G.yaw = clamp(y, -1.25, 1.25); G.pitch = 0; G.t = rand(0.45, 0.8); }
+    }
+    return aim;
+  }
+  /** Someone on this side has just gone down. The closer, the harder it lands. */
+  lost1(x) {
+    const d = x.pos.distanceTo(this.pos), k = clamp(1.25 - d / 8, 0.15, 1); this.startle(0.3 + 0.55 * k); this.fear = clamp(this.fear + 0.32 * k * (1.25 - this.nerve * 0.6), 0, 1); const body = x === this.g.player ? x.body : x; this.shock = body && { who: body, t: rand(0.5, 1.1) * (0.5 + k * 0.7) }; this.react = Math.max(this.react, rand(0.1, 0.4) * k); if (body) this.friend = body;
+    if (d < 3.4 && !this.goal && !this.nest) { a.copy(this.pos).sub(x.pos).setY(0); if (a.lengthSq() < 0.01) a.set(rand(-1, 1), 0, rand(-1, 1)); a.normalize().multiplyScalar(rand(0.7, 1.3)).add(this.pos); if (this.world.walkable(a.x, a.z)) { this.go(a.clone()); this.creep = true; } } // a step away from it, low
+  }
+  /** A hand on the shoulder from behind: ready when you are. */
+  tapped(by) { this.sp.p.kick(0.9); this.sp.r.kick(rand(-0.8, 0.8)); this.eyeOn = by; this.eyeT = 0.55; this.nodT = 0.8; this.fid = null; this.fuss = 1.6; }
+  /** The wall within reach on the free side, if there is one. */
+  wall() {
+    const y = this.yaw, o = V(this.pos.x, 1.22 - this.low * 0.42, this.pos.z); for (const t of [1.2, 0.75, 1.65]) { const H = this.world.raycast(o, a.set(Math.sin(y + t), 0, Math.cos(y + t)), 0.68); if (H && Math.abs(H.normal.y) < 0.3 && H.distance > 0.24) return { p: H.point.clone(), n: H.normal.clone().setY(0).normalize() }; } return null;
+  }
   /** Eyes that could be on us, as far as anybody on this side knows. The first pair belongs to the one we are fighting. */
   eyes() { const T = this.target, L = [this.seen && T ? T.eye.clone() : this.last.clone().setY(1.5)], now = this.g.time; for (const [e, i] of this.m.intel[this.team]) if (e !== T && !e.dead && now - i.t < 5 && L.length < 4) L.push(i.p.clone().setY(1.5)); return L; }
   /** Get behind something, and fight from there. */
@@ -61,7 +83,8 @@ export class Soldier extends Hostile {
     else if (N.ph === 'hide') {
       this.low = damp(this.low, 1, 7, dt); if (this.goal) { want = 1.5; if (this.follow()) this.goal = null; } if (this.rl > 0) N.t = Math.min(N.t, N.wait - rand(0.05, 0.3)); else if (this.mag < 4) this.reload();
       if (this.seen && !this.goal && (N.bad = (N.bad || 0) + dt) > 0.5) { this.leave(); return [0, T.pos, true]; } // they came round
-      if (N.t > N.wait) { if (N.n >= N.max) this.leave(); else { N.ph = 'out'; N.t = 0; N.n++; N.wait = rand(0.9, 2.1) * (1.15 - this.fear * 0.5); N.down = Math.random() < 0.45; this.react = Math.max(this.react, rand(0.05, 0.22) * this.lv.react); if (N.q) this.go(N.q.clone()); this.m.count('peek'); } }
+      if (!this.seen && !this.goal && N.wait - N.t > 0.42) { aim = false; if (N.wait - N.t > 0.9 && !this.gest && !N.touch) { N.touch = true; const W = Math.random() < 0.75 && this.wall(); if (W) this.touch('wall', N.wait - N.t - 0.75, W); } }
+      if (N.t > N.wait) { N.touch = false; if (N.n >= N.max) this.leave(); else { N.ph = 'out'; N.t = 0; N.n++; N.wait = rand(0.9, 2.1) * (1.15 - this.fear * 0.5); N.down = Math.random() < 0.45; this.react = Math.max(this.react, rand(0.05, 0.22) * this.lv.react); if (N.q) this.go(N.q.clone()); this.m.count('peek'); } }
     } else {
       if (N.q) { this.wantLean = N.side; if (N.down) this.low = damp(this.low, 1, 9, dt); if (this.goal) { want = 1.4; if (this.follow()) this.goal = null; } } else this.low = damp(this.low, 0, 9, dt);
       if (N.t > N.wait || (this.ducked && N.t > 0.12)) { N.ph = 'hide'; N.t = 0; N.wait = rand(0.6, 1.7) * (1 + this.fear * 0.8) * (this.ducked ? 1.3 : 1); if (N.q) this.go(N.p.clone()); }
@@ -131,11 +154,15 @@ export class Soldier extends Hostile {
       if (!this.goal && !near) { a.copy(this.chase.p); a.x += rand(-0.8, 0.8); a.z += rand(-0.8, 0.8); this.go(this.world.walkable(a.x, a.z) ? a.clone() : this.chase.p.clone()); this.wait = rand(0.8, 2.2); if (!this.goal) { this.chase = null; return [0, null, true]; } }
       if (this.goal && this.follow()) this.goal = null; const d = Math.hypot(this.chase.p.x - this.pos.x, this.chase.p.z - this.pos.z), B = d < 14 ? this.bend() : null; return [this.goal ? (d > 14 ? 2.6 : 1.45 * (B ? B.slow : 1)) : 0, B ? B.look : d < 9 ? this.chase.p : null, true];
     }
+    if (this.friend && this.alertT <= 0 && this.lost > 4 && !rush && !J?.work && !J?.check) { const f = this.friend; this.friend = null; if (f.pos.distanceTo(this.pos) < 9 && f.down && Math.random() < 0.55) { a.copy(this.pos).sub(f.mid).setY(0).normalize().multiplyScalar(0.62).add(f.mid).setY(0); if (this.world.walkable(a.x, a.z)) { this.job = { p: a.clone(), look: f.mid, near: 0.3, hold: rand(2.8, 4), slow: true, check: f }; this.goal = null; this.arrived = false; M.count('check'); return [0, null, false]; } } }
     if (!J || J.done?.(this)) { this.job = M.job(this); this.goal = null; this.gaze = null; this.holdT = 0; this.arrived = false; return [0, null, this.alertT > 0]; }
     if (!this.arrived) {
       if (!this.goal) { if (Math.hypot(J.p.x - this.pos.x, J.p.z - this.pos.z) < (J.near || 0.7)) { this.arrived = true; this.holdT = J.hold ?? rand(1, 4); return [0, J.look || null, this.alertT > 0]; } this.go(J.p.clone()); if (!this.goal) { this.job = null; return [0, null, false]; } }
       if (this.follow()) { this.goal = null; this.arrived = true; this.holdT = J.hold ?? rand(1, 4); } if (J.flank) { const left = Math.hypot(J.p.x - this.pos.x, J.p.z - this.pos.z); this.creep = left < 5; const B = left < 7 ? this.bend() : null; return [left > 7 ? 2.8 : (this.creep ? 1.1 : 1.5) * (B ? B.slow : 1), left > 7 ? null : B ? B.look : J.look, left < 7]; }
       const careful = this.alertT > 0 || J.slow, B = careful && this.goal ? this.bend() : null; if (B) return [J.wait > this.m.t ? 0 : 1.5 * B.slow, B.look, true]; return [J.wait > this.m.t ? 0 : careful ? 1.5 : J.run ? 2.9 : 1.75, null, careful];
+    }
+    if (J.check) { // down beside him, two fingers on the neck, and up again
+      this.holdT -= dt; const up1 = this.holdT < 0.5; this.low = damp(this.low, up1 ? 0 : 1, up1 ? 3 : 14, dt); this.kneel = damp(this.kneel, up1 ? 0 : 0.4, 5, dt); if (!J.did && this.low > 0.6) { J.did = true; this.touch('check', 1.5, { who: J.check }); this.nodT = 0; } if (J.did && !this.gest && !J.said) { J.said = true; this.shakeT = 0.9; } if (this.shakeT > 0) { this.shakeT -= dt; this.glance.yaw = Math.sin(this.shakeT / 0.9 * Math.PI * 3) * 0.22; this.glance.pitch = 0.3; this.glance.t = 0.1; } if (this.holdT < 0 || this.alertT > 0) { this.kneel = 0; this.job = null; } return [0, J.look, false];
     }
     if (J.work) { this.low = damp(this.low, 1, 7, dt); this.kneel = damp(this.kneel, 0.4, 5, dt); if (!M.working(this, J.work, dt)) { this.job = null; this.kneel = 0; } return [0, J.look, false]; }
     this.kneel = 0; if ((this.holdT -= dt) < 0) { this.job = null; this.goal = null; } if (J.crouch && !this.goal) this.low = damp(this.low, 0.8, 4, dt);
@@ -149,12 +176,14 @@ export class Soldier extends Hostile {
     }
     if (!calm) G.low = false;
     if (this.goal) { if (this.follow()) this.goal = null; } else if ((G.step -= dt) < 0) { G.step = J.crouch ? rand(5, 9) : rand(2.8, 6.5); const an = rand(6.283), d = rand(0.5, 1.15); a.set(this.pos.x + Math.cos(an) * d, 0, this.pos.z + Math.sin(an) * d); if (this.world.walkable(a.x, a.z) && this.world.clear(this.eye, b.set(a.x, 1.4, a.z))) this.go(a.clone()); }
+    if (G.low && (this.wallT -= dt) < 0) { this.wallT = rand(5, 11); const W = this.wall(); if (W) this.touch('wall', rand(1.5, 4), W); }
     if (G.low && (G.hand -= dt) < 0) { G.hand = rand(6, 14); if (Math.random() < 0.55 || J.crouch) this.touch(Math.random() < 0.5 ? 'radio' : 'cam', rand(0.7, 1.4)); else this.fidget(pick(['roll', 'scan', 'shakeleg'])); }
     const base = J.look ? Math.atan2(J.look.x - this.pos.x, J.look.z - this.pos.z) : (G.base ??= this.homeYaw ?? this.yaw), y = base + G.to;
     return [this.goal ? 0.85 : 0, c.set(this.pos.x + Math.sin(y) * 6, 0, this.pos.z + Math.cos(y) * 6), !G.low];
   }
   /** The last seconds before it starts: loosen up, check the kit, catch a friend's eye. Returns where to look. */
   getReady(dt) {
+    if (this.tapFor && this.m.left < this.tapAt) { const o = this.tapFor; this.tapFor = null; if (!o.dead && o.pos.distanceTo(this.pos) < 1.15) { this.fid = null; this.fuss = 2; this.eyeOn = o; this.eyeT = 1; if (this.touch('tap', 0.62, { who: o })) this.m.count('tap'); } }
     if ((this.fuss = (this.fuss ?? rand(0.1, 1.3)) - dt) < 0 && !this.gest && !this.fid) {
       this.fuss = rand(0.5, 1.8); const r = Math.random(); if (r < 0.26) this.touch(Math.random() < 0.5 ? 'cam' : 'radio', rand(0.7, 1.4)); else if (r < 0.72) this.fidget(pick(['roll', 'shakearms', 'shakeleg', 'fret', 'scan'].filter((n) => n !== this.lastFid))); else { const m = this.m.mates(this).filter((x) => x.pos.distanceTo(this.pos) < 7); if (m.length) { this.eyeOn = pick(m); this.eyeT = rand(0.9, 1.7); this.nodT = Math.random() < 0.6 ? 0.8 : 0; } } if (this.fid) this.lastFid = this.fid.n;
     }

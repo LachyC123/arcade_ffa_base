@@ -4,6 +4,7 @@ import { World, ASSETS } from './world.js';
 import { BodycamPipeline } from './bodycam.js';
 import { PRESETS, TOUCH, pickQuality } from './quality.js';
 import { Audio } from './audio.js';
+import { Loose } from './loose.js';
 import { FX } from './fx.js';
 import { Papers } from './paper.js';
 import { Player } from './player.js';
@@ -46,9 +47,9 @@ class Game {
     this.slots = Object.fromEntries(Object.entries(KIT).map(([t, l]) => [t, l.map(([n, dark]) => ({ gltf: body[n], map: dark ? black[n] : null }))]));
     for (const c of anims.animations) { const n = c.clone(); n.tracks = n.tracks.filter((t) => !/Finger/.test(t.name)); this.clips[c.name] = n; }
     step(0.9, 'Setting exposure'); await new Promise((r) => setTimeout(r, 30)); this.r.shadowMap.needsUpdate = true; w.captureProbes(); this.pipe.sun = w.sun;
-    this.fx = new FX(w, this.audio, this.q); this.papers = this.fx.papers = new Papers(w, this.q.name === 'low' ? 4 : 8); this.pipe.drops = this.fx.blood.specks; this.fx.blood.on = $('o-blood').value !== 'off'; this.fx.soft = $('o-flash').value === 'soft'; this.fx.band = (y0, y1) => this.pipe.band.set(y0, y1, 1); this.size(); this.player = new Player(this, arms, pistol); this.slots.you = [{ gltf: body.entry1, map: null }]; this.player.body = new Fallen(this, body.entry1, this.clips, pistol, this.slots.you[0]); step(0.96); this.placeTitle(); await new Promise((r) => setTimeout(r, 30));
+    this.fx = new FX(w, this.audio, this.q); this.papers = this.fx.papers = new Papers(w, this.q.name === 'low' ? 4 : 8); this.pipe.drops = this.fx.blood.specks; this.fx.blood.on = $('o-blood').value !== 'off'; this.fx.soft = $('o-flash').value === 'soft'; this.things = new Loose(w, this.fx, this.audio); this.fx.band = (y0, y1) => this.pipe.band.set(y0, y1, 1); this.size(); this.player = new Player(this, arms, pistol); this.slots.you = [{ gltf: body.entry1, map: null }]; this.player.body = new Fallen(this, body.entry1, this.clips, pistol, this.slots.you[0]); step(0.96); this.placeTitle(); await new Promise((r) => setTimeout(r, 30));
     // Draw once with everything switched on so nothing has to compile mid-fight.
-    this.fx.muzzle(V(0, 1, 4), new THREE.Quaternion(), true); this.player.setTorch(true, true); this.pipe.render(w.scene, this.camera, 1 / 60, 0); this.player.setTorch(false, true); step(1); this.mode = 'title';
+    this.fx.muzzle(V(0, 1, 4), new THREE.Quaternion(), true); this.player.setTorch(true, true); this.player.body.root.visible = true; this.player.body.uOwn.value = 1; this.pipe.render(w.scene, this.camera, 1 / 60, 0); this.player.setTorch(false, true); this.player.body.hide(); step(1); this.mode = 'title';
   }
 
   /** Hooks up the lighter index lists of a character model. */
@@ -69,7 +70,7 @@ class Game {
   clearTimers() { this.timers = []; $('say').replaceChildren(); }
   /** A few soldiers waiting in the hall behind the menu. */
   placeTitle() {
-    this.player.armsRoot.visible = this.player.gunRoot.visible = false; this.titleCam = [V(4.2, 1.5, -4.5), V(15, 1.75, -21)]; this.camera.position.copy(this.titleCam[0]); this.camera.lookAt(this.titleCam[1]); this.camera.updateMatrixWorld(); this.player.pos.set(-8, 0, 5); this.player.eye.set(-8, 1.5, 5); this.retire(this.hostiles); this.hostiles = [];
+    this.player.armsRoot.visible = this.player.gunRoot.visible = false; this.player.body?.hide(); this.titleCam = [V(4.2, 1.5, -4.5), V(15, 1.75, -21)]; this.camera.position.copy(this.titleCam[0]); this.camera.lookAt(this.titleCam[1]); this.camera.updateMatrixWorld(); this.player.pos.set(-8, 0, 5); this.player.eye.set(-8, 1.5, 5); this.retire(this.hostiles); this.hostiles = [];
     for (const [t, i, x, y, yaw] of [['blue', 0, 7.6, 9.6, 2.7], ['blue', 1, 9.6, 12.4, 2.2], ['blue', 3, 6.9, 13.6, 3.4]]) { const k = this.slots[t][i], h = new Hostile(this, k.gltf, this.clips, this.pistol, V(x, 0, -y), yaw, k); h.home.copy(h.pos); h.wait = rand(6, 30); this.hostiles.push(h); }
   }
   get kind() { return document.querySelector('[name=mode]:checked')?.value || 'elim'; }
@@ -126,14 +127,17 @@ class Game {
   onStep(h) { if (this.match) this.noise(h.pos, h.speed > 2.2 ? 11 : h.speed > 1.2 ? 5 : 2.5, 'step', h); }
   /** One bullet, from anyone, into anyone. A head is a head, whoever it belongs to. */
   bullet(o, d, from) {
-    const w = this.world.raycast(o, d, 90), far = w ? w.distance : 90, P = this.player, mine = from === P; if (mine) this.noise(P.pos, 45, 'shot', P); let best = null, who = null;
+    let w = this.world.raycast(o, d, 90), far = w ? w.distance : 90, L = this.things.shot(o, d, far); if (L && !L.thing.spec.thin) { far = L.t; w = null; } const P = this.player, mine = from === P; if (mine) this.noise(P.pos, 45, 'shot', P); let best = null, who = null;
     for (const h of this.hostiles) { if (h === from || (!this.match && !mine)) continue; const x = h.hitTest(o, d, far); if (x && (!best || x.t < best.t)) { best = x; who = h; } } let pass = null; if (!mine && !P.dead) { const x = P.hitTest(o, d, far); if (x?.miss === undefined ? x && (!best || x.t < best.t) : false) { best = x; who = P; } else { pass = x?.miss; if (pass < 1.7) a.copy(o).addScaledVector(d, x.t); } } const by = a.clone();
     for (const h of this.hostiles) if (h !== who && h !== from && !h.down && (mine || this.match)) { const [m, t] = raySeg(o, d, a.set(h.pos.x, 0.4, h.pos.z), b.set(h.pos.x, 1.7, h.pos.z)); if (m < 1.1 && t < (best ? best.t : far) + 0.6) h.suppress(m, from); }
+    const end = who ? best.t : far; if (L && L.t <= end + 0.01) { this.things.strike(L, d); this.fx.impact({ point: L.point, normal: L.normal, loose: true, object: { userData: { surface: L.skin } } }, d); } this.things.panes.cross(o, d, end);
     if (who === P) { P.damage(best.dmg, o, { by: from, head: best.head, part: best.part }); return; } if (pass !== null && pass < 1.7) P.nearMiss(pass, by.clone().addScaledVector(d, -1.6), by.clone().addScaledVector(d, 3.5));
     if (who) { if (mine && !who.down) { this.score.hits++; if (who.state === 'surrender' && !who.armed) this.score.bad++; } who.hit(best, o, d, from); return; } if (w) { const near = w.point.distanceTo(this.camera.position); this.fx.impact(w, d, this.camera.position); if (near < 1.8) this.pipe.smudge = Math.min(1, this.pipe.smudge + 0.09); if (!mine && !P.dead && from.team !== P.team) P.closeStrike(near); }
   }
   /** Somebody else's flash, seen by our lens. */
-  dazzle(p, k) { const c = this.camera, d = a.copy(p).sub(c.position).length(); if (d > 20 || d < 0.05 || a.divideScalar(d).dot(c.getWorldDirection(b)) < 0.35 || !this.world.clear(c.position, p)) return; this.pipe.burn(k * 0.75 * (1 - d / 20)); }
+  dazzle(p, k) { const c = this.camera, d = a.copy(p).sub(c.position).length(); if (d > 20 || d < 0.05 || a.divideScalar(d).dot(c.getWorldDirection(b)) < 0.35 || !this.world.clear(c.position, p)) return; this.pipe.burn(k * 0.75 * (1 - d / 20), this.around(c.position)); }
+  /** How bright it is where the lens is. */
+  around(p) { this.fx.lightAt(p, b); return b.x * 0.3 + b.y * 0.59 + b.z * 0.11; }
   onPlayerDown(by, head) { if (this.match) { this.match.down(this.player, by, head); $('touch').hidden = true; } }
   onDown(h, hit) { if (h.own) return; if (this.match) { this.match.down(h, h.killer, hit?.head); return; } this.score.down++; this.check(); if (!this.over && this.player.sinceDanger < 30 && Math.random() < 0.7) this.later(rand(1.2, 2.2), () => { if (!this.player.dead && this.mode === 'play') this.say('You', pick(['Suspect down.', 'One down.', 'He\'s down.']), 1.8); }); }
   check() { if (!this.over && this.hostiles.every((h) => h.down || h.cuffed)) { this.finish(true); this.later(1.8, () => { this.say('You', 'Building clear. Send the medics in.', 3); this.audio.play('radio', { gain: 0.7, wet: 0.03, delay: 2.4 }); }); } }
@@ -161,9 +165,11 @@ class Game {
       const n = !M && !P.dead && !P.act && this.near(), el = $('hint'); el.classList.toggle('on', !!n); if (n) el.textContent = TOUCH ? 'Tap the voice button to cuff' : 'T  Cuff';
     }
     if (this.mode !== 'end') { this.fx.update(dt, this.camera, w.sun, P.torchState); w.breeze(this.time); this.papers.update(dt, [P, ...this.hostiles]); } const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone;
-    const busy = play && this.hostiles.some((h) => (h.speed > 0.15 || h.raise > 0.05 || (h.down && !h.rag.done)) && h.pos.distanceTo(P.pos) < 34); if (this.frame < 4 || (busy && this.frame % this.q.shadowEvery === 0) || this.frame % 45 === 0) w.sun.shadow.needsUpdate = true;
-    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 26, dt); this.pipe.dazed = damp(this.pipe.dazed, 0, 3.6, dt); this.mosaic(); this.ground();
+    const busy = play && this.hostiles.some((h) => (h.speed > 0.15 || h.raise > 0.05 || (h.down && !h.rag.done)) && h.pos.distanceTo(P.pos) < 34) || (play && !P.dead && this.sunny(P)) || (play && this.things.busy(P.pos)); if (this.frame < 4 || (busy && this.frame % this.q.shadowEvery === 0) || this.frame % 45 === 0) w.sun.shadow.needsUpdate = true;
+    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 26, dt); this.pipe.dazed = damp(this.pipe.dazed, 0, 4.6, dt); this.mosaic(); this.ground();
   }
+  /** Whether the officer stands where the sun can see any of them, and does something their shadow would do too. */
+  sunny(P) { if (this.frame % 12 === 0) { const w = this.world; this.inSun = [0.3, 1.0, 1.6].some((y) => !w.raycast(a.set(P.pos.x, y, P.pos.z), w.sunDir, 60)); } return this.inSun && (P.speed > 0.1 || Math.abs(P.camVY || 0) > 0.05 || P.act || P.sinceShot < 0.4); }
   /** Materials of a kit are shared between rounds and must outlive the body that wore them. */
   keeps(h) { return Object.values(this.slots).some((l) => l.includes(h.skin)); }
   /** Every face is covered at all times, standing or down, like footage cleared for release. */
@@ -174,6 +180,7 @@ class Game {
   /** Soft shadows where people stand or lie, nearest first. */
   ground() {
     const O = this.pipe.occ, c = this.camera.position, L = this.hostiles.filter((h) => h.root.visible && h.pos.distanceTo(c) < 26).sort((x, y) => x.pos.distanceToSquared(c) - y.pos.distanceToSquared(c)); let n = 0;
+    const me = this.player.body; if (me?.root.visible && me.uOwn.value) for (const [k, r] of SOFT) if (/Foot|Calf|Pelvis|Thigh/.test(k) && n < O.length) { const e = me.rig.bones[k].matrixWorld.elements; O[n++].set(e[12], e[13], e[14], r); }
     for (const h of L) { if (n + SOFT.length > O.length) break; const B = h.rig.bones; for (const [k, r] of SOFT) { const e = B[k]?.matrixWorld.elements; if (e) O[n++].set(e[12], e[13], e[14], r); } } this.pipe.occN = n;
   }
   /** Whether any part of a face can be seen: the middle, the brow, the chin and both cheeks. */

@@ -51,6 +51,11 @@ export class Match {
       if (team === 'blue') { let p = at(...S.mid); if (!w.walkable(p.x, p.z)) p = w.randomPoint(S.rect); taken.push(p); g.player.reset(p, S.north ? 0 : Math.PI); g.player.mags = 4; }
       for (let i = 0; i < n; i++) { const skin = g.slots[team][i], s = new Soldier(g, this, skin.gltf, g.clips, g.pistol, spot(S), (S.north ? Math.PI : 0) + rand(-0.3, 0.3), skin, { team, name: NAMES[team][i], level: this.level, n: i }); s.way = lanes[i % lanes.length]; s.step = 0; s.mayPlant = false; this.bots.push(s); }
     }
+    // The last one lines up behind a friend, a hand's reach away, and goes with them.
+    for (const team of ['blue', 'red']) {
+      const L = this.bots.filter((x) => x.team === team), me = pick(L), S = SPAWN[this.sideOf(team)], f = team === 'blue' && (L.length < 2 || Math.random() < 0.45) ? g.player : pick(L.filter((x) => x !== me)); if (!me || !f) continue;
+      for (const s of [0.10, -0.12, 0.3, -0.3]) { a.set(f.pos.x + s, 0, f.pos.z + (S.north ? 0.80 : -0.80)); if (!w.walkable(a.x, a.z) || this.bots.some((x) => x !== me && x !== f && x.pos.distanceTo(a) < 0.75) || (f !== g.player && team === 'blue' && g.player.pos.distanceTo(a) < 0.8)) continue; me.pos.copy(a); me.home.copy(a); me.yaw = me.aimYaw = me.lookYaw = me.seek = S.north ? Math.PI : 0; me.tapFor = f; me.tapAt = rand(0.75, 1.3); if (f.way) me.way = f.way; break; }
+    }
     g.hostiles = this.bots; this.refresh(); g.retire(old);
     // the device
     if (this.kind === 'bomb') { this.site = pick(SITES); const att = this.attack, bots = this.bots.filter((x) => x.team === att); this.dev = { state: 'carried', by: att === 'blue' ? g.player : pick(bots), p: V(), work: 0, who: null, fuse: 0, beep: 0 }; this.box.visible = false; const def = shuffle(this.bots.filter((x) => x.team === other(att))); def.forEach((d, i) => { d.post = SITES[(i + (this.round % 2)) % 2]; }); }
@@ -149,7 +154,8 @@ export class Match {
   // ------------------------------------------------------------------ kills
   down(x, by, head) {
     const g = this.g; this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (x.team === 'blue' && x !== g.player && this.phase === 'live') { this.talk.blue = Math.min(this.talk.blue, g.time + 0.6); const m = this.mates(x).find((y) => y !== g.player); if (m && Math.random() < 0.7) g.later(rand(0.5, 1), () => { if (!m.dead) g.say(m.name, pick([`${x.name} is down!`, `We lost ${x.name}.`, `${x.name}'s hit, ${x.name}'s down!`]), 2); }); }
-    if (by && by.team !== x.team && this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && !m.target && m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)) { m.alertT = 10; m.startle(0.4); this.heard(m, by, V(by.pos.x + rand(-1.5, 1.5), 0, by.pos.z + rand(-1.5, 1.5)), 'shot'); }
+    if (by && by.team !== x.team && this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && !m.target && m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)) { m.alertT = 10; this.heard(m, by, V(by.pos.x + rand(-1.5, 1.5), 0, by.pos.z + rand(-1.5, 1.5)), 'shot'); }
+    if (this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && (m.pos.distanceTo(x.pos) < 5 || (m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)))) m.lost1(x);
     if (this.watch?.who === x) this.watch.t = 3.4; this.paint(true);
   }
 

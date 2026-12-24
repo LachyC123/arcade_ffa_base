@@ -530,7 +530,7 @@ export class BodycamPipeline {
   }
 
   /** A muzzle flash, k how much of it the lens caught. The picture blows out, then the camera stops down too far and has to find its way back. */
-  burn(k) { this.flash = Math.max(this.flash, k); this.dazed = Math.min(0.95, this.dazed + 0.46 * Math.min(1, k)); }
+  burn(k, around = 0.05) { this.flash = Math.max(this.flash, k); this.dazed = Math.min(0.85, this.dazed + 0.52 * Math.min(1, k) * 0.045 / (0.045 + around)); } // in a sunny hall a flash is not much, in a dark corridor it is everything
 
   _pass(material, dst, clear = true) {
     this._quad.material = material;

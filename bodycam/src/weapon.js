@@ -41,15 +41,16 @@ export function makePistol(gltf, variant, dress) {
   return new Pistol(root, parts);
 }
 
+const CAUGHT = 0.40; // how far open an empty case holds the slide when it is trapped there
 class Pistol {
   constructor(root, parts) { this.root = root; this.parts = parts; this.slide = 0; this.slideV = 0; this.locked = false; this.trig = 0; }
-  fire(last) { this.cyc = 0; this.locked = last; this.trig = 1; }
+  fire(last, jam) { this.cyc = 0; this.locked = last; this.trig = 1; this.jammed = !!jam; }
   release() { this.locked = false; }
   update(dt) {
     // A locked-breech 9 mm throws its slide back in about 11 ms and the spring takes about 20 ms to shut it.
     // At thirty pictures a second most shots show it once, half open, or not at all.
-    if (this.cyc >= 0) { this.cyc += dt; const t = this.cyc; if (t < OPEN) this.slide = 1 - (1 - t / OPEN) ** 1.5; else if (this.locked) { this.slide = 0.92; this.cyc = -1; } else if (t < SHUT) this.slide = 1 - ((t - OPEN) / (SHUT - OPEN)) ** 1.3; else if (t < SHUT + 0.012) this.slide = 0.045 * Math.sin((t - SHUT) / 0.012 * Math.PI); else { this.slide = 0; this.cyc = -1; } }
-    else { const goal = this.locked ? 0.92 : this.held || 0; this.slide += (goal - this.slide) * (1 - Math.exp(-dt * 90)); }
+    if (this.cyc >= 0) { this.cyc += dt; const t = this.cyc; if (t < OPEN) this.slide = 1 - (1 - t / OPEN) ** 1.5; else if (this.locked) { this.slide = 0.92; this.cyc = -1; } else if (t < SHUT) { this.slide = 1 - ((t - OPEN) / (SHUT - OPEN)) ** 1.3; if (this.jammed && this.slide < CAUGHT) { this.slide = CAUGHT; this.cyc = -1; } } else if (t < SHUT + 0.012) this.slide = 0.045 * Math.sin((t - SHUT) / 0.012 * Math.PI); else { this.slide = 0; this.cyc = -1; } }
+    else { const goal = this.locked ? 0.92 : this.held || (this.jammed ? CAUGHT : 0); this.slide += (goal - this.slide) * (1 - Math.exp(-dt * 90)); }
     this.trig = Math.max(0, this.trig - dt * 9);
     const { slide, hammer, trigger } = this.parts;
     if (slide) slide.position.x = slide.userData.home.x - TRAVEL * this.slide;
