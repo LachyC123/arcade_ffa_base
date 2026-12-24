@@ -23,7 +23,7 @@ const SKIN = { can: 'steel', steel: 'steel', card: 'cardboard', plastic: 'plasti
 const DIRS = []; for (const y of [-1, -0.45, 0, 0.45, 1]) for (let i = 0; i < 10; i++) DIRS.push(V(Math.cos(i * 0.6283) * Math.sqrt(1 - y * y * 0.62), y, Math.sin(i * 0.6283) * Math.sqrt(1 - y * y * 0.62)).normalize());
 
 class Thing {
-  constructor(name, spec, parts, pos, rot) { Object.assign(this, { name, spec, parts, on: false, moved: false, still: 0, said: 0, slid: 0, box: null }); this.m = spec.m; this.p = pos.clone(); this.q = rot.clone(); this.p0 = pos.clone(); this.q0 = rot.clone(); this.v = V(); this.w = V(); this.pp = V(); }
+  constructor(name, spec, parts, pos, rot) { Object.assign(this, { name, spec, parts, on: false, moved: false, still: 0, said: 0, slid: 0, box: null }); this.m = spec.m; this.p = pos.clone(); this.q = rot.clone(); this.p0 = pos.clone(); this.q0 = rot.clone(); this.v = V(); this.w = V(); this.pp = V(); this.rp = V(); this.rq = Q(); this.same = this.held = 0; }
   /** `pts` are model points seen from the thing's own centre. */
   shape(pts) {
     const B = new THREE.Box3().setFromPoints(pts); B.getSize(this.h = V()).multiplyScalar(0.5); this.h.max(a.setScalar(0.004)); this.rad = 0; const set = new Set(); for (const D of DIRS) { let k = -1, m = -1e9; for (let i = 0; i < pts.length; i++) { const x = pts[i].dot(D); if (x > m + 1e-6) { m = x; k = i; } } set.add(k); }
@@ -56,7 +56,7 @@ export class Loose {
     if (this.dropped.length > 26) { const x = this.dropped.shift(); x.obj.removeFromParent(); this.all.splice(this.all.indexOf(x), 1); this.awake = this.awake.filter((y) => y !== x); } return o;
   }
   wake(o) {
-    o.still = 0; if (o.on) return; o.on = true; o.age = 0; o.pp.copy(o.p); this.awake.push(o);
+    o.still = o.same = o.held = 0; if (o.on) return; o.on = true; o.age = 0; o.pp.copy(o.p); this.awake.push(o);
     if (!o.moved) {
       o.moved = true; if (o.box) { this.w.unbox(o.box); } for (const x of o.parts || []) this.w.castAlone(x.m, true);
       for (const x of this.all) if (!x.on && x !== o && x.p.y > o.p.y + 0.02 && Math.hypot(x.p.x - o.p.x, x.p.z - o.p.z) < o.rad + x.rad * 0.6 && x.p.y - x.h.y < o.p.y + o.rad + 0.06) this.wake(x); // whatever stood on it comes too
@@ -100,10 +100,13 @@ export class Loose {
 
   // ------------------------------------------------------------------ physics
   update(dt) {
-    this.panes.update(dt); if (!this.awake.length) return; const N = clamp(Math.ceil(dt * 110), 1, 5), h = dt / N; for (let k = 0; k < N; k++) for (const x of this.awake) this.step(x, h);
+    this.panes.update(dt); if (!this.awake.length) return; const N = clamp(Math.ceil(dt * 110), 1, 5), h = dt / N; for (const x of this.awake) x.felt = 0; for (let k = 0; k < N; k++) for (const x of this.awake) { this.step(x, h); x.felt += x.touch; }
     for (const x of this.awake) {
-      this.place(x); x.age = (x.age || 0) + dt; const lazy = 1 + Math.min(3, x.age * 0.6), quiet = x.v.lengthSq() < 0.006 * lazy && x.w.lengthSq() < 0.09 * lazy; x.still = quiet && x.touch ? x.still + dt : 0; if (x.p.y < -3) { x.still = 9; x.p.y = -3; }
-      if (x.slip > 0.35 && x.m > 2 && x.touch && (x.slid -= dt) < 0) { x.slid = 0.16; this.audio.play('scrape', { gain: clamp(x.slip * 0.22, 0.05, 0.4), pos: x.p.clone(), wet: 0.7, rate: rand(0.85, 1.15) * (x.spec.k === 'steel' ? 1.3 : 0.9) }); }
+      this.place(x); x.age = (x.age || 0) + dt; const lazy = 1 + Math.min(3, x.age * 0.6), quiet = x.v.lengthSq() < 0.006 * lazy && x.w.lengthSq() < 0.09 * lazy; x.still = quiet && x.felt ? x.still + dt : 0;
+      // Something flat rattles on its corners without going anywhere. What stays in one place that long has come to rest.
+      if (x.rp.distanceTo(x.p) > 0.004 * lazy || x.rq.angleTo(x.q) > 0.07 * lazy) { x.rp.copy(x.p); x.rq.copy(x.q); x.same = x.held = 0; } else { x.same += dt; if (x.felt) x.held += dt; if (x.same > 0.4 && x.held > 0.1) x.still = 9; }
+      if (x.p.y < -3) { x.still = 9; x.p.y = -3; }
+      if (x.slip > 0.35 && x.m > 2 && x.felt && (x.slid -= dt) < 0) { x.slid = 0.16; this.audio.play('scrape', { gain: clamp(x.slip * 0.22, 0.05, 0.4), pos: x.p.clone(), wet: 0.7, rate: rand(0.85, 1.15) * (x.spec.k === 'steel' ? 1.3 : 0.9) }); }
     }
     this.awake = this.awake.filter((x) => { if (x.still < 0.35) return true; x.on = false; x.v.set(0, 0, 0); x.w.set(0, 0, 0); return false; });
   }
@@ -117,6 +120,7 @@ export class Loose {
       if (N) { this.contact(x, p, N, deep, null, h); if (deep > push) { push = deep; pn.copy(N); } }
     }
     if (push > 0) x.p.addScaledVector(pn, Math.max(0, push - 0.001) * 0.5);
+    if (x.touch && x.w.lengthSq() < 16 && x.v.lengthSq() < 0.0625) { x.w.multiplyScalar(Math.exp(-h * 14)); x.v.multiplyScalar(Math.exp(-h * 5)); } // the last bit of wobble goes into the floor
     // Only look for walls and tables when there are some within reach. The boxes know, roughly.
     if (!x.look || x.look.distanceToSquared(x.p) > 0.04) { (x.look ||= V()).copy(x.p); x.near = this.w.nearSolid(x.p, x.rad + 0.32); }
     for (const y of this.all) if (y !== x && y.rad + x.rad > Math.abs(y.p.x - x.p.x) && y.p.distanceToSquared(x.p) < (y.rad + x.rad) ** 2) this.meet(x, y, h);
