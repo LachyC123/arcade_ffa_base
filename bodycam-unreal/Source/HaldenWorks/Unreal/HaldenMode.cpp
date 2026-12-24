@@ -56,13 +56,20 @@ struct AHaldenDirector::FInside
 	FHaldenHost Host; hw::Audio Audio; hw::Fx Fx; FHaldenRules Game{ Host, Audio, Fx }; std::unique_ptr<hw::Doors> Doors; std::unique_ptr<hw::Player> Player; FHaldenBody Arms; hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
 	TArray<uint8> Grid; double GX = 0, GY = 0, DX = 1, DY = 1; int32 NX = 0, NY = 0;
+	struct FLamp { FVector At; bool bBright; }; TArray<FLamp> Lamps; double Bright = 0.05;
+	/** How much light there is at a place, over all six sides. Dark corridor 0.005, hall 0.02, by the big windows 0.14. */
+	double LightAt(const FVector& At) const
+	{
+		if (Grid.Num() < NX * NY * 72 || NX < 2 || NY < 2) return 0.05; const int32 I = FMath::Clamp(int32(FMath::RoundToInt32((At.X * 0.01 - GX) / DX)), 0, NX - 1), J = FMath::Clamp(int32(FMath::RoundToInt32((-At.Y * 0.01 - GY) / DY)), 0, NY - 1);
+		const float* D = reinterpret_cast<const float*>(Grid.GetData()) + (J * NX + I) * 18; double S = 0; for (int32 K = 0; K < 6; K++) S += (0.2126 * D[K * 3] + 0.7152 * D[K * 3 + 1] + 0.0722 * D[K * 3 + 2]) / 6.0; return S;
+	}
 	void Room(UPrimitiveComponent* On, const FVector& At) const
 	{
 		if (!bBaked || Grid.Num() < NX * NY * 72 || NX < 2 || NY < 2) return; const double X = FMath::Clamp((At.X * 0.01 - GX) / DX, 0.0, NX - 1.001), Y = FMath::Clamp((-At.Y * 0.01 - GY) / DY, 0.0, NY - 1.001); const int32 I = int32(X), J = int32(Y); const float A = float(X - I), B = float(Y - J); const float* D = reinterpret_cast<const float*>(Grid.GetData());
 		const int32 O[4] = { (J * NX + I) * 18, (J * NX + I + 1) * 18, ((J + 1) * NX + I) * 18, ((J + 1) * NX + I + 1) * 18 }; const float W[4] = { (1 - A) * (1 - B), A * (1 - B), (1 - A) * B, A * B };
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
-	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false, bShot = false;
+	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0;
 };
 
 // ------------------------------------------------------------------ mode and keyboard
@@ -72,6 +79,8 @@ void AHaldenMode::StartPlay() { Super::StartPlay(); GetWorld()->SpawnActor<AHald
 static AHaldenDirector* Director(const UObject* In) { return Cast<AHaldenDirector>(UGameplayStatics::GetActorOfClass(In, AHaldenDirector::StaticClass())); }
 void AHaldenController::BeginPlay() { Super::BeginPlay(); bShowMouseCursor = false; SetInputMode(FInputModeGameOnly()); }
 void AHaldenController::HaldenPicture(int32 On) { if (AHaldenDirector* D = Director(this)) D->bPicture = On != 0; }
+void AHaldenController::HaldenReal(float Much) { if (AHaldenDirector* D = Director(this)) D->Real = FMath::Clamp(Much, 0.f, 1.f); }
+void AHaldenController::HaldenFrames(float PerSecond) { if (AHaldenDirector* D = Director(this)) D->Frames = PerSecond < 5.f ? 0.f : FMath::Min(PerSecond, 120.f); }
 void AHaldenController::HaldenLight(int32 Baked) { if (AHaldenDirector* D = Director(this)) D->Light(Baked != 0); }
 void AHaldenController::HaldenAt(float X, float Y, float Facing) { if (AHaldenDirector* D = Director(this)) D->StandAt(X, Y, Facing); }
 void AHaldenController::HaldenTour() { if (AHaldenDirector* D = Director(this)) D->StartTour(false); }
@@ -102,7 +111,7 @@ void AHaldenDirector::BeginPlay()
 {
 	Super::BeginPlay(); In = MakeShared<FInside>(); In->Host.Me = this; hw::dice.s = FPlatformTime::Cycles();
 	TArray<uint8> Raw; if (!FFileHelper::LoadFileToArray(Raw, *DataFile(TEXT("data/people.hwb"))) || !In->Game.people.load(std::vector<uint8_t>(Raw.GetData(), Raw.GetData() + Raw.Num()))) { UE_LOG(LogHalden, Error, TEXT("Cannot read data/people.hwb")); return; }
-	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); { const hw::Json& P = Layout["probes"]; In->GX = P["x0"].n(); In->GY = P["y0"].n(); In->DX = P["dx"].n(1); In->DY = P["dy"].n(1); In->NX = int32(P["nx"].n()); In->NY = int32(P["ny"].n()); FFileHelper::LoadFileToArray(In->Grid, *DataFile(TEXT("data/probes.bin"))); } In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
+	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); { const hw::Json& P = Layout["probes"]; In->GX = P["x0"].n(); In->GY = P["y0"].n(); In->DX = P["dx"].n(1); In->DY = P["dy"].n(1); In->NX = int32(P["nx"].n()); In->NY = int32(P["ny"].n()); FFileHelper::LoadFileToArray(In->Grid, *DataFile(TEXT("data/probes.bin"))); for (const hw::Json& L : Layout["lamps"].list) In->Lamps.Add({ FVector(L["x"].n(), -L["y"].n(), L["z"].n()) * 100.0, L["on"].n() == 1 }); } In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
 	const auto Body = In->Game.people.bodies.find("Arms"); if (Body == In->Game.people.bodies.end()) { UE_LOG(LogHalden, Error, TEXT("No arms in people.hwb")); return; }
 	In->Player = std::make_unique<hw::Player>(In->Game, Body->second); In->Game.me = In->Player.get();
 
@@ -170,6 +179,10 @@ void AHaldenDirector::Lens(float Dt)
 {
 	FInside& I = *In; const hw::Pipe& P = I.Game.pipe; FHaldenLens L; L.bOn = bPicture; L.bCut = I.bCut; I.bCut = false; L.Time = float(I.Game.time); L.Dt = Dt; L.Dazed = float(P.dazed); L.Glitch = float(P.glitch); L.Flash = float(P.flash); L.Smudge = float(P.smudge);
 	L.Cover = FVector3f(P.cover.x, P.cover.y, P.cover.z); L.Band = FVector3f(P.band0, P.band1, P.band ? 1 : 0); L.FaceN = FMath::Min(P.faceN, 11); auto Four = [](const hw::Pipe::V4& V) { return FVector4f(V.x, V.y, V.z, V.w); }; for (int32 i = 0; i < 12; i++) L.Drops[i] = Four(P.drops[i]); for (int32 i = 0; i < 11; i++) L.Faces[i] = Four(P.faces[i]);
+	L.Real = Real; L.Every = Frames > 0.f ? 1.f / Frames : 0.f; const FVector Eye = Halden::Spot(I.Game.cam.p); double Beat = 0; for (const FInside::FLamp& Lamp : I.Lamps) Beat += (Lamp.bBright ? 0.05 : 0.02) / (1.0 + FVector::DistSquared(Lamp.At, Eye) / (300.0 * 300.0));
+	I.Bright = hw::damp(I.Bright, FMath::Max(I.LightAt(Eye), I.Player->torch.on ? 0.02 : 0.0), 3.0, Dt); L.Mains = FVector3f(float(FMath::Min(Beat / (1.0 + 20.0 * I.Bright), 0.05)), float(FMath::Frac(0.13 * I.Game.time)), 2.4f);
+	// A camera without an iris takes light by the length of the shutter: a thirtieth of a second in the dark corridor, a few hundredths of that by the windows.
+	FPostProcessSettings& P2 = Camera->PostProcessSettings; const double Open = FMath::Clamp(0.0075 / FMath::Max(I.Bright, 0.001), 0.10, 1.0); P2.MotionBlurTargetFPS = Real > 0.f ? 30 : 60; P2.MotionBlurAmount = Real > 0.f ? float(FMath::Lerp(1.0, Open, double(Real))) : 1.f; P2.MotionBlurMax = Real > 0.f ? 8.f : 5.f;
 	I.Game.pipe.band = false; FHaldenLens::Set(L);
 }
 
@@ -183,6 +196,8 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 void AHaldenDirector::Tour(float Dt)
 {
 	FInside& I = *In; if (I.Stop >= I.Stops.Num()) { I.Stop = -1; Light(false); UE_LOG(LogHalden, Display, TEXT("Tour done: Saved/HaldenTour")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); return; }
-	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); I.Wait = 0; I.bShot = false; return; }
-	I.Wait += Dt; const double Settle = I.Stop == 0 ? 12.0 : 4.0; if (I.Wait > Settle && !I.bShot) { I.bShot = true; FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + TEXT(".png")), false, false); } if (I.Wait > Settle + 0.7) { I.Stop++; I.Wait = -1; }
+	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); I.Wait = 0; I.Shots = 0; Real = 0.f; return; }
+	I.Wait += Dt; const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
+	// Twice from every place: with the camera of the web game, for comparing, and with everything on.
+	if (I.Wait > Settle && I.Shots == 0) { I.Shots = 1; Shoot(TEXT(".png")); } if (I.Wait > Settle + 0.7 && I.Shots == 1) { I.Shots = 2; Real = 1.f; } if (I.Wait > Settle + 2.7 && I.Shots == 2) { I.Shots = 3; Shoot(TEXT("_real.png")); } if (I.Wait > Settle + 3.4) { I.Stop++; I.Wait = -1; }
 }

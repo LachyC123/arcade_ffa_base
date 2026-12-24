@@ -11,7 +11,8 @@ The goal, in the owner's words: as close to the web game as possible, or even mo
 |---|---|---|
 | Factory, props, soldiers, arms, pistol, sounds, voices (`Import/`) | read back and measured against the web game | exported |
 | Game core in C++ (`Source/HaldenWorks/Core`): movement, gun, hands, doors, chest camera, skeletons, falling bodies, sight, paths | the same scenes played in the web code and in C++, every number compared (`Tools/test/run.sh parts`, `player`) | same |
-| Camera picture (`Shaders/BodyCam.usf`, `Source/HaldenLens`) | shaders compiled outside Unreal, picture compared with a web frame | shader matches; the C++ around it only read through |
+| Camera picture (`Shaders/BodyCam.usf`, `Source/HaldenLens`) | shaders compiled outside Unreal, picture compared with a web frame | shader matches; the C++ around it only syntax-checked against stand-in headers |
+| Realism on top of the web camera (`HaldenReal`): noise that settles when you stand still, ghosts in the dark, slow white balance, burnt-out windows with violet rims, streaks and dust on the glass, shutter that follows the light, pulsing lamps, key frame coarseness | recorded web frames sent through it, off = web picture unchanged; its C++ syntax-checked against stand-in headers | not seen in motion in Unreal |
 | Materials and level build (`Tools/setup/setup_halden.py`) | run against a stand-in built from the Unreal 5.6 Python reference; all generated shader code compiled | not run in the editor |
 | Engine layer (`Source/HaldenWorks/Unreal`) | syntax-checked against stand-in headers | not compiled by Unreal |
 
@@ -29,7 +30,7 @@ If something fails, the reasons are in `Saved/halden_build.txt`, `Saved/halden_s
 Weak graphics card: `PLAY.bat -Baked` uses the light that was baked for the web game instead of live light.
 Card with ray tracing (RTX, RX 6000 and up): add under `[/Script/Engine.RendererSettings]` in `Config/DefaultEngine.ini`: `r.RayTracing=True` and `r.Lumen.HardwareRayTracing=1`. Reflections and bounced light get cleaner.
 
-Console (key below Esc): `HaldenPicture 0/1` Unreal's clean picture or the body cam; `HaldenLight 0/1` live or baked light; `HaldenAt 13 8 10` stand there; `HaldenTour` photographs the places in `Import/data/tour.json` into `Saved/HaldenTour`.
+Console (key below Esc): `HaldenPicture 0/1` Unreal's clean picture or the body cam; `HaldenReal 0..1` the web game's camera, or everything real footage has on top of it (default 1); `HaldenFrames 30` records 30 pictures a second like a real body camera, 0 every one drawn (default); `HaldenLight 0/1` live or baked light; `HaldenAt 13 8 10` stand there; `HaldenTour` photographs the places in `Import/data/tour.json` into `Saved/HaldenTour`, each twice: `name.png` with the web game's camera for comparing, `name_real.png` with everything on.
 
 ## Compare first, then improve
 

@@ -16,9 +16,12 @@ bool before(float2 uv, float z, out float2 was) {
 	float4 q = mul(float4(uv * 2.0 - 1.0, z, 1.0), View.ClipToPrevClip); was = q.xy / q.w * 0.5 + 0.5; return q.w > 0.0;
 }
 
+// Real: 0 is the picture of the web game, 1 adds what real footage has and the web game does not. Everything it adds is marked with it.
+float Real;
+
 // ---- the sensor
 Texture2D Scene; float4 SceneRect; // where the picture sits in Unreal's own buffer: scale, offset
-float Roll;
+float Roll; float3 Mains; // lamps on mains power pulse; rows read at different moments catch different brightness: strength, phase, bands in the picture
 float3 shade(float2 uv) {
 	float3 c = Scene.SampleLevel(Smooth, saturate(float2(uv.x, 1.0 - uv.y)) * SceneRect.xy + SceneRect.zw, 0).rgb * View.OneOverPreExposure;
 	return min(-min(-c, 0.0), 60.0); // one pixel that is not a number would spread through everything
@@ -28,6 +31,7 @@ void SensorPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	// The gun and the hands move with the camera. Rows are read one after another, so a picture that moves leans, and one that shakes wobbles.
 	float2 vel = (vUv - was) * smoothstep(78.0, 140.0, far); float lag = length(vel);
 	o = float4(shade(vUv + vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll), 1.0);
+	o.rgb *= 1.0 + Real * Mains.x * sin(6.2831853 * (Mains.y + vUv.y * Mains.z));
 }
 
 // ---- light spreading in the glass
@@ -45,18 +49,21 @@ void UpPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 // ---- exposure
 Texture2D LastExposure; float Dt, Fresh;
 void MeterPS(float4 p : SV_POSITION, out float4 o : SV_Target0) { // centre weighted, like a real camera
-	PIXEL(p); float w = lerp(0.25, 1.0, smoothstep(0.75, 0.1, length(vUv - 0.5))); o = float4(log2(max(lumOf(pic(Src, vUv).rgb), 1e-4)) * w, w, 0.0, 1.0);
+	PIXEL(p); float w = lerp(0.25, 1.0, smoothstep(0.75, 0.1, length(vUv - 0.5))); float3 c = pic(Src, vUv).rgb; float2 cast = clamp(log2(max(c.rb, 1e-4) / max(c.g, 1e-4)), -1.5, 1.5);
+	o = float4(log2(max(lumOf(c), 1e-4)) * w, w, cast * w);
 }
 void ExposePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
-	float2 m = 0; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) m += Src.SampleLevel(Smooth, (float2(x, y) + 0.5) / 32.0, 0).rg;
-	float goal = clamp(m.x / max(m.y, 1e-3), -7.0, 3.5); float2 last = LastExposure.Load(int3(0, 0, 0)).rg;
+	float4 m = 0; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) m += Src.SampleLevel(Smooth, (float2(x, y) + 0.5) / 32.0, 0);
+	if (p.x > 1.0) { float level = m.x / max(m.y, 1e-3), had = LastExposure.Load(int3(1, 0, 0)).r; o = float4(Fresh > 0.5 ? level : had + (level - had) * (1.0 - exp(-4.0 * min(Dt, 0.05))), 0.0, 0.0, 1.0); return; } // second pixel: how much light there really is
+	float goal = clamp(m.x / max(m.y, 1e-3), -7.0, 3.5); float4 last = LastExposure.Load(int3(0, 0, 0)); float2 cast = m.zw / max(m.y, 1e-3); // zw: how red and how blue it believes the light to be
 	// It works in steps, runs a little past the mark and comes back; closing down is quicker than opening up.
 	float rate = goal > last.x ? 5.4 : 2.7, d = min(Dt, 0.05), speed = last.y + ((goal - last.x) * rate * rate - 1.35 * rate * last.y) * d;
-	o = Fresh > 0.5 ? float4(goal, 0.0, 0.0, 1.0) : float4(last.x + speed * d, speed, 0.0, 1.0);
+	o = Fresh > 0.5 ? float4(goal, 0.0, cast) : float4(last.x + speed * d, speed, last.zw + (cast - last.zw) * (1.0 - exp(-0.6 * d))); // white balance takes seconds: every new room starts with the wrong colour
 }
 
 // ---- lens, sensor noise and image processor
 Texture2D Bloom, Local, Exposure, Prev;
+float starved() { return clamp((-5.6 - Exposure.Load(int3(1, 0, 0)).r) * 0.30, 0.20, 1.25); } // 0.2 next to the big windows, above 1 in the dark corridor
 float Fisheye, Time, Dazed, Glitch, Flash, Smudge, Levels, Around, WetLens; float3 Cover, Band; int FaceN;
 float4 Drops[12]; float4 Faces[11];
 static float gBand = 1.0;
@@ -75,6 +82,20 @@ float3 src(float2 uv) {
 	float3 now = pic(Src, uv).rgb; return gBand < 0.999 ? lerp(pic(Prev, uv).rgb, now, gBand) : now;
 }
 float3 tone(float3 x) { x = max(x * 0.90 - 0.0012, 0.0); return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)); }
+// What the cover glass and the cheap lens do with light much brighter than the rest: streaks across the direction a thumb last wiped, specks of dust lit
+// from the side, and the violet rim around burnt-out windows. In units of the scene.
+float3 grease(float2 uv, float2 sp, float3 self) {
+	float asp = OutSize.x * OutSize.w, ev = Exposure.Load(int3(0, 0, 0)).r, lift = 2.6 * exp2(ev); float3 add = 0; float jit = ign(floor(uv * OutSize.xy)) - 0.5;
+	for (int k = 0; k < 2; k++) {
+		float an = k == 0 ? 0.62 : 2.05; float2 dir = float2(cos(an) / asp, sin(an)); float3 sum = 0; float all = 0;
+		for (int i = -6; i <= 6; i++) { float t = (float(i) + jit) / 6.0, w = exp(-3.2 * t * t); sum += min(max(pic(Local, uv + dir * t * 0.42).rgb / Around - lift, 0.0), 40.0) * w; all += w; }
+		add += sum / all * (k == 0 ? float3(0.020, 0.019, 0.017) : float3(0.008, 0.009, 0.011)) * (0.35 + 1.3 * blot(float2(dot(sp, float2(-sin(an), cos(an))) * 34.0, dot(sp, float2(cos(an), sin(an))) * 2.2) + 9.0 * k)); // wiped, so in fine lines
+	}
+	float3 veil = min(pic(Local, lerp(uv, 0.5, 0.35)).rgb / Around, 30.0); // dust sits on the glass: big soft discs that stay where they are
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float2 cell = floor(sp * 5.0) + float2(x, y), at = (cell + float2(hash(cell + 3.1), hash(cell + 17.7))) / 5.0; float big = hash(cell + 41.0); if (big < 0.45) continue; float rad = lerp(0.006, 0.021, frac(big * 7.3)), d = length(sp - at) / rad; add += veil * 0.016 * (0.4 + 0.6 * frac(big * 13.7)) * smoothstep(1.0, 0.72, d) * (0.65 + 0.35 * smoothstep(0.45, 0.9, d)); }
+	float2 px = 3.2 * OutSize.y / 1080.0 * OutSize.zw; float over = 0.0; for (int j = 0; j < 6; j++) { float a = 1.0471976 * j; over = max(over, lumOf(pic(Src, uv + float2(cos(a), sin(a)) * px).rgb)); }
+	float own = lumOf(self), ref = exp2(ev); add += float3(0.42, 0.10, 0.80) * ref * 0.55 * smoothstep(7.0, 22.0, over / ref) * smoothstep(5.0, 1.2, own / ref); return add;
+}
 void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float2 uv = vUv, res = OutSize.xy; float3 lw = float3(0.2126, 0.7152, 0.0722);
 	if (Band.z > 0.5) gBand = smoothstep(Band.x - 0.03, Band.x + 0.03, vUv.y) * smoothstep(Band.y + 0.03, Band.y - 0.03, vUv.y);
@@ -88,6 +109,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	float3 bloom = pic(Bloom, uvG).rgb / Levels; float haze = 0.075 + Flash * 0.20; float2 sp = (vUv - 0.5) * float2(res.x / res.y, 1.0);
 	if (Smudge > 0.01) { float a1 = blot(sp * 3.1 + 4.0), a2 = blot(sp * float2(5.0, 9.0) + sp.yx * 3.0), a3 = blot(sp * 26.0); haze += Smudge * (smoothstep(0.38, 0.86, a1 * 0.62 + a2 * 0.38) * (0.75 + 0.25 * a3) + smoothstep(0.80, 0.93, a3) * 0.35) * 0.8; }
 	col = lerp(col, bloom, min(haze, 0.9));
+	if (Real > 0.001) col += grease(uvG, sp, col) * Real;
 	if (WetLens > 0.5) { // blood on the glass, far too close to be in focus
 		float soak = 0.0; for (int i = 0; i < 12; i++) { float4 d = Drops[i]; if (d.w < 0.02) continue; float2 e = sp - d.xy; if (dot(e, e) > d.z * d.z * 4.0) continue; if (e.y > 0.0) e.y *= 0.72; float r = length(e) * (0.78 + 0.44 * blot(sp * 24.0 + d.xy * 40.0)); soak = max(soak, d.w * smoothstep(d.z * 1.3, d.z * 0.5, r) * (0.72 + 0.28 * smoothstep(0.0, d.z, r))); }
 		col = lerp(col, lerp(col, bloom * 4.0, 0.88) * float3(0.30, 0.030, 0.024), soak * 0.94);
@@ -99,22 +121,34 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	float around = log2(max(dot(pic(Local, uvG).rgb, lw) / Around, 1e-4)); exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
 	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev);
 	col += max(g1 - lift, 0.0) * float3(0.0030, 0.0042, 0.0040) + max(g2 - lift, 0.0) * float3(0.0034, 0.0026, 0.0030); col *= exposure * exp2(-Dazed);
-	col = tone(col * lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)));
+	float2 cast = Exposure.Load(int3(0, 0, 0)).ba; float3 wb = exp2(-0.42 * Real * float3(cast.x, 0.0, cast.y)); col *= wb / lumOf(wb);
+	col *= lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)); col = lerp(tone(col), saturate(tone(min(col, 2.6)) / 0.938), Real); // a small sensor is full early, and then it is simply white
 	float l = dot(col, lw); col = lerp(l.xxx, col, 0.93) * lerp(float3(0.965, 1.012, 1.02), float3(1.02, 1.0, 0.965), smoothstep(0.10, 0.85, l));
 	col = lerp(12.92 * col, 1.055 * pow(max(col, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, col));
 	// What noise reduction leaves behind is soft: clumps two pixels wide, larger in colour, worst in the dark.
-	float gain = clamp(0.30 - ev * 0.17, 0.18, 1.3), seed = floor(Time * 30.0), dark = 1.0 - smoothstep(0.0, 0.70, l); float2 g = vUv * res;
+	float gain = lerp(clamp(0.30 - ev * 0.17, 0.18, 1.3), starved(), Real), seed = floor(Time * 30.0), dark = 1.0 - smoothstep(0.0, 0.70, l); float2 g = vUv * res;
 	float fine = hash(floor(g) + seed * 17.13) - 0.5, soft = blot(g * 0.52 + seed * 3.71) - 0.5; float3 tint = float3(blot(g * 0.17 + seed * 5.1), blot(g * 0.17 + seed * 9.7 + 11.0), blot(g * 0.17 + seed * 2.3 + 47.0)) - 0.5;
-	col += (fine * 0.030 + soft * 0.050 + tint * 0.013) * gain * lerp(0.22, 1.0, dark); o = float4(saturate(col), 1.0);
+	col += (fine * lerp(0.030, 0.085, Real) + soft * lerp(0.050, 0.085, Real) + tint * lerp(0.013, 0.060, Real)) * gain * lerp(0.22, 1.0, dark); o = float4(saturate(col), 1.0);
+}
+
+// ---- noise reduction over time: where nothing changes it averages the noise away, where something moves it has to start again, and in the dark
+// it cannot tell the two apart, so dim things drag a ghost behind them.
+Texture2D Kept;
+void SettlePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	int3 q = int3(p.xy, 0); int2 lim = int2(OutSize.xy) - 1; float3 now = Src.Load(q).rgb, old = Kept.Load(q).rgb, d = 0; float all = 0;
+	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { int3 a = int3(clamp(q.xy + int2(x, y) * 2, 0, lim), 0); float w = 1.0 / (1.0 + 0.3 * (x * x + y * y)); d += (Src.Load(a).rgb - Kept.Load(a).rgb) * w; all += w; }
+	d /= all; float dim = starved(), l = lumOf(old), off = max(abs(lumOf(d)) * 1.6, max(abs(d.r - d.g), abs(d.b - d.g)));
+	float limit = lerp(0.016, 0.050, saturate(dim * (1.0 - smoothstep(0.05, 0.55, l)))), keep = 0.80 * (1.0 - smoothstep(limit * 0.6, limit * 2.0, off));
+	o = float4(Fresh > 0.5 ? now : lerp(now, old, pow(keep, clamp(Dt * 60.0, 0.4, 3.0)) * Real), 1.0);
 }
 
 // ---- video compression, the way H.264 does it: every 16 pixel block is guessed from the last frame sent, moved to where the camera turned to;
 // only the difference is turned into 8 x 8 waves, rounded, and added back.
-Texture2D Last, Move; float4 FullSize; float2 Dir; float Stage, Key, Rounding;
+Texture2D Last, Move; float4 FullSize; float2 Dir; float Stage, Key, Rounding, Span; // Span: rendered frames since the last one that was recorded
 void MovePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float asp = FullSize.x * FullSize.w; float2 a = vUv; { float2 q = (a - 0.5) * float2(asp, 1.0); float r2 = dot(q, q), rc = 0.25 * (asp * asp + 1.0), k = Fisheye; q *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); a = q / float2(asp, 1.0) + 0.5; }
 	float z = deviceZ(a); if (ConvertFromDeviceZ(z) < 100.0) { o = float4(0, 0, 0, 1); return; }
-	float2 to; bool ok = before(a, z, to); float2 u = vUv + (to - a);
+	float2 to; bool ok = before(a, z, to); to = a + (to - a) * Span; float2 u = vUv + (to - a);
 	for (int i = 0; i < 3; i++) { float2 q = (u - 0.5) * float2(asp, 1.0); float r2 = dot(q, q), rc = 0.25 * (asp * asp + 1.0), k = Fisheye; q *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); u -= q / float2(asp, 1.0) + 0.5 - to; } // undo the lens
 	float2 mv = u - vUv; o = float4(ok && length(mv) < 0.25 ? floor(mv * FullSize.xy * 4.0 + 0.5) / 4.0 / FullSize.xy : 0.0, 0.0, 1.0);
 }

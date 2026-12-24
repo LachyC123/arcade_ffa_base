@@ -25,6 +25,10 @@ public:
 	virtual void BeginPlay() override;
 	/** Console: HaldenPicture 0 shows Unreal's own clean picture, 1 the body camera. */
 	UFUNCTION(Exec) void HaldenPicture(int32 On);
+	/** Console: HaldenReal 0 is the web game's camera, 1 adds what real footage has on top (noise that settles, slow white balance, burnt windows, greasy glass, shutter). */
+	UFUNCTION(Exec) void HaldenReal(float Much);
+	/** Console: HaldenFrames 30 records 30 pictures a second like a real body camera, 0 every one the computer draws. */
+	UFUNCTION(Exec) void HaldenFrames(float PerSecond);
 	/** Console: HaldenLight 0 is light worked out live (Lumen), 1 is the light the web game was baked with. */
 	UFUNCTION(Exec) void HaldenLight(int32 Baked);
 	/** Console: HaldenAt 1 -3 0 stands you at x 1, y -3 (metres on the plan), facing 0 degrees (north; 90 is west). */
@@ -44,7 +48,7 @@ public:
 	void StandAt(double X, double Y, double FacingDeg, double PitchDeg = 0.0);
 	void Light(bool bBaked);
 	void StartTour(bool bQuitAfter);
-	bool bPicture = true;
+	bool bPicture = true; float Real = 1.f, Frames = 0.f;
 
 private:
 	struct FInside; TSharedPtr<FInside> In; // the core, kept out of this header
