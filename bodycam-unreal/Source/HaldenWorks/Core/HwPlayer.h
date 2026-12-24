@@ -1,0 +1,58 @@
+// You: the officer behind the camera (player.js), and the camera on the chest when nobody is standing any more (chestcam.js).
+// The gun leads and the camera follows it. Everything the body does reaches the picture through the vest.
+#pragma once
+#include "HwDoors.h"
+#include "HwHands.h"
+#include "HwMotion.h"
+namespace hw {
+/** Clipped to a vest: it goes wherever the chest goes, and the clip has a little play in it. */
+class ChestCam {
+public:
+	V3 p, at, v, off, p0; Q4 q, oq, q0, rel; double k = 0, still = 0, cover = 0, palm = 0, hand = 0, edge[2] = {0, 1}; bool fresh = true; Spring sp{330, 13}, sr{290, 12}, sy{330, 15};
+	explicit ChestCam(const World& world) : w(world) {}
+	/** Start fresh on somebody's chest. */
+	void cut() { fresh = true; k = still = cover = palm = hand = 0; for (Spring* s : {&sp, &sr, &sy}) s->x = s->v = 0; }
+	/** Start from where the picture is now, so the change of owner cannot be seen. */
+	void from(const Cam& c) { cut(); k = 1; p0 = c.p; q0 = c.q; }
+	/** Where the clip is on this body, and which way the lens faces. */
+	static void mount(Rig& r, V3& pos, Q4& rot) { rot = r.spine2->worldQ() * r.R(*r.spine2).q.inv(); pos = r.spine2->at() + rot * V3(0.045, 0.015, 0.192); rot = rot * Q4::axis(UP, PI); } // left of the zip, on the front of the vest
+	void follow(Rig& r, bool dead, double dt, Cam& cam);
+private:
+	const World& w;
+};
+/** What your own body has to do when you are not looking at it: HwCrowd.h builds it from the same people as everybody else. */
+struct Shell { ChestCam cam; explicit Shell(const World& w) : cam(w) {} virtual ~Shell() {} virtual void hide() = 0; virtual void live(Player& P, double dt) = 0; virtual void drop(Player& P, const Blow& hit) = 0; virtual void update(double dt) = 0; virtual Rig& body() = 0; virtual bool isDown() const = 0; };
+/** What a bullet along a line would do to somebody. miss: how far it went by, when it did not hit. */
+struct Struck { enum { NONE, HIT, MISS } k = NONE; double t = 0, dmg = 0, miss = 0; bool head = false; const char* part = "body"; };
+struct DamageO { Person* by = nullptr; bool head = false, blast = false; const char* part = "body"; };
+
+/** Where the pistol rests relative to the lens, and where the shoulders are behind it. */
+struct Pose0 { V3 hip{0.03, -0.158, -0.42}, ads{0, -0.105, -0.465}, chest{0, -0.10, 0.066}, elbow{0.5, -1, 0}; };
+constexpr int MAG = 8;
+class Player : public Person {
+public:
+	Game& g; World& world; Rig rig; Pistol gun; Pose0 pose0; std::unique_ptr<Shell> shell;
+	// ---- what the picture shows
+	M4 gunM, heldM; Q4 gunQ; bool showArms = true, held = false, brass = false; int lostGun = -1; struct Torch { bool on = false; V3 pos, dir{0, 0, -1}; } torch;
+	// ---- state, under the names the web game uses
+	double pitch = 0, aimYaw = 0, aimPitch = 0, ads = 0, crouch = 0, lean = 0, sprint = 0, ready = 0, health = 100, deadT = 0, stress = 0.12, stride = 0, breath = 0, sinceShot = 99, sinceDanger = 99, actT = 0, idleT = 0, trig = 0, lensBusy = 0, regripWait = 0.5, one = 0, settle = 0, turned = 0, lastYaw = 0, fright = 0, used = 0, numb = 0, limp = 0, buckle = 0, wind = 0, pinned = 0, gasp = 0, rest = 1, sinceFix = 0, string = 0, heat = 0, cool = 0, dry = 0, climb = 0, curseT = 0, jamAt = -99, habitT = 0.8, wiping = 0, contactT = 0;
+	bool headshot = false, chambered = true, magIn = true, wantCrouch = false, aiming = false, going = false, pull = false, jam = false, jamNext = false, nojam = false, contact = false, calledIn = false, back = false, onCase = false, lensFix = false, habitDone = false, gripped = false, fireHeld = false; int ammo = MAG, mags = 6; const Zone* zone = nullptr; std::string lastHabit, kindLast; Blow lastHit;
+	double hips = 0, side8 = 0, rear8 = 0, stepLen = 0.6, nod = 0, sway = 1; V3 aimDir; std::shared_ptr<Act> act; size_t actE = 0; HandAt hold; struct Slip { double p = 0, y = 0, r = 0; } slip;
+	struct Six { Spring x, y, z, p, yw, r; } sp, gs; struct Kick { Spring p, z, y, yw, r, push; } rc; struct { Spring p, r, z; } shk; Spring ln, hu, kn; struct { double x = 0, z = 0, vx = 0, vz = 0, t = 9, last = 0; int n = 0; } bal;
+
+	Player(Game& game, const BodyData& arms);
+	void reset(const V3& at = V3(0, 0, 6), double yaw0 = 0);
+	void shock(double k) { stress = clamp(stress + k, 0, 1); sinceDanger = 0; }
+	/** Middle of the chest, for anyone aiming at you. */
+	V3 aimAt() const { return {eye.x, eye.y - 0.10, eye.z}; }
+	Struck hitTest(const V3& o, const V3& d, double reach) const;
+	void quake(double k); void heardShot(Person* src); void nearMiss(double d, const V3* from = nullptr, const V3* to = nullptr); void curse(double k); void closeStrike(double d); void startle(double k, double from = 0); void tapped(); void atDoor(Leaf& L, const char* what, double k) override;
+	void damage(double n, const V3& from, const DamageO& o = {}); void setTorch(bool on, bool quiet = false); void begin(Act a); void abort(); void reload(); void check_(); void fire(); void habit(bool first = false); void copy();
+	void update(double dt, const Input& in); double trkAt(int i) const { return trk[i]; } bool doing(const char* n) const { return act && act->name == n; }
+private:
+	float ch[6] = {}, cg[6] = {}, trk[6] = {}, camOff[6] = {}, bod[3] = {}; double camVY = 0, camVP = 0, sprintT = 0, busyArms = 0, stepT = 0, tilt = 0, dripT = 0.3, lastAY = 0, lastAP = 0, pulse = 0, finger = 0; int sideStep = 0; bool hadAim = false, hasHold = false, hasMag = false; M4 magHome, magLocal, camM; Q4 camQ; std::vector<std::array<double, 7>> knocks;
+	Frames frames() const { return {gunM, camM, g.cam.m, gunQ, camQ, g.cam.q}; }
+	HandPose handNow0() const { return act && !gripped && hasHold ? handNow(hold, frames()) : POSE().grip; }
+	void die(); void event(const std::string& n); void dropMag(bool fromHand); void recoil(double dt); void footfall(double s, double F, bool run, bool quiet); void actions(double dt, const Input& in, double load); void doorHand(); void poseGun(double dt, double T, double load, double breathe, double ph); double reach(int side, const V3& p) { Rig::Arm& A = rig.arms[side]; A.U->up(); return std::max(0.0, A.U->at().dist(p) - (A.a + A.b) * 0.965); } void deathCam(double dt);
+};
+} // namespace hw

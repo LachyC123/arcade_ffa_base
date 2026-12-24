@@ -3,6 +3,7 @@
 // Nothing in Core knows about Unreal. Unreal position in cm = (x, z, y) * 100; see HwBridge.h for rotations.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -58,9 +59,9 @@ struct Spring {
 };
 struct Key { double t = 0; std::vector<double> v; };
 /** Piecewise track, eased between keys. */
-inline void track(const std::vector<Key>& K, double t, double* out) {
+template <class F> void track(const std::vector<Key>& K, double t, F* out) {
 	size_t i = 0; while (i < K.size() - 1 && K[i + 1].t <= t) i++;
-	const Key &a = K[i], &b = K[std::min(i + 1, K.size() - 1)]; double k = &a == &b ? 0 : smooth((t - a.t) / (b.t - a.t)); for (size_t j = 0; j < a.v.size(); j++) out[j] = lerp(a.v[j], b.v[j], k);
+	const Key &a = K[i], &b = K[std::min(i + 1, K.size() - 1)]; double k = &a == &b ? 0 : smooth((t - a.t) / (b.t - a.t)); for (size_t j = 0; j < a.v.size(); j++) out[j] = (F)lerp(a.v[j], b.v[j], k);
 }
 /** Chases an angle the way a joint does: it has to get moving, and it has to stop again. */
 struct Swing { double v = 0; };

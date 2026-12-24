@@ -18,8 +18,12 @@ public:
 		const Json& n = L["nav"]; nav.x0 = n["x0"].n(); nav.y0 = n["y0"].n(); nav.c = n["c"].n(); nav.nx = (int)n["nx"].n(); nav.ny = (int)n["ny"].n(); size_t N = (size_t)(nav.nx * nav.ny); nav.g.assign(N, 0); nav.close.assign(N, 0); nav.cost.assign(N, 0); nav.from.assign(N, -1); nav.stamp.assign(N, 0); nav.closed.assign(N, 0);
 		std::vector<uint8_t> raw; { int v = 0, bits = 0; for (char ch : n["b"].str) { int d = ch >= 'A' && ch <= 'Z' ? ch - 'A' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26 : ch >= '0' && ch <= '9' ? ch - '0' + 52 : ch == '+' ? 62 : ch == '/' ? 63 : -1; if (d < 0) continue; v = (v << 6) | d; bits += 6; if (bits >= 8) { bits -= 8; raw.push_back((uint8_t)((v >> bits) & 255)); v &= (1 << bits) - 1; } } }
 		for (size_t i = 0; i < N && (i >> 3) < raw.size(); i++) nav.g[i] = (raw[i >> 3] >> (7 - (i & 7))) & 1;
-		for (int j = 1; j < nav.ny - 1; j++) for (int i = 1; i < nav.nx - 1; i++) { size_t k = (size_t)(j * nav.nx + i); if (nav.g[k] && !(nav.g[k - 1] && nav.g[k + 1] && nav.g[k - (size_t)nav.nx] && nav.g[k + (size_t)nav.nx])) nav.close[k] = 1; }
+		nearWalls();
 	}
+	/** Marks the floor right beside something solid, so that ways through the building keep off it. */
+	void nearWalls() { nav.close.assign(nav.g.size(), 0); for (int j = 1; j < nav.ny - 1; j++) for (int i = 1; i < nav.nx - 1; i++) { size_t k = (size_t)(j * nav.nx + i); if (nav.g[k] && !(nav.g[k - 1] && nav.g[k + 1] && nav.g[k - (size_t)nav.nx] && nav.g[k + (size_t)nav.nx])) nav.close[k] = 1; } }
+	/** In the way of eyes and bullets, but not of feet: door leaves and their frames, which look after that themselves. */
+	Box* addFree(double x, double y, double hx, double hy, double c, double s, double z0, double z1) { all.push_back(std::make_unique<Box>(Box{x, y, hx, hy, c, s, z0, z1, hypot2(hx, hy)})); boxes.push_back(all.back().get()); return boxes.back(); }
 	Box* add(double x, double y, double hx, double hy, double c, double s, double z0, double z1) {
 		all.push_back(std::make_unique<Box>(Box{x, y, hx, hy, c, s, z0, z1, hypot2(hx, hy)})); Box* b = all.back().get(); boxes.push_back(b); double r = b->r + 0.8, ex = std::min(r, std::abs(c) * hx + std::abs(s) * hy + 0.8), ey = std::min(r, std::abs(s) * hx + std::abs(c) * hy + 0.8);
 		for (int i = (int)std::floor((x - ex) / 2); i <= (int)std::floor((x + ex) / 2); i++) for (int j = (int)std::floor((y - ey) / 2); j <= (int)std::floor((y + ey) / 2); j++) grid[i * 1000 + j].push_back(b); return b;

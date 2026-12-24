@@ -8,7 +8,7 @@ static const Rod BONES[24] = {{PEL, HL, 1}, {PEL, HR, 1}, {HL, HR, 1}, {PEL, CH,
 static const Rod SOFT[12] = {{HL, AL, 0.075}, {HR, AR, 0.075}, {SL, WL, 0.09}, {SR, WR, 0.09}, {HD, PEL, 0.10}, {HD, SL, 0.10}, {HD, SR, 0.10}, {KL, CH, 0.05}, {KR, CH, 0.05}, {KL, KR, 0.08}, {EL, HL, 0.06}, {ER, HR, 0.06}};
 static const Rod MINS[4] = {{WL, SL, 0.55}, {WR, SR, 0.55}, {AL, HL, 0.42}, {AR, HR, 0.42}};
 
-Ragdoll::Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Host& host) : rig(r), w(world), audio(host), hit(h0) {
+Ragdoll::Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Audio& a) : rig(r), w(world), audio(a), hit(h0) {
 	for (int i = 0; i < PTS; i++) { p[i] = r.B(NAME[i]).at(); R[i] = r.R(NAME[i]).p; } p[HD].add(r.head->worldQ() * r.R(*r.head).q.inv() * V3(0, 0.10, 0.02)); R[HD].add(V3(0, 0.10, 0.02));
 	const double h = 1.0 / 90; for (int i = 0; i < PTS; i++) o[i] = p[i].with(vel, -h); for (int k = 0; k < 24; k++) Ln[k] = R[BONES[k].i].dist(R[BONES[k].j]);
 	for (int k = 0; k < 4; k++) { int i = MINS[k].i, j = MINS[k].j, m = i >= AL ? (i == AL ? KL : KR) : (i == WL ? EL : ER); Mn[k] = MINS[k].k * (R[i].dist(R[m]) + R[m].dist(R[j])) * 0.8; }

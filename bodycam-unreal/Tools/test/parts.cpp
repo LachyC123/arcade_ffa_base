@@ -4,7 +4,7 @@
 using namespace hw;
 static void bones(const std::string& n, Rig& r, int k) { for (const char* b : {"Pelvis", "Spine2", "Head", "L_Hand", "R_Hand", "L_Finger12", "R_Finger02", "L_Foot", "R_Foot"}) Put(n + std::to_string(k) + "." + b) << r.B(b).at() << r.B(b).worldQ(); }
 int main() {
-	People P; if (!P.load(file("../../Import/data/people.hwb"))) return 1; World w; w.load(Json::parse(words("../../Import/data/layout.json"))); Host host;
+	People P; if (!P.load(file("../../Import/data/people.hwb"))) return 1; World w; w.load(Json::parse(words("../../Import/data/layout.json"))); Audio host;
 	dice.s = 7; { Manner m = Manner::make(); Put("manner") << m.pace << m.hold[3] << m.two << m.hand; Flinch F; for (int i = 0; i < 90; i++) { if (i % 17 == 0) F.add(0.8, 0.3 - i * 0.01, i % 2, m); F.step(1.0 / 60); if (i % 6 == 0) Put("flinch" + std::to_string(i)) << F.k << F.curl << F.tuck << F.roll << F.twist << F.turn << F.sink << F.side << F.shrug << F.one << F.fold << F.heat; } }
 	{ double c[6] = {}; chest(2, 0.37, 0.8, c); chest(0, 1.37, 0.3, c); Put p("chest"); for (double x : c) p << x; } Put("noise") << noise1(3.7, 12.3) << noise1(-0.4, 55);
 	Rig rig(P.bodies["Soldier1"]); Mixer mx(rig, P); auto act = [&](const char* n) -> Mixer::Act& { return mx.acts[(size_t)P.clip(n)]; };

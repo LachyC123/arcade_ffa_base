@@ -13,13 +13,13 @@ struct Tow { V3 at, to; std::vector<std::pair<int, double>> w; double k = 1, off
 class Ragdoll {
 public:
 	V3 p[PTS], o[PTS], R[PTS]; double t = 0; bool done = false, live = false, lost = false, quick = false; Tow* held = nullptr; double cap = 11, linger = 0; Rig& rig; std::function<void(const V3&, double)> onLand;
-	Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Host& host);
+	Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Audio& audio);
 	void fate(const char* kind); void brace(const Blow& hit); bool steady() const; void push(int i, const V3& dir, double k) { o[i].addK(dir, -k); }
 	void impulse(const V3& point, const V3& dir, double power); void update(double dt); void pose(); void still0() { still = 0; done = false; }
-	const char* how = "cut"; double T = 0, off = 0; struct Foot { int i; double x, z, sx = 0, sz = 0, t = 0, T = 1; bool down = true; } foot[2];
+	const char* how = "cut"; double T = 0, off = 0, over[2], twist = 0; struct Foot { int i; double x, z, sx = 0, sz = 0, t = 0, T = 1; bool down = true; } foot[2];
 	struct Gasp { double br, kt, k0, ht, h0; int leg, side; bool prone, crawl; V3 dir; double ct = 0, late = 0; bool grip = false; V3 at; }; bool gasping = false; Gasp gasp{};
 private:
-	const World& w; Host& audio; double acc = 0; int still = 0; Blow hit; V3 fallDir; double str = 1, dip[2] = {0, 0}, jolted = 0, t0 = 0, over[2], splay[2], legK[2] = {1, 1}, sag, fade = 0.1, legT[2] = {0, 0}, hold = 0, dipT = 0, dipL = 1, twist = 0; int steps = 0, tries = 0; bool kneel; int woundHand; V3 wound, at, fwd; double lastFall = 0, gripBlend = 0, Ln[24], Mn[4], pf[2] = {1, 1}; bool wedge = false; int wUp = 0, wHip = 0; double wH = 0;
+	const World& w; Audio& audio; double acc = 0; int still = 0; Blow hit; V3 fallDir; double str = 1, dip[2] = {0, 0}, jolted = 0, t0 = 0, splay[2], legK[2] = {1, 1}, sag, fade = 0.1, legT[2] = {0, 0}, hold = 0, dipT = 0, dipL = 1; int steps = 0, tries = 0; bool kneel; int woundHand; V3 wound, at, fwd; double lastFall = 0, gripBlend = 0, Ln[24], Mn[4], pf[2] = {1, 1}; bool wedge = false; int wUp = 0, wHip = 0; double wH = 0;
 	struct Limb { int i, j; Q4 inv; }; Q4 rPel, rCh, rHd; Limb limbs[8];
 	void step(double h); void settleOn(); void fight(double h, double S, V3* F); void last(double h, V3* F); void tow(Tow& H); void buckle(V3* F); void reach(V3* F, int i, const V3& target, double k, double c); void dist(int i, int j, double L, double s); void apart(int i, int j, double m) { if (p[i].dist2(p[j]) < m * m) dist(i, j, m, 0.7); } void hinges();
 	V3 sideOf(int n) const { return normV((p[HL] - p[HR]).setY(0)) * (n ? -1 : 1); }

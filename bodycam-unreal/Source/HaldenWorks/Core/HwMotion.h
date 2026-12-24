@@ -13,7 +13,7 @@ inline const double CHEST[3][6][8] = {
 	{{-0.0274, -0.0002, 0.0011, 0.0029, -0.0001, 0.0015, 0.0006, 0.0007}, {-0.0088, -0.0039, -0.0169, 0.0045, -0.0007, -0.0005, 0.0011, -0.0018}, {0.0032, -0.0031, 0.0105, -0.0089, 0.004, -0.0029, 0.0015, -0.0016}, {0.0819, -0.0173, 0.0051, -0.0109, 0.0011, -0.0053, -0.0024, -0.0008}, {-0.0212, 0.0017, -0.0013, -0.0077, -0.0028, -0.003, -0.0017, -0.0009}, {0.028, 0.0206, -0.0025, 0.0072, 0.0034, 0.0051, 0.0016, 0.0008}},
 	{{-0.0372, 0.0243, 0.003, -0.0032, 0.0015, 0.0021, 0.0006, -0.0004}, {0.0024, -0.0029, 0.0048, -0.0418, -0.0022, 0.0014, 0.0033, 0.001}, {0.0042, 0.0088, -0.0239, -0.0146, 0.0022, 0.0012, 0.0021, -0.001}, {0.1497, -0.1047, -0.0123, 0.0122, -0.0065, -0.0094, -0.0023, 0.0019}, {0.0105, -0.0216, -0.0044, -0.0051, -0.0001, -0.0009, 0.0007, 0.0004}, {0.0745, 0.0701, 0.0003, -0.0107, -0.0093, 0.0061, -0.0024, -0.0006}}};
 /** The chest at one point of the stride: adds six numbers, scaled by k. */
-inline void chest(int row, double t, double k, double* out) { double c1 = std::cos(t * TAU), s1 = std::sin(t * TAU); for (int i = 0; i < 6; i++) { double c = c1, s = s1, v = 0; for (int h = 0; h < 8; h += 2) { v += CHEST[row][i][h] * c + CHEST[row][i][h + 1] * s; double n = c * c1 - s * s1; s = s * c1 + c * s1; c = n; } out[i] += v * k; } }
+template <class F> void chest(int row, double t, double k, F* out) { double c1 = std::cos(t * TAU), s1 = std::sin(t * TAU); for (int i = 0; i < 6; i++) { double c = c1, s = s1, v = 0; for (int h = 0; h < 8; h += 2) { v += CHEST[row][i][h] * c + CHEST[row][i][h + 1] * s; double n = c * c1 - s * s1; s = s * c1 + c * s1; c = n; } out[i] += v * k; } }
 
 /** How one person moves. Made once for the whole match, so that you could tell them apart from behind. */
 struct Manner {
