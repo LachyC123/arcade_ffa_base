@@ -17,7 +17,7 @@ void Soldier::sense(double dt) {
 	for (Person* e : m.foes(m.side(*this))) {
 		const V3 a = e->eye - eye; const double d = a.len(), off1 = std::abs(angDiff(std::atan2(a.x, a.z), lookYaw)); bool vis = d < 48 && (off1 < 1.25 || d < 1.5); double& k = aw[e]; if (vis) vis = w.clear(eye, e->eye) || w.clear(eye, {e->eye.x, e->eye.y - 0.35, e->eye.z});
 		// Peripheral vision is slow, distance is slow, stillness and darkness hide people.
-		if (vis) k += step1 * lv.see * (alertT > 0 ? 2.1 : 1) * lerp(1, 0.28, clamp(off1 / 1.25, 0, 1)) * (e->speed > 1.5 ? 1.35 : e->speed < 0.2 ? 0.8 : 1) * lerp(1, 0.75, e->player ? e->crouching() : 0) * (e->torchOn() ? 1.7 : 1) * lerp(0.6, 1, 1) / (0.11 + d * 0.028); else k -= step1 * 0.4;
+		if (vis) k += step1 * lv.see * (alertT > 0 ? 2.1 : 1) * lerp(1, 0.28, clamp(off1 / 1.25, 0, 1)) * (e->speed > 1.5 ? 1.35 : e->speed < 0.2 ? 0.8 : 1) * lerp(1, 0.75, e->crouching()) * (e->torchOn() ? 1.7 : 1) / (0.11 + d * 0.028); else k -= step1 * 0.4;
 		k = clamp(k, 0, 1); if (!vis || k < 1) continue; m.report(*this, *e); const double s = d + off1 * 4 - (e == target ? 5 : 0) - (e == hurtBy ? 6 : 0); if (s < bs) { bs = s; best = e; bd = d; }
 	}
 	if (best && breakT > 0 && bd > 6 && best != hurtBy) best = nullptr; // slipping away on purpose

@@ -91,7 +91,7 @@ public:
 	}
 private:
 	Rig& rig;
-	static bool inside(double t, const double* w) { t = fract(t); return (t >= w[0] && t <= w[1]) || (t + 1 >= w[0] && t + 1 <= w[1]); }
+	static bool inside(double t, const double* w) { t = std::fmod(std::fmod(t, 1) + 1, 1); return (t >= w[0] && t <= w[1]) || (t + 1 >= w[0] && t + 1 <= w[1]); }
 	static void turnBy(V3& v, double yaw) { double s = std::sin(yaw), k = std::cos(yaw), x = v.x * k + v.z * s; v.z = -v.x * s + v.z * k; v.x = x; }
 	void plant(Foot& f, const Ask& o) { f.on = true; f.P = f.out; f.yaw = f.outYaw; f.off = V3(); f.offYaw = 0; if (o.onFoot) o.onFoot(); }
 	void release(Foot& f) { f.on = false; f.off = f.out - f.D; f.offYaw = angDiff(f.outYaw, f.dYaw); }

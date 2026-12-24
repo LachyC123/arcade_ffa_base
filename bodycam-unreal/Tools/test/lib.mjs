@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 export { THREE };
-let s = 1; export const seed = (n) => { s = n; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+let s = 1; export const seed = (n) => { s = n; }, dice = () => s >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const f = readFileSync(new URL('../../Import/data/people.hwb', import.meta.url)), n = f.readUInt32LE(4), head = JSON.parse(f.subarray(8, 8 + n)), num = (r) => { const o = new Float32Array(r[1]); for (let i = 0; i < r[1]; i++) o[i] = f.readFloatLE(8 + n + (r[0] + i) * 4); return o; };
 export function body(nick) {
   const root = new THREE.Object3D(), L = []; for (const [name, p, ...v] of head.bodies[nick]) { const b = new THREE.Bone(); b.name = name; b.position.fromArray(v); b.quaternion.fromArray(v, 3); b.scale.fromArray(v, 7); (p < 0 ? root : L[p]).add(b); L.push(b); }
