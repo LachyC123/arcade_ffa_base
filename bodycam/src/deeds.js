@@ -71,20 +71,21 @@ export function rescue(me, dt) {
     if (me.react <= 0 && me.shotT <= 0 && me.raise > 0.86 && Math.abs(angDiff(Math.atan2(T.pos.x - me.pos.x, T.pos.z - me.pos.z), me.aimYaw)) < 0.10 + 0.5 / Math.max(1, me.dist) && me.lane(T)) me.shoot();
   } else { const e = H.eyes[0], y = angDiff(Math.atan2(e.x - me.pos.x, e.z - me.pos.z), face); if (H.ph !== 'grab' && Math.abs(y) < 1.0) { const h = face + clamp(y, -0.62, 0.62); look = V(me.pos.x + Math.sin(h) * 6, 0, me.pos.z + Math.cos(h) * 6); } }
   if (H.ph === 'go') {
-    me.running = true; me.low = damp(me.low, 0.55, 3, dt); const S = stand(w, o); if (!S || H.t > 7) { letGo(me); return null; } if (!me.goal || flat(me.goal, S.p) > 0.35) me.go(S.p); if (!me.goal && flat(me.pos, S.p) > 0.4) { letGo(me); return null; }
+    me.running = true; me.way = null; me.low = damp(me.low, 0.55, 3, dt); const S = stand(w, o); if (!S || H.t > 7) { letGo(me); return null; } if (!me.goal || flat(me.goal, S.p) > 0.35) me.go(S.p); if (!me.goal && flat(me.pos, S.p) > 0.4) { letGo(me); return null; }
     if (flat(me.pos, S.p) < 0.24 || me.follow()) { me.goal = null; H.ph = 'grab'; H.t = 0; me.running = false; return [0, look, false]; } const d = flat(me.pos, S.p); return [d > 1.6 ? 2.9 : lerp(1.1, 2.2, clamp(d / 1.6, 0, 1)), d < 1.4 ? look : null, false];
   }
   me.low = damp(me.low, 1, 9, dt); const G = me.gest;
   if (H.ph === 'grab') {
     if (H.t > 3.2 || (G && G.what !== 'haul' && H.t > 1.2)) { letGo(me); return null; }
     if (!G && me.low > 0.55 && Math.abs(angDiff(face, me.yaw)) < 0.7) { let best = 0, bs = 1e9; for (const s of [1, -1]) { strapOf(o, s, a); const d = a.distanceTo(b.setFromMatrixPosition(me.rig.bones.L_UpperArm.matrixWorld)) - a.y * 0.6; if (d < bs) { bs = d; best = s; } } H.side = best; me.gest = { what: 'haul', t: 0, dur: 1e9, who: o, side: best, shut: 0 }; me.fid = null; me.rig.fingers('L', HOOK, TH_O); }
-    const gap = G?.what === 'haul' ? strapOf(o, H.side, a).distanceTo(b.setFromMatrixPosition(me.rig.bones.L_UpperArm.matrixWorld)) : 0; me.way = null; if (gap > 0.60 && G.t > 0.3 && !G.fist && H.t < 2.4) { me.way = V(a.x - b.x, 0, a.z - b.z).normalize(); return [0.4, look, aim]; } // half a step closer, until the arm is long enough
+    const gap = G?.what === 'haul' ? strapOf(o, H.side, a).distanceTo(b.setFromMatrixPosition(me.rig.bones.L_UpperArm.matrixWorld)) : 0; me.way = null; if (gap > 0.60 + Math.min(0.08, me.speed * 0.25) && G.t > 0.3 && !G.fist && H.t < 2.0) { me.way = V(a.x - b.x, 0, a.z - b.z).normalize(); return [0.75, look, aim]; } // half a step closer, until the arm is long enough
     if (G?.what === 'haul' && G.t > 0.34) { G.shut = Math.min(1, G.shut + dt * 7); if (!G.fist && G.shut > 0.3) { G.fist = true; me.rig.fingers('L', FIST, TH_F); me.g.audio.play('cloth', { gain: 0.9, pos: o.mid, wet: 0.5, rate: 0.8 }); me.g.audio.play('gear', { gain: 0.5, pos: o.mid, wet: 0.5 }); } if (G.shut >= 1 && G.t > 0.6) { strapOf(o, H.side, a); hang(R, H.side, a); H.ph = 'pull'; H.t = 0; H.ph0 = 0.6; me.go(H.to.clone()); if (!me.goal) { letGo(me); return null; } H.from = me.pos.clone(); } }
     return [0, look, aim];
   }
   const h = R.held; if (!h) { letGo(me); return null; } const p = R.p;
   if (H.ph === 'pull') {
     // A trailer: the weight can only follow the way it is lying, so the one in front goes round in a curve.
+    if (!me.goal && flat(me.pos, H.to) > 0.6 && (H.again = (H.again || 0) + 1) < 6) me.go(H.to.clone()); // something else made them forget the way
     if (!me.goal || me.follow()) { me.goal = null; H.ph = 'drop'; H.t = 0; } else {
       const P = me.path[Math.min(me.pi, me.path.length - 1)], out = Math.atan2(me.pos.x - (p[HL].x + p[HR].x) / 2, me.pos.z - (p[HL].z + p[HR].z) / 2), want = Math.atan2(P.x - me.pos.x, P.z - me.pos.z), go = out + clamp(angDiff(want, out), -1.05, 1.05); H.way = H.way === null ? out : H.way + clamp(angDiff(go, H.way), -dt * 2.2, dt * 2.2); (me.way ||= V()).set(Math.sin(H.way), 0, Math.cos(H.way));
       // Not a steady tow: set the feet, heave, set the feet again.
