@@ -1,0 +1,10 @@
+__pycache__/
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Content/
+*.sln
+.vs/
+Import/polyhaven/
