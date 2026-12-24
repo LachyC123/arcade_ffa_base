@@ -195,7 +195,7 @@ if (fine > 0.01) normal = lift(-vViewPosition, normal, gLift * (1.0 - gWet) * fi
 // a vertex: threads, the ripstop grid, washed-in crinkles, seams with their stitches, fading and dirt.
 // Vertex colour: shade, how high on a fold (.5 = flat), distance from the cuff seam in 12 cm, inside of the cuff.
 const CLOTH_PARS = /* glsl */`
-#ifdef CLOTH
+#if defined( CLOTH ) || defined( KIT )
 uniform sampler2D tWeave; float gShade = 1.0; vec2 gSlope = vec2(0.0);
 // Rows of stitches: across the seam, along it.
 float stitch(float d, float l) { return smoothstep(0.00055, 0.0002, abs(d)) * smoothstep(0.32, 0.26, abs(fract(l / 0.0028) - 0.5)); }
@@ -228,12 +228,17 @@ const CLOTH_MAP = /* glsl */`
   diffuseColor.rgb *= mix(0.72, 1.0, gShade);
 }
 #endif
+#ifdef KIT
+{ vec3 wv = texture2D(tWeave, vMapUv * vec2(14.0, 7.0)).rgb; gShade = 0.32 + 0.68 * vColor.r; gSlope = (wv.xy * 2.0 - 1.0) * 1.15; diffuseColor.rgb *= mix(1.0, wv.z * 2.0, 0.75) * mix(0.62, 1.0, gShade); }
+#endif
 `;
 const CLOTH_NORMAL = /* glsl */`
-#ifdef CLOTH
+#if defined( CLOTH ) || defined( KIT )
 { float px = length(fwidth(vMapUv)) * 1024.0; normal = tiltBy(normal, -vViewPosition, vMapUv, gSlope / (1.0 + 0.25 * px)); }
 #endif
 `;
+/** The cloth every uniform is cut from: slopes of the threads in red and green, lightness in blue. */
+export const WEAVE = { value: null };
 
 // Years in an empty factory: paint has faded and dust lies on everything that faces up or stands near the floor.
 const DUST_MAP = /* glsl */`
@@ -336,7 +341,7 @@ export function patch(mat, mode, { layers = null, zone = null, probe = null, noi
   if (wear) { mat.defines[wear] = ''; u.tNoise = { value: noise }; }
   if (chip) { mat.defines.WORN = ''; if (chip.stripes) mat.defines.STRIPES = ''; u.uBare = { value: new THREE.Vector3(...(chip.bare || [0.10, 0.088, 0.078])) }; u.uChip = { value: new THREE.Vector4(chip.k ?? 0.42, chip.r ?? 0.55, chip.m ?? 0.6, 0) }; }
   if (layers?.joints) mat.defines.JOINTS = '';
-  if (wear === 'KIT') Object.assign(u, { uWounds: { value: 0 }, uWound: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uFall: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -1, 0, 1)) } });
+  if (wear === 'KIT') Object.assign(u, { tWeave: WEAVE, uWounds: { value: 0 }, uWound: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uFall: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -1, 0, 1)) } });
   if (layers) Object.assign(u, layers.uniforms, MIRROR);
   mat.userData.u = u;
   mat.onBeforeCompile = (s) => {
@@ -372,15 +377,15 @@ vWear = bl.a;
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
         .replace(/envMapRotation \* reflectVec/g, 'envMapRotation * boxProject(reflectVec)'));
     // Cloth and skin scatter light past the terminator; without this, close flashes draw the mesh facets.
-    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction );\n#ifdef CLOTH\nfloat dotNL = dn > 0.1 ? dn : dn < -0.1 ? 0.0 : (dn + 0.1) * (dn + 0.1) / 0.4;\n#else\nfloat dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;\n#endif\n')
+    if (mode === 'probe') f = f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dn = dot( geometryNormal, directLight.direction );\n#ifdef CLOTH\nfloat dotNL = dn > 0.1 ? dn : dn < -0.1 ? 0.0 : (dn + 0.1) * (dn + 0.1) / 0.4;\n#elif defined( KIT )\nfloat dotNL = dn > 0.16 ? dn : dn < -0.16 ? 0.0 : (dn + 0.16) * (dn + 0.16) / 0.64;\n#else\nfloat dotNL = dn > 0.3 ? dn : dn < -0.3 ? 0.0 : (dn + 0.3) * (dn + 0.3) / 1.2;\n#endif\n')
       // Highlights keep the true angle: past it the microfacet term divides by almost nothing and the outline lights up.
       .replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += saturate( dn ) * directLight.color *'));
     if (!layers) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + WORN_MAP + DUST_MAP).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef WORN\nroughnessFactor = mix(roughnessFactor, uChip.y, gChip); metalnessFactor = mix(metalnessFactor, uChip.z, gChip);\n#endif\nroughnessFactor = mix(roughnessFactor, 0.95, gDust); metalnessFactor *= 1.0 - gDust;\n#ifdef KIT\nroughnessFactor = mix(roughnessFactor, 0.34, gWetK * 0.85);\n#endif');
     if (chip) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (length(vViewPosition) < 9.0) normal = lift(-vViewPosition, normal, gChipH);');
     if (mode === 'probe') f = f.replace(DUST_MAP, DUST_MAP + CLOTH_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + CLOTH_NORMAL)
-      .replace('#include <color_fragment>', '#ifndef CLOTH\n#include <color_fragment>\n#endif')
+      .replace('#include <color_fragment>', '#if !defined( CLOTH ) && !defined( KIT )\n#include <color_fragment>\n#endif')
       // Woven cotton has no mirror edge, however close the flash.
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef CLOTH\n#ifdef SLEEVE\nreflectedLight.directSpecular *= 0.10;\n#else\nreflectedLight.directSpecular *= 0.35;\n#endif\nreflectedLight.directDiffuse *= mix(0.62, 1.0, gShade); reflectedLight.indirectDiffuse *= pow(gShade, 1.5); reflectedLight.indirectSpecular *= gShade * 0.6;\n#endif');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef CLOTH\n#ifdef SLEEVE\nreflectedLight.directSpecular *= 0.10;\n#else\nreflectedLight.directSpecular *= 0.35;\n#endif\nreflectedLight.directDiffuse *= mix(0.62, 1.0, gShade); reflectedLight.indirectDiffuse *= pow(gShade, 1.5); reflectedLight.indirectSpecular *= gShade * 0.6;\n#endif\n#ifdef KIT\n{ float sheen = mix(0.22, 1.0, smoothstep(0.80, 0.58, material.roughness)); reflectedLight.directSpecular *= sheen; reflectedLight.directDiffuse *= mix(0.55, 1.0, gShade); reflectedLight.indirectDiffuse *= pow(gShade, 1.4); reflectedLight.indirectSpecular *= gShade * sheen; }\n#endif');
     if (layers) {
       f = f.replace('#include <map_fragment>', LAYER_MAP)
         .replace('#include <roughnessmap_fragment>', LAYER_ROUGH)

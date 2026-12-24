@@ -9,6 +9,7 @@ import { makePistol, holdGun, MUZZLE, EJECT, OPEN, SHUT, OWN } from './weapon.js
 import * as H from './hands.js';
 import { raySeg } from './hostile.js';
 import { CHEST, chest } from './gait.js';
+import { WEAVE } from './materials.js';
 import { Spring, clamp, damp, lerp, noise1, rand, smooth, track, angDiff, pick } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = new THREE.Euler();
@@ -23,7 +24,7 @@ export class Player {
     this.probe = Array.from({ length: 6 }, () => V()); this.mats = [];
     const dress = (m) => { const c = m.clone(); w.dynamic(c, this.probe); this.mats.push(c); return c; };
     this.armsRoot = armsGltf.scene; const own = []; this.armsRoot.traverse((o) => { if (o.isMesh) own.push(o); });
-    const weave = own.find((o) => o.material.name === 'sleeve').material.map; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 8; weave.repeat.setScalar(1 / 0.264); weave.needsUpdate = true;
+    const weave = own.find((o) => o.material.name === 'sleeve').material.map; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 8; weave.repeat.setScalar(1 / 0.264); weave.needsUpdate = true; WEAVE.value = weave;
     for (const o of own) { const sleeve = o.material.name === 'sleeve'; o.frustumCulled = false; o.material = dress(o.material); o.material.defines.CLOTH = ''; if (sleeve) o.material.defines.SLEEVE = ''; Object.assign(o.material.userData.u, { tNoise: { value: w.noise }, tWeave: { value: weave } }); o.castShadow = false; o.receiveShadow = true; }
     w.scene.add(this.armsRoot); this.rig = new Rig(this.armsRoot);
     this.gun = makePistol(gunGltf, 'a', dress); this.gunRoot = this.gun.root; this.gunRoot.matrixAutoUpdate = false; this.gunRoot.traverse((o) => { o.castShadow = false; }); w.scene.add(this.gunRoot);
