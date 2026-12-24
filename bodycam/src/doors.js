@@ -93,7 +93,7 @@ export class Doors {
   /** World point and outward normal at (u, height) on one side of the leaf. */
   point(L, u, h, side, p, nm) { const v = L.vc + side * T; nm?.set(-L.s * side, 0, -L.c * side); return p.set(L.x + L.c * u - L.s * v, h, -(L.y + L.s * u + L.c * v)); }
   /** Anything turning close enough for its shadow to matter. */
-  busy(p) { return this.all.some((L) => L.moved < 2 && Math.hypot(L.x - p.x, L.y + p.z) < 20); }
+  busy(p) { return this.all.some((L) => L.moved < 0.12 && Math.hypot(L.x - p.x, L.y + p.z) < 20); }
 
   // ------------------------------------------------------------------ people
   /** Turns a leaf by d radians in map direction, as far as it goes. Returns how much of it was possible. */

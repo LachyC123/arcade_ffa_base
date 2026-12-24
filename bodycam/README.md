@@ -24,6 +24,8 @@ Wounds show on the others too. A hit arm hangs or is held to the belly while the
 
 Nobody is left lying in the open if it can be helped. When the shooting stops for a moment, a friend runs over, takes the strap of the vest and pulls the wounded one backwards into cover, pistol still up, and lets go to fight if they have to. It happens on both teams, and to you. If you end up on your back, one of the others may walk over, notice the camera and put a hand over it.
 
+Doors swing on their hinges. Walk at one and your left hand comes off the pistol and pushes it, run at it and your shoulder does. They latch, creak, slam and give people away, for them as well as for you. Sheet steel does not stop a pistol round: it takes about a quarter off a body hit and nothing off a hit to the head.
+
 Looking down shows your own vest, legs and boots. Small things on the floor and on tables move when shot, kicked or fallen on, and windows crack and break. All of it is put back for the next round.
 
 If flashes bother you, set **Muzzle flash** in the menu to Softer.
@@ -67,6 +69,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/chestcam.js` | The camera on a chest: after you fall, and when following a team-mate |
 | `src/world.js`, `src/materials.js`, `src/rays.js` | Level, light, surfaces, what a bullet meets |
 | `src/gait.js`, `src/legs.js` | Walking from motion capture, feet that stay where they are put |
+| `src/doors.js` | Doors on hinges: hands, shoulders, latches, bullet holes |
 | `src/loose.js` | Things that can be knocked about, and glass that breaks |
 | `src/fx.js`, `src/blood.js`, `src/paper.js` | Muzzle flash, smoke, sparks, dust, dripping water, blood, loose paper |
 | `src/audio.js` | Recorded and synthesised sounds, and where they come from |
