@@ -1,0 +1,150 @@
+// The body camera: a cheap wide lens, a small sensor read row by row, its image processor and its video compression.
+// A straight translation of bodycam/src/bodycam.js. Picture coordinates (vUv) run upwards like there; only pic() and at() know that Unreal's run down.
+#include "/Engine/Private/Common.ush"
+
+float4 OutSize; // width, height, 1 / width, 1 / height of what is drawn
+SamplerState Smooth, Exact;
+#define PIXEL(p) float2 vUv = float2(p.x * OutSize.z, 1.0 - p.y * OutSize.w); float2 fc = float2(p.x, OutSize.y - p.y)
+float4 pic(Texture2D t, float2 uv) { return t.SampleLevel(Smooth, float2(uv.x, 1.0 - uv.y), 0); }
+float ign(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
+float lumOf(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+
+// How far each point of the picture moved since the last frame, by the camera alone.
+Texture2D Depth; SamplerState DepthSampler;
+float deviceZ(float2 uv) { return Depth.SampleLevel(DepthSampler, (float2(uv.x, 1.0 - uv.y) * View.ViewSizeAndInvSize.xy + View.ViewRectMin.xy) * View.BufferSizeAndInvSize.zw, 0).r; }
+bool before(float2 uv, float z, out float2 was) {
+	float4 q = mul(float4(uv * 2.0 - 1.0, z, 1.0), View.ClipToPrevClip); was = q.xy / q.w * 0.5 + 0.5; return q.w > 0.0;
+}
+
+// ---- the sensor
+Texture2D Scene; float4 SceneRect; // where the picture sits in Unreal's own buffer: scale, offset
+float Roll;
+float3 shade(float2 uv) {
+	float3 c = Scene.SampleLevel(Smooth, saturate(float2(uv.x, 1.0 - uv.y)) * SceneRect.xy + SceneRect.zw, 0).rgb * View.OneOverPreExposure;
+	return min(-min(-c, 0.0), 60.0); // one pixel that is not a number would spread through everything
+}
+void SensorPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float z = deviceZ(vUv), far = ConvertFromDeviceZ(z); float2 was; before(vUv, z, was);
+	// The gun and the hands move with the camera. Rows are read one after another, so a picture that moves leans, and one that shakes wobbles.
+	float2 vel = (vUv - was) * smoothstep(78.0, 140.0, far); float lag = length(vel);
+	o = float4(shade(vUv + vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll), 1.0);
+}
+
+// ---- light spreading in the glass
+Texture2D Src; float2 SrcTexel; float First;
+void DownPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float3 c = 0; const float2 q[5] = { float2(0, 0), float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
+	for (int i = 0; i < 5; i++) { float3 s = pic(Src, vUv + q[i] * SrcTexel).rgb; c += (First > 0.5 ? s / (1.0 + 0.25 * max(s.r, max(s.g, s.b))) : s) * (i == 0 ? 4.0 : 1.0); }
+	o = float4(c / 8.0, 1.0);
+}
+void UpPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float3 c = 0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += pic(Src, vUv + float2(x, y) * SrcTexel).rgb * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+	o = float4(c / 16.0, 1.0);
+}
+
+// ---- exposure
+Texture2D LastExposure; float Dt, Fresh;
+void MeterPS(float4 p : SV_POSITION, out float4 o : SV_Target0) { // centre weighted, like a real camera
+	PIXEL(p); float w = lerp(0.25, 1.0, smoothstep(0.75, 0.1, length(vUv - 0.5))); o = float4(log2(max(lumOf(pic(Src, vUv).rgb), 1e-4)) * w, w, 0.0, 1.0);
+}
+void ExposePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	float2 m = 0; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) m += Src.SampleLevel(Smooth, (float2(x, y) + 0.5) / 32.0, 0).rg;
+	float goal = clamp(m.x / max(m.y, 1e-3), -7.0, 3.5); float2 last = LastExposure.Load(int3(0, 0, 0)).rg;
+	// It works in steps, runs a little past the mark and comes back; closing down is quicker than opening up.
+	float rate = goal > last.x ? 5.4 : 2.7, d = min(Dt, 0.05), speed = last.y + ((goal - last.x) * rate * rate - 1.35 * rate * last.y) * d;
+	o = Fresh > 0.5 ? float4(goal, 0.0, 0.0, 1.0) : float4(last.x + speed * d, speed, 0.0, 1.0);
+}
+
+// ---- lens, sensor noise and image processor
+Texture2D Bloom, Local, Exposure, Prev;
+float Fisheye, Time, Dazed, Glitch, Flash, Smudge, Levels, Around, WetLens; float3 Cover, Band; int FaceN;
+float4 Drops[12]; float4 Faces[11];
+static float gBand = 1.0;
+float hash(float2 p) { float3 q = frac(float3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+float blot(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f); return lerp(lerp(hash(i), hash(i + float2(1, 0)), f.x), lerp(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y); }
+float2 lens(float2 uv, float k) { // barrel distortion that keeps the corners of the frame inside the picture
+	float asp = OutSize.x * OutSize.w; float2 p = (uv - 0.5) * float2(asp, 1.0); float r2 = dot(p, p), rc = 0.25 * (asp * asp + 1.0);
+	p *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); return p / float2(asp, 1.0) + 0.5;
+}
+float3 src(float2 uv) {
+	float asp = OutSize.x * OutSize.w;
+	for (int i = 0; i < FaceN; i++) { // faces, always in squares
+		float4 f = Faces[i]; float2 d = (uv - f.xy) * float2(asp, 1.0);
+		if (length(d * float2(1.0, 0.82)) < f.z) { float cell = max(f.z * 0.36, 5.0 * OutSize.w); d = (floor(d / cell) + 0.5) * cell; uv = f.xy + d / float2(asp, 1.0); }
+	}
+	float3 now = pic(Src, uv).rgb; return gBand < 0.999 ? lerp(pic(Prev, uv).rgb, now, gBand) : now;
+}
+float3 tone(float3 x) { x = max(x * 0.90 - 0.0012, 0.0); return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)); }
+void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float2 uv = vUv, res = OutSize.xy; float3 lw = float3(0.2126, 0.7152, 0.0722);
+	if (Band.z > 0.5) gBand = smoothstep(Band.x - 0.03, Band.x + 0.03, vUv.y) * smoothstep(Band.y + 0.03, Band.y - 0.03, vUv.y);
+	if (Glitch > 0.001) { float row = floor(uv.y * res.y / 16.0); if (hash(float2(row, floor(Time * 18.0))) < Glitch * 0.35) uv.x += (hash(float2(row, floor(Time * 30.0) + 7.0)) - 0.5) * 0.12 * Glitch; }
+	float2 c = uv - 0.5; float r2 = dot(c, c), ca = 0.007 + 0.02 * Glitch; float2 uvG = lens(uv, Fisheye);
+	float3 col = float3(src(lens(uv, Fisheye * (1.0 - ca))).r, src(uvG).g, src(lens(uv, Fisheye * (1.0 + ca))).b);
+	// Noise reduction smooths, then sharpening leaves thin halos on hard edges. The glass is softer in the corners.
+	float2 px = 1.3 * OutSize.zw; float3 mean = (src(uvG + float2(px.x, 0)) + src(uvG - float2(px.x, 0)) + src(uvG + float2(0, px.y)) + src(uvG - float2(0, px.y))) * 0.25;
+	float corner = smoothstep(0.10, 0.42, r2); float3 edge = (col - mean) / (mean + 0.03); float hard = smoothstep(0.04, 0.30, max(abs(edge.r), max(abs(edge.g), abs(edge.b))));
+	col = max(lerp(lerp(col, mean, 0.30 + 0.45 * corner), col * (1.0 + clamp(edge, -0.5, 0.65) * 0.62 * (1.0 - corner)), hard), 0.0);
+	float3 bloom = pic(Bloom, uvG).rgb / Levels; float haze = 0.075 + Flash * 0.20; float2 sp = (vUv - 0.5) * float2(res.x / res.y, 1.0);
+	if (Smudge > 0.01) { float a1 = blot(sp * 3.1 + 4.0), a2 = blot(sp * float2(5.0, 9.0) + sp.yx * 3.0), a3 = blot(sp * 26.0); haze += Smudge * (smoothstep(0.38, 0.86, a1 * 0.62 + a2 * 0.38) * (0.75 + 0.25 * a3) + smoothstep(0.80, 0.93, a3) * 0.35) * 0.8; }
+	col = lerp(col, bloom, min(haze, 0.9));
+	if (WetLens > 0.5) { // blood on the glass, far too close to be in focus
+		float soak = 0.0; for (int i = 0; i < 12; i++) { float4 d = Drops[i]; if (d.w < 0.02) continue; float2 e = sp - d.xy; if (dot(e, e) > d.z * d.z * 4.0) continue; if (e.y > 0.0) e.y *= 0.72; float r = length(e) * (0.78 + 0.44 * blot(sp * 24.0 + d.xy * 40.0)); soak = max(soak, d.w * smoothstep(d.z * 1.3, d.z * 0.5, r) * (0.72 + 0.28 * smoothstep(0.0, d.z, r))); }
+		col = lerp(col, lerp(col, bloom * 4.0, 0.88) * float3(0.30, 0.030, 0.024), soak * 0.94);
+	}
+	if (Cover.z > 0.001) { // face down on the floor: out of focus, and dark apart from the lifted edge
+		float open = smoothstep(0.12, 0.62, dot(c * float2(res.x / res.y, 1.0), Cover.xy)), shut = Cover.z * (1.0 - 0.72 * open); col = lerp(col, bloom, Cover.z * 0.9) * lerp(1.0, 0.02, shut);
+	}
+	float ev = Exposure.Load(int3(0, 0, 0)).r, exposure = 0.27 / exp2(ev * lerp(0.80, 0.92, smoothstep(-4.0, 1.0, ev))); // dark rooms stay dark
+	float around = log2(max(dot(pic(Local, uvG).rgb, lw) / Around, 1e-4)); exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
+	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev);
+	col += max(g1 - lift, 0.0) * float3(0.0030, 0.0042, 0.0040) + max(g2 - lift, 0.0) * float3(0.0034, 0.0026, 0.0030); col *= exposure * exp2(-Dazed);
+	col = tone(col * lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)));
+	float l = dot(col, lw); col = lerp(l.xxx, col, 0.93) * lerp(float3(0.965, 1.012, 1.02), float3(1.02, 1.0, 0.965), smoothstep(0.10, 0.85, l));
+	col = lerp(12.92 * col, 1.055 * pow(max(col, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, col));
+	// What noise reduction leaves behind is soft: clumps two pixels wide, larger in colour, worst in the dark.
+	float gain = clamp(0.30 - ev * 0.17, 0.18, 1.3), seed = floor(Time * 30.0), dark = 1.0 - smoothstep(0.0, 0.70, l); float2 g = vUv * res;
+	float fine = hash(floor(g) + seed * 17.13) - 0.5, soft = blot(g * 0.52 + seed * 3.71) - 0.5; float3 tint = float3(blot(g * 0.17 + seed * 5.1), blot(g * 0.17 + seed * 9.7 + 11.0), blot(g * 0.17 + seed * 2.3 + 47.0)) - 0.5;
+	col += (fine * 0.030 + soft * 0.050 + tint * 0.013) * gain * lerp(0.22, 1.0, dark); o = float4(saturate(col), 1.0);
+}
+
+// ---- video compression, the way H.264 does it: every 16 pixel block is guessed from the last frame sent, moved to where the camera turned to;
+// only the difference is turned into 8 x 8 waves, rounded, and added back.
+Texture2D Last, Move; float4 FullSize; float2 Dir; float Stage, Key, Rounding;
+void MovePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float asp = FullSize.x * FullSize.w; float2 a = vUv; { float2 q = (a - 0.5) * float2(asp, 1.0); float r2 = dot(q, q), rc = 0.25 * (asp * asp + 1.0), k = Fisheye; q *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); a = q / float2(asp, 1.0) + 0.5; }
+	float z = deviceZ(a); if (ConvertFromDeviceZ(z) < 100.0) { o = float4(0, 0, 0, 1); return; }
+	float2 to; bool ok = before(a, z, to); float2 u = vUv + (to - a);
+	for (int i = 0; i < 3; i++) { float2 q = (u - 0.5) * float2(asp, 1.0); float r2 = dot(q, q), rc = 0.25 * (asp * asp + 1.0), k = Fisheye; q *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); u -= q / float2(asp, 1.0) + 0.5 - to; } // undo the lens
+	float2 mv = u - vUv; o = float4(ok && length(mv) < 0.25 ? floor(mv * FullSize.xy * 4.0 + 0.5) / 4.0 / FullSize.xy : 0.0, 0.0, 1.0);
+}
+float3 toY(float3 c) { float y = lumOf(c); return float3(y, (c.b - y) * 0.539, (c.r - y) * 0.635); }
+float3 toRGB(float3 c) { float r = c.x + c.z * 1.5748, b = c.x + c.y * 1.8556; return float3(r, (c.x - 0.2126 * r - 0.0722 * b) / 0.7152, b); }
+float dct(float u, float x) { return cos((2.0 * x + 1.0) * u * 0.19634954) * (u < 0.5 ? 0.35355339 : 0.5); }
+float3 at(Texture2D t, float2 q) { return t.Load(int3(clamp(int(q.x), 0, int(OutSize.x) - 1), clamp(int(OutSize.y) - 1 - int(floor(q.y)), 0, int(OutSize.y) - 1), 0)).rgb; }
+float2 bend(float2 q) { return Move.SampleLevel(Exact, float2(floor(q.x / 16.0) * 16.0 + 8.0, OutSize.y - (floor(q.y / 16.0) * 16.0 + 8.0)) * OutSize.zw, 0).xy; }
+float3 guess(float2 q, float2 mv) { return Key > 0.5 ? float3(0.45, 0.0, 0.0) : toY(pic(Last, q * OutSize.zw + mv).rgb); }
+void CodePS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	PIXEL(p); float2 q = floor(fc) + 0.5, cell = floor(q / 8.0) * 8.0, in8 = q - cell - 0.5; float k = dot(in8, Dir); float2 start = cell + 0.5 + in8 * (1.0 - Dir); float3 sum = 0; int i;
+	if (Stage < 0.5) { float2 mv = bend(q); for (i = 0; i < 8; i++) { float2 s = start + Dir * float(i); sum += (toY(at(Src, s)) - guess(s, mv)) * dct(k, float(i)); } }
+	else if (Stage < 1.5) {
+		for (i = 0; i < 8; i++) sum += at(Src, start + Dir * float(i)) * dct(k, float(i));
+		float f = in8.x + in8.y, turn = length(bend(q) * OutSize.xy), w = Rounding * (1.0 + 0.16 * f) * (1.0 + min(turn * 0.045, 1.5)); float3 step3 = float3(w, (w * 1.5 + (f > 4.5 ? 9.0 : 0.0)).xx); if (f < 0.5) step3 *= 0.45; // fast movement costs bits; colour keeps a quarter of the detail
+		sum = sign(sum) * floor(abs(sum) / step3 + (Key > 0.5 ? 0.42 : 0.33)) * step3;
+	} else { for (i = 0; i < 8; i++) sum += at(Src, start + Dir * float(i)) * dct(float(i), k); if (Stage > 2.5) { o = float4(saturate(toRGB(guess(q, bend(q)) + sum)), 1.0); return; } }
+	o = float4(sum, 1.0);
+}
+
+// The decoder softens the borders of the blocks, then the picture goes to the screen, whatever size that is.
+float4 ShowRect; float3 decoded(int2 q) {
+	int2 lim = int2(FullSize.xy) - 1; q = clamp(q, 0, lim); float3 c = Src.Load(int3(q, 0)).rgb; int2 in8 = int2(q.x, lim.y - q.y) & 7; int2 d = int2(in8.x < 1 ? -1 : in8.x > 6 ? 1 : 0, in8.y < 1 ? 1 : in8.y > 6 ? -1 : 0);
+	if (d.x != 0) { float3 b = Src.Load(int3(clamp(q + int2(d.x, 0), 0, lim), 0)).rgb; c = lerp(c, b, 0.38 * smoothstep(0.10, 0.02, length(b - c))); }
+	if (d.y != 0) { float3 b = Src.Load(int3(clamp(q + int2(0, d.y), 0, lim), 0)).rgb; c = lerp(c, b, 0.38 * smoothstep(0.10, 0.02, length(b - c))); }
+	return c;
+}
+void ShowPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
+	float2 uv = (p.xy - ShowRect.xy) * ShowRect.zw, q = uv * FullSize.xy - 0.5; int2 i = int2(floor(q)); float2 f = q - floor(q);
+	o = float4(lerp(lerp(decoded(i), decoded(i + int2(1, 0)), f.x), lerp(decoded(i + int2(0, 1)), decoded(i + int2(1, 1)), f.x), f.y), 1.0);
+}
+// Unreal's own picture, untouched, for the odd frame in which there is nothing to develop.
+void PlainPS(float4 p : SV_POSITION, out float4 o : SV_Target0) { o = float4(Src.SampleLevel(Smooth, (p.xy - ShowRect.xy) * ShowRect.zw * SceneRect.xy + SceneRect.zw, 0).rgb, 1.0); }

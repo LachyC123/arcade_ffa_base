@@ -2,297 +2,3995 @@
 "note": "metres, z up, right handed. Unreal = (x, -y, z) * 100, yaw = -yaw",
 "meshes": [
 {
-"mesh": "SM_hall_floor_hall",
+"mesh": "SM_hall_floor_hall_0_0",
 "zone": "hall",
 "mat": "floor_hall",
 "kind": "lm",
+"lm": "hall",
+"tris": 3
+},
+{
+"mesh": "SM_hall_floor_hall_0_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_1_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
 "tris": 2
 },
 {
-"mesh": "SM_hall_ceil_hall",
+"mesh": "SM_hall_floor_hall_1_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_1_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_2_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_2_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_3_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_3_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_3_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_4_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_4_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_5_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_5_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_6_0",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_1",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_6_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_floor_hall_6_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 3
+},
+{
+"mesh": "SM_hall_floor_hall_0_2",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_0_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_3",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_1_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_4",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_5",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_2_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_6",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_3_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_7",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_4_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_floor_hall_5_8",
+"zone": "hall",
+"mat": "floor_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_3_4",
 "zone": "hall",
 "mat": "ceil_hall",
 "kind": "lm",
-"tris": 24
+"lm": "hall",
+"tris": 8
 },
 {
-"mesh": "SM_hall_reveal",
+"mesh": "SM_hall_ceil_hall_3_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_3_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 15
+},
+{
+"mesh": "SM_hall_ceil_hall_4_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_4_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_4_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_4_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_4_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_4_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_ceil_hall_5_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_5_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_5_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_5_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_5_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_5_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_5_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_5_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_ceil_hall_5_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_ceil_hall_6_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_ceil_hall_6_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_6_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 7
+},
+{
+"mesh": "SM_hall_ceil_hall_3_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_2_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 17
+},
+{
+"mesh": "SM_hall_ceil_hall_3_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_ceil_hall_2_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 19
+},
+{
+"mesh": "SM_hall_ceil_hall_0_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_0_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 10
+},
+{
+"mesh": "SM_hall_ceil_hall_0_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 10
+},
+{
+"mesh": "SM_hall_ceil_hall_0_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_ceil_hall_0_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_0_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_0_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_0_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_0_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_ceil_hall_1_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 10
+},
+{
+"mesh": "SM_hall_ceil_hall_1_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 10
+},
+{
+"mesh": "SM_hall_ceil_hall_1_5",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_1_6",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_ceil_hall_1_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_1_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_ceil_hall_2_4",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_2_7",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_ceil_hall_1_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_1_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_2_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_2_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_2_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_2_3",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_3_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_3_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_3_2",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_4_0",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_4_1",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_1_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_2_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_3_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_ceil_hall_4_8",
+"zone": "hall",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 2
+},
+{
+"mesh": "SM_hall_reveal_3_6",
 "zone": "hall",
 "mat": "reveal",
 "kind": "lm",
-"tris": 156
+"lm": "hall",
+"tris": 12
 },
 {
-"mesh": "SM_hall_wall_hall",
+"mesh": "SM_hall_reveal_2_6",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 26
+},
+{
+"mesh": "SM_hall_reveal_1_6",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 10
+},
+{
+"mesh": "SM_hall_reveal_2_5",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 16
+},
+{
+"mesh": "SM_hall_reveal_6_0",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_6_1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 16
+},
+{
+"mesh": "SM_hall_reveal_6_2",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_6_3",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_6_4",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 16
+},
+{
+"mesh": "SM_hall_reveal_6_5",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 16
+},
+{
+"mesh": "SM_hall_reveal_6_6",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_6_7",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_6_8",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_1_m1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_reveal_0_m1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_reveal_4_m1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_reveal_3_m1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_reveal_m1_1",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 14
+},
+{
+"mesh": "SM_hall_reveal_m1_4",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 14
+},
+{
+"mesh": "SM_hall_reveal_m1_0",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_m1_2",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_m1_3",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_m1_5",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_m1_6",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_reveal_1_8",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 6
+},
+{
+"mesh": "SM_hall_reveal_3_8",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_reveal_4_8",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 4
+},
+{
+"mesh": "SM_hall_reveal_5_8",
+"zone": "hall",
+"mat": "reveal",
+"kind": "lm",
+"lm": "hall",
+"tris": 5
+},
+{
+"mesh": "SM_hall_wall_hall_6_6",
 "zone": "hall",
 "mat": "wall_hall",
 "kind": "lm",
-"tris": 106
+"lm": "hall",
+"tris": 25
 },
 {
-"mesh": "SM_hall_wall_brick",
+"mesh": "SM_hall_wall_hall_6_7",
 "zone": "hall",
-"mat": "wall_brick",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 26
+"lm": "hall",
+"tris": 29
 },
 {
-"mesh": "SM_hall_column",
+"mesh": "SM_hall_wall_hall_6_8",
 "zone": "hall",
-"mat": "column",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 80
-},
-{
-"mesh": "SM_hall_beam",
-"zone": "hall",
-"mat": "beam",
-"kind": "lm",
-"tris": 30
-},
-{
-"mesh": "SM_ext_ext",
-"zone": "ext",
-"mat": "ext",
-"kind": "lm",
-"tris": 164
-},
-{
-"mesh": "SM_corr_floor_corr",
-"zone": "corr",
-"mat": "floor_corr",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_corr_ceil",
-"zone": "corr",
-"mat": "ceil",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_corr_wall_corr",
-"zone": "corr",
-"mat": "wall_corr",
-"kind": "lm",
-"tris": 54
-},
-{
-"mesh": "SM_corr_reveal",
-"zone": "corr",
-"mat": "reveal",
-"kind": "lm",
-"tris": 30
-},
-{
-"mesh": "SM_offA_floor_office",
-"zone": "offA",
-"mat": "floor_office",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offA_ceil",
-"zone": "offA",
-"mat": "ceil",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offA_wall_office",
-"zone": "offA",
-"mat": "wall_office",
-"kind": "lm",
-"tris": 24
-},
-{
-"mesh": "SM_offA_reveal",
-"zone": "offA",
-"mat": "reveal",
-"kind": "lm",
-"tris": 16
-},
-{
-"mesh": "SM_offB_floor_cant",
-"zone": "offB",
-"mat": "floor_cant",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offB_ceil",
-"zone": "offB",
-"mat": "ceil",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offB_wall_office",
-"zone": "offB",
-"mat": "wall_office",
-"kind": "lm",
-"tris": 39
-},
-{
-"mesh": "SM_offB_reveal",
-"zone": "offB",
-"mat": "reveal",
-"kind": "lm",
-"tris": 16
-},
-{
-"mesh": "SM_offC_floor_office",
-"zone": "offC",
-"mat": "floor_office",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offC_ceil",
-"zone": "offC",
-"mat": "ceil",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offC_wall_office",
-"zone": "offC",
-"mat": "wall_office",
-"kind": "lm",
-"tris": 43
-},
-{
-"mesh": "SM_offC_reveal",
-"zone": "offC",
-"mat": "reveal",
-"kind": "lm",
-"tris": 16
-},
-{
-"mesh": "SM_offD_floor_office",
-"zone": "offD",
-"mat": "floor_office",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offD_ceil",
-"zone": "offD",
-"mat": "ceil",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_offD_wall_office",
-"zone": "offD",
-"mat": "wall_office",
-"kind": "lm",
-"tris": 28
-},
-{
-"mesh": "SM_offD_reveal",
-"zone": "offD",
-"mat": "reveal",
-"kind": "lm",
+"lm": "hall",
 "tris": 22
 },
 {
-"mesh": "SM_offC_wall_brick",
-"zone": "offC",
-"mat": "wall_brick",
+"mesh": "SM_hall_wall_hall_6_5",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
+"lm": "hall",
+"tris": 20
+},
+{
+"mesh": "SM_hall_wall_hall_6_4",
+"zone": "hall",
+"mat": "wall_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 16
+},
+{
+"mesh": "SM_hall_wall_hall_6_2",
+"zone": "hall",
+"mat": "wall_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 21
+},
+{
+"mesh": "SM_hall_wall_hall_6_3",
+"zone": "hall",
+"mat": "wall_hall",
+"kind": "lm",
+"lm": "hall",
+"tris": 17
+},
+{
+"mesh": "SM_hall_wall_hall_6_1",
+"zone": "hall",
+"mat": "wall_hall",
+"kind": "lm",
+"lm": "hall",
 "tris": 28
 },
 {
-"mesh": "SM_lobby_floor_lobby",
-"zone": "lobby",
-"mat": "floor_lobby",
+"mesh": "SM_hall_wall_hall_6_0",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 2
+"lm": "hall",
+"tris": 17
 },
 {
-"mesh": "SM_lobby_ceil",
-"zone": "lobby",
-"mat": "ceil",
+"mesh": "SM_hall_wall_hall_0_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 2
+"lm": "hall",
+"tris": 6
 },
 {
-"mesh": "SM_lobby_wall_lobby",
-"zone": "lobby",
-"mat": "wall_lobby",
+"mesh": "SM_hall_wall_hall_1_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 44
+"lm": "hall",
+"tris": 13
 },
 {
-"mesh": "SM_lobby_reveal",
-"zone": "lobby",
-"mat": "reveal",
+"mesh": "SM_hall_wall_hall_5_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 44
+"lm": "hall",
+"tris": 8
 },
 {
-"mesh": "SM_wash_floor_wash",
-"zone": "wash",
-"mat": "floor_wash",
+"mesh": "SM_hall_wall_hall_3_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 2
+"lm": "hall",
+"tris": 8
 },
 {
-"mesh": "SM_wash_ceil",
-"zone": "wash",
-"mat": "ceil",
+"mesh": "SM_hall_wall_hall_4_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 2
+"lm": "hall",
+"tris": 4
 },
 {
-"mesh": "SM_wash_wall_tile",
-"zone": "wash",
-"mat": "wall_tile",
+"mesh": "SM_hall_wall_hall_2_8",
+"zone": "hall",
+"mat": "wall_hall",
 "kind": "lm",
-"tris": 80
+"lm": "hall",
+"tris": 8
 },
 {
-"mesh": "SM_wash_reveal",
-"zone": "wash",
-"mat": "reveal",
-"kind": "lm",
-"tris": 30
-},
-{
-"mesh": "SM_bay_floor_bay",
-"zone": "bay",
-"mat": "floor_bay",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_bay_ceil_hall",
-"zone": "bay",
-"mat": "ceil_hall",
-"kind": "lm",
-"tris": 2
-},
-{
-"mesh": "SM_bay_wall_brick",
-"zone": "bay",
+"mesh": "SM_hall_wall_brick_m1_7",
+"zone": "hall",
 "mat": "wall_brick",
 "kind": "lm",
+"lm": "hall",
 "tris": 26
 },
 {
-"mesh": "SM_bay_reveal",
+"mesh": "SM_hall_column_2_1",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_2_2",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_2_4",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_2_5",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_2_6",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_4_1",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_4_2",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_4_4",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_4_5",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_column_4_6",
+"zone": "hall",
+"mat": "column",
+"kind": "lm",
+"lm": "hall",
+"tris": 8
+},
+{
+"mesh": "SM_hall_beam_0_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_1_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_2_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_3_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_4_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_5_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_6_1",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_0_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_1_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_2_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_3_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_4_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_5_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_6_2",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_0_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_1_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_2_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_3_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_4_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_5_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_6_4",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_0_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_1_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_2_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_3_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_4_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_5_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_6_5",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_0_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_hall_beam_1_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_2_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_3_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_4_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_5_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 12
+},
+{
+"mesh": "SM_hall_beam_6_6",
+"zone": "hall",
+"mat": "beam",
+"kind": "lm",
+"lm": "hall",
+"tris": 9
+},
+{
+"mesh": "SM_ext_ext_6_1",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 28
+},
+{
+"mesh": "SM_ext_ext_6_0",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_ext_ext_6_2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 21
+},
+{
+"mesh": "SM_ext_ext_6_3",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_ext_ext_6_4",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_ext_ext_6_5",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 20
+},
+{
+"mesh": "SM_ext_ext_6_6",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 25
+},
+{
+"mesh": "SM_ext_ext_6_7",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 29
+},
+{
+"mesh": "SM_ext_ext_6_8",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 22
+},
+{
+"mesh": "SM_ext_ext_m3_1",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_m3_0",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_m3_3",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_m3_2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_m3_5",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 18
+},
+{
+"mesh": "SM_ext_ext_m3_6",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_ext_ext_m3_4",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_m3_8",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_ext_ext_m3_7",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_ext_ext_1_m2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_ext_ext_1_m1",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_ext_ext_m2_m1",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_ext_ext_m2_m2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 18
+},
+{
+"mesh": "SM_ext_ext_m1_m2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_0_m2",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_ext_ext_m1_8",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_ext_ext_m1_9",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_ext_ext_m1_10",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_ext_ext_2_10",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_ext_ext_1_10",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 18
+},
+{
+"mesh": "SM_ext_ext_0_10",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_ext_ext_6_9",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_ext_ext_6_10",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_ext_ext_5_11",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_ext_ext_6_11",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_ext_ext_2_11",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_ext_ext_3_11",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_ext_ext_4_11",
+"zone": "ext",
+"mat": "ext",
+"kind": "lm",
+"lm": "rest",
+"tris": 7
+},
+{
+"mesh": "SM_corr_floor_corr_m1_0",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_corr_floor_corr_m1_1",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_2",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_3",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_4",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_5",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_6",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_7",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_floor_corr_m1_8",
+"zone": "corr",
+"mat": "floor_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_corr_ceil_m1_0",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_corr_ceil_m1_1",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_2",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_3",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_4",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_5",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_6",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_7",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_corr_ceil_m1_8",
+"zone": "corr",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_corr_wall_corr_m1_7",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 47
+},
+{
+"mesh": "SM_corr_wall_corr_m1_8",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 22
+},
+{
+"mesh": "SM_corr_wall_corr_m1_4",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 26
+},
+{
+"mesh": "SM_corr_wall_corr_m1_5",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 29
+},
+{
+"mesh": "SM_corr_wall_corr_m1_6",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 30
+},
+{
+"mesh": "SM_corr_wall_corr_m1_1",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 26
+},
+{
+"mesh": "SM_corr_wall_corr_m1_2",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 19
+},
+{
+"mesh": "SM_corr_wall_corr_m1_3",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_corr_wall_corr_m1_0",
+"zone": "corr",
+"mat": "wall_corr",
+"kind": "lm",
+"lm": "rest",
+"tris": 14
+},
+{
+"mesh": "SM_corr_reveal_m1_1",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_0",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_3",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_2",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_5",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_4",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_corr_reveal_m1_7",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_corr_reveal_m1_8",
+"zone": "corr",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_offA_floor_office_m3_0",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offA_floor_office_m2_0",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offA_floor_office_m2_1",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offA_floor_office_m1_0",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offA_floor_office_m1_1",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offA_floor_office_m3_1",
+"zone": "offA",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offA_ceil_m3_0",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offA_ceil_m3_1",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offA_ceil_m2_0",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offA_ceil_m2_1",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offA_ceil_m1_0",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offA_ceil_m1_1",
+"zone": "offA",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offA_wall_office_m1_1",
+"zone": "offA",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_offA_wall_office_m1_0",
+"zone": "offA",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_offA_wall_office_m3_0",
+"zone": "offA",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offA_wall_office_m3_1",
+"zone": "offA",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offA_reveal_m3_0",
+"zone": "offA",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offA_reveal_m3_1",
+"zone": "offA",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offB_floor_cant_m3_2",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offB_floor_cant_m2_2",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offB_floor_cant_m2_3",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offB_floor_cant_m1_2",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offB_floor_cant_m1_3",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offB_floor_cant_m3_3",
+"zone": "offB",
+"mat": "floor_cant",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offB_ceil_m3_2",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offB_ceil_m3_3",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offB_ceil_m2_2",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offB_ceil_m2_3",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offB_ceil_m1_2",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offB_ceil_m1_3",
+"zone": "offB",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offB_wall_office_m1_3",
+"zone": "offB",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_offB_wall_office_m1_2",
+"zone": "offB",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offB_wall_office_m3_2",
+"zone": "offB",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_offB_wall_office_m3_3",
+"zone": "offB",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offB_wall_office_m2_2",
+"zone": "offB",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offB_reveal_m3_2",
+"zone": "offB",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offB_reveal_m3_3",
+"zone": "offB",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offC_floor_office_m3_4",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offC_floor_office_m2_4",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_floor_office_m2_5",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_floor_office_m1_4",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_floor_office_m1_5",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_floor_office_m1_6",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offC_floor_office_m3_5",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_floor_office_m3_6",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_floor_office_m2_6",
+"zone": "offC",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_ceil_m3_4",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_ceil_m3_5",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_ceil_m3_6",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offC_ceil_m2_4",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_ceil_m2_5",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offC_ceil_m1_4",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offC_ceil_m2_6",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_ceil_m1_5",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_ceil_m1_6",
+"zone": "offC",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offC_wall_office_m1_5",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 7
+},
+{
+"mesh": "SM_offC_wall_office_m1_6",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 9
+},
+{
+"mesh": "SM_offC_wall_office_m1_4",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offC_wall_office_m3_4",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 21
+},
+{
+"mesh": "SM_offC_wall_office_m3_5",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 20
+},
+{
+"mesh": "SM_offC_wall_office_m3_6",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offC_wall_office_m2_4",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 29
+},
+{
+"mesh": "SM_offC_wall_office_m2_6",
+"zone": "offC",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_offC_reveal_m3_4",
+"zone": "offC",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offC_reveal_m3_5",
+"zone": "offC",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offD_floor_office_m3_6",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offD_floor_office_m2_6",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_floor_office_m2_7",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_floor_office_m2_8",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_floor_office_m1_6",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_floor_office_m1_7",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_floor_office_m1_8",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offD_floor_office_m3_7",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_floor_office_m3_8",
+"zone": "offD",
+"mat": "floor_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_ceil_m3_6",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_ceil_m3_7",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_ceil_m3_8",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offD_ceil_m2_6",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_ceil_m2_7",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_ceil_m1_6",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_offD_ceil_m2_8",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_ceil_m1_7",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_ceil_m1_8",
+"zone": "offD",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_offD_wall_office_m1_7",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_offD_wall_office_m1_8",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 7
+},
+{
+"mesh": "SM_offD_wall_office_m1_6",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 10
+},
+{
+"mesh": "SM_offD_wall_office_m3_6",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_offD_wall_office_m3_7",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_offD_wall_office_m3_8",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_offD_wall_office_m2_6",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_offD_wall_office_m2_8",
+"zone": "offD",
+"mat": "wall_office",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_offD_reveal_m3_6",
+"zone": "offD",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offD_reveal_m3_7",
+"zone": "offD",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_offD_reveal_m3_8",
+"zone": "offD",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_offD_reveal_m2_6",
+"zone": "offD",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_offC_wall_brick_m2_4",
+"zone": "offC",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 28
+},
+{
+"mesh": "SM_lobby_floor_lobby_m2_m2",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_lobby_floor_lobby_m1_m2",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_floor_lobby_m1_m1",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_floor_lobby_0_m2",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_floor_lobby_0_m1",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_floor_lobby_1_m2",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_floor_lobby_1_m1",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_lobby_floor_lobby_m2_m1",
+"zone": "lobby",
+"mat": "floor_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_ceil_m2_m2",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_ceil_m2_m1",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_lobby_ceil_m1_m2",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_ceil_m1_m1",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_ceil_0_m2",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_ceil_0_m1",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_lobby_ceil_1_m2",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_lobby_ceil_1_m1",
+"zone": "lobby",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_lobby_wall_lobby_m2_m1",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_lobby_wall_lobby_m1_m1",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_lobby_wall_lobby_1_m1",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 14
+},
+{
+"mesh": "SM_lobby_wall_lobby_0_m1",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 9
+},
+{
+"mesh": "SM_lobby_wall_lobby_1_m2",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 18
+},
+{
+"mesh": "SM_lobby_wall_lobby_m2_m2",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_lobby_wall_lobby_0_m2",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_lobby_wall_lobby_m1_m2",
+"zone": "lobby",
+"mat": "wall_lobby",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_lobby_reveal_m1_m1",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_lobby_reveal_1_m2",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_lobby_reveal_1_m1",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_lobby_reveal_m2_m2",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_lobby_reveal_m2_m1",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_lobby_reveal_0_m2",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_lobby_reveal_m1_m2",
+"zone": "lobby",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_wash_floor_wash_m1_8",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_wash_floor_wash_0_8",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_floor_wash_0_9",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_floor_wash_1_8",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_floor_wash_1_9",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_floor_wash_1_10",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_floor_wash_2_8",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_floor_wash_2_9",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_floor_wash_2_10",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_wash_floor_wash_m1_9",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_floor_wash_m1_10",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_floor_wash_0_10",
+"zone": "wash",
+"mat": "floor_wash",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_m1_8",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_m1_9",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_m1_10",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_wash_ceil_0_8",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_0_9",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_ceil_0_10",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_ceil_1_8",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_ceil_1_9",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_ceil_2_8",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_wash_ceil_1_10",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_2_9",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_ceil_2_10",
+"zone": "wash",
+"mat": "ceil",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_wash_wall_tile_1_8",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_wash_wall_tile_2_8",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 9
+},
+{
+"mesh": "SM_wash_wall_tile_m1_8",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 12
+},
+{
+"mesh": "SM_wash_wall_tile_0_8",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_wash_wall_tile_m1_9",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_wash_wall_tile_m1_10",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 13
+},
+{
+"mesh": "SM_wash_wall_tile_0_10",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 34
+},
+{
+"mesh": "SM_wash_wall_tile_1_10",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 36
+},
+{
+"mesh": "SM_wash_wall_tile_2_10",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 17
+},
+{
+"mesh": "SM_wash_wall_tile_2_9",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 22
+},
+{
+"mesh": "SM_wash_wall_tile_0_9",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 22
+},
+{
+"mesh": "SM_wash_wall_tile_1_9",
+"zone": "wash",
+"mat": "wall_tile",
+"kind": "lm",
+"lm": "rest",
+"tris": 33
+},
+{
+"mesh": "SM_wash_reveal_m1_10",
+"zone": "wash",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_wash_reveal_0_10",
+"zone": "wash",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_wash_reveal_1_10",
+"zone": "wash",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 16
+},
+{
+"mesh": "SM_wash_reveal_2_10",
+"zone": "wash",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_wash_reveal_2_9",
+"zone": "wash",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 6
+},
+{
+"mesh": "SM_bay_floor_bay_2_8",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_bay_floor_bay_3_8",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_floor_bay_3_9",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_floor_bay_4_8",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_4_9",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_floor_bay_4_10",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_floor_bay_5_8",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_5_9",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_5_10",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_floor_bay_6_8",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_6_9",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_6_10",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_bay_floor_bay_2_9",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_2_10",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_floor_bay_3_10",
+"zone": "bay",
+"mat": "floor_bay",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_2_8",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_2_9",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_2_10",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_bay_ceil_hall_3_8",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_3_9",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_3_10",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_ceil_hall_4_8",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_4_9",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_ceil_hall_4_10",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_ceil_hall_5_8",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_ceil_hall_5_9",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_ceil_hall_6_8",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 3
+},
+{
+"mesh": "SM_bay_ceil_hall_5_10",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_6_9",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_ceil_hall_6_10",
+"zone": "bay",
+"mat": "ceil_hall",
+"kind": "lm",
+"lm": "rest",
+"tris": 2
+},
+{
+"mesh": "SM_bay_wall_brick_5_8",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 7
+},
+{
+"mesh": "SM_bay_wall_brick_6_8",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 9
+},
+{
+"mesh": "SM_bay_wall_brick_2_8",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 10
+},
+{
+"mesh": "SM_bay_wall_brick_3_8",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_bay_wall_brick_4_8",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_wall_brick_2_9",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_bay_wall_brick_2_10",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 4
+},
+{
+"mesh": "SM_bay_wall_brick_6_10",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_bay_wall_brick_6_9",
+"zone": "bay",
+"mat": "wall_brick",
+"kind": "lm",
+"lm": "rest",
+"tris": 11
+},
+{
+"mesh": "SM_bay_reveal_6_9",
 "zone": "bay",
 "mat": "reveal",
 "kind": "lm",
-"tris": 14
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_bay_reveal_6_10",
+"zone": "bay",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 8
+},
+{
+"mesh": "SM_bay_reveal_4_11",
+"zone": "bay",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
+},
+{
+"mesh": "SM_bay_reveal_5_11",
+"zone": "bay",
+"mat": "reveal",
+"kind": "lm",
+"lm": "rest",
+"tris": 5
 },
 {
 "mesh": "SM_ext_ext_2",
 "zone": "ext",
 "mat": "ext",
 "kind": "ext",
+"lm": null,
 "tris": 54
 },
 {
@@ -300,48 +3998,439 @@
 "zone": "ext",
 "mat": "ground",
 "kind": "ext",
+"lm": null,
 "tris": 8
 },
 {
-"mesh": "SM_ext_glass",
+"mesh": "SM_ext_glass_m2_0",
 "zone": "ext",
 "mat": "glass",
 "kind": "glass",
-"tris": 1053
+"lm": null,
+"tris": 57
 },
 {
-"mesh": "SM_hall_frame",
+"mesh": "SM_ext_glass_m2_1",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 61
+},
+{
+"mesh": "SM_ext_glass_m2_2",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 55
+},
+{
+"mesh": "SM_ext_glass_m2_3",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 38
+},
+{
+"mesh": "SM_ext_glass_m2_4",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 5
+},
+{
+"mesh": "SM_ext_glass_m1_m1",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 66
+},
+{
+"mesh": "SM_ext_glass_m1_0",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 33
+},
+{
+"mesh": "SM_ext_glass_m1_1",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 35
+},
+{
+"mesh": "SM_ext_glass_m1_2",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 24
+},
+{
+"mesh": "SM_ext_glass_m1_3",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 43
+},
+{
+"mesh": "SM_ext_glass_m1_5",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 3
+},
+{
+"mesh": "SM_ext_glass_0_m1",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 59
+},
+{
+"mesh": "SM_ext_glass_0_5",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 28
+},
+{
+"mesh": "SM_ext_glass_1_5",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 3
+},
+{
+"mesh": "SM_ext_glass_3_0",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 96
+},
+{
+"mesh": "SM_ext_glass_3_1",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 146
+},
+{
+"mesh": "SM_ext_glass_3_2",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 87
+},
+{
+"mesh": "SM_ext_glass_3_3",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 148
+},
+{
+"mesh": "SM_ext_glass_3_4",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 61
+},
+{
+"mesh": "SM_ext_glass_3_5",
+"zone": "ext",
+"mat": "glass",
+"kind": "glass",
+"lm": null,
+"tris": 5
+},
+{
+"mesh": "SM_hall_frame_m1_0",
 "zone": "hall",
 "mat": "frame",
 "kind": "vl",
-"tris": 4068
+"lm": null,
+"tris": 180
 },
 {
-"mesh": "SM_hall_steel",
+"mesh": "SM_hall_frame_m1_1",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 180
+},
+{
+"mesh": "SM_hall_frame_m1_2",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 180
+},
+{
+"mesh": "SM_hall_frame_m1_3",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 180
+},
+{
+"mesh": "SM_hall_frame_1_m1",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_frame_2_m1",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_frame_3_0",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 720
+},
+{
+"mesh": "SM_hall_frame_3_1",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 876
+},
+{
+"mesh": "SM_hall_frame_3_2",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 746
+},
+{
+"mesh": "SM_hall_frame_3_3",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 910
+},
+{
+"mesh": "SM_hall_frame_3_4",
+"zone": "hall",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_steel_0_0",
 "zone": "hall",
 "mat": "steel",
 "kind": "vl",
-"tris": 30562
+"lm": null,
+"tris": 222
+},
+{
+"mesh": "SM_hall_steel_0_1",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 3110
+},
+{
+"mesh": "SM_hall_steel_0_2",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 1168
+},
+{
+"mesh": "SM_hall_steel_0_3",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 1500
+},
+{
+"mesh": "SM_hall_steel_0_4",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 66
+},
+{
+"mesh": "SM_hall_steel_1_m1",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 40
+},
+{
+"mesh": "SM_hall_steel_1_0",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 2040
+},
+{
+"mesh": "SM_hall_steel_1_1",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 1248
+},
+{
+"mesh": "SM_hall_steel_1_2",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 3710
+},
+{
+"mesh": "SM_hall_steel_1_3",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 5008
+},
+{
+"mesh": "SM_hall_steel_1_4",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 54
+},
+{
+"mesh": "SM_hall_steel_2_m1",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 40
+},
+{
+"mesh": "SM_hall_steel_2_0",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 3084
+},
+{
+"mesh": "SM_hall_steel_2_1",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 5858
+},
+{
+"mesh": "SM_hall_steel_2_2",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 1159
+},
+{
+"mesh": "SM_hall_steel_2_3",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 2201
+},
+{
+"mesh": "SM_hall_steel_2_4",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 54
 },
 {
 "mesh": "SM_offA_frame",
 "zone": "offA",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 280
 },
 {
-"mesh": "SM_corr_frame",
+"mesh": "SM_corr_frame_m1_0",
 "zone": "corr",
 "mat": "frame",
 "kind": "vl",
-"tris": 208
+"lm": null,
+"tris": 52
+},
+{
+"mesh": "SM_corr_frame_m1_1",
+"zone": "corr",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 52
+},
+{
+"mesh": "SM_corr_frame_m1_2",
+"zone": "corr",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 52
+},
+{
+"mesh": "SM_corr_frame_m1_3",
+"zone": "corr",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 52
 },
 {
 "mesh": "SM_offB_frame",
 "zone": "offB",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 280
 },
 {
@@ -349,6 +4438,7 @@
 "zone": "offC",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 280
 },
 {
@@ -356,20 +4446,47 @@
 "zone": "offD",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 280
 },
 {
-"mesh": "SM_lobby_frame",
+"mesh": "SM_lobby_frame_m1_m1",
 "zone": "lobby",
 "mat": "frame",
 "kind": "vl",
-"tris": 724
+"lm": null,
+"tris": 352
+},
+{
+"mesh": "SM_lobby_frame_m1_0",
+"zone": "lobby",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 10
+},
+{
+"mesh": "SM_lobby_frame_0_m1",
+"zone": "lobby",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 352
+},
+{
+"mesh": "SM_lobby_frame_0_0",
+"zone": "lobby",
+"mat": "frame",
+"kind": "vl",
+"lm": null,
+"tris": 10
 },
 {
 "mesh": "SM_wash_frame",
 "zone": "wash",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 216
 },
 {
@@ -377,6 +4494,7 @@
 "zone": "wash",
 "mat": "door",
 "kind": "vl",
+"lm": null,
 "tris": 1340
 },
 {
@@ -384,6 +4502,7 @@
 "zone": "wash",
 "mat": "steel",
 "kind": "vl",
+"lm": null,
 "tris": 440
 },
 {
@@ -391,6 +4510,7 @@
 "zone": "wash",
 "mat": "bright",
 "kind": "vl",
+"lm": null,
 "tris": 268
 },
 {
@@ -398,6 +4518,7 @@
 "zone": "bay",
 "mat": "frame",
 "kind": "vl",
+"lm": null,
 "tris": 228
 },
 {
@@ -405,6 +4526,7 @@
 "zone": "bay",
 "mat": "shutter",
 "kind": "vl",
+"lm": null,
 "tris": 560
 },
 {
@@ -412,6 +4534,7 @@
 "zone": "bay",
 "mat": "steel",
 "kind": "vl",
+"lm": null,
 "tris": 116
 },
 {
@@ -419,97 +4542,663 @@
 "zone": "hall",
 "mat": "shutter",
 "kind": "vl",
+"lm": null,
 "tris": 812
 },
 {
-"mesh": "SM_hall_plinth",
+"mesh": "SM_hall_plinth_0_1",
 "zone": "hall",
 "mat": "plinth",
 "kind": "vl",
-"tris": 3096
+"lm": null,
+"tris": 516
 },
 {
-"mesh": "SM_hall_mach",
+"mesh": "SM_hall_plinth_0_2",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 236
+},
+{
+"mesh": "SM_hall_plinth_0_3",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 280
+},
+{
+"mesh": "SM_hall_plinth_1_0",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 258
+},
+{
+"mesh": "SM_hall_plinth_1_1",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 258
+},
+{
+"mesh": "SM_hall_plinth_1_2",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 516
+},
+{
+"mesh": "SM_hall_plinth_2_1",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 516
+},
+{
+"mesh": "SM_hall_plinth_2_2",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 214
+},
+{
+"mesh": "SM_hall_plinth_2_3",
+"zone": "hall",
+"mat": "plinth",
+"kind": "vl",
+"lm": null,
+"tris": 302
+},
+{
+"mesh": "SM_hall_mach_0_1",
 "zone": "hall",
 "mat": "mach",
 "kind": "vl",
-"tris": 19204
+"lm": null,
+"tris": 4820
 },
 {
-"mesh": "SM_hall_dark",
+"mesh": "SM_hall_mach_0_2",
+"zone": "hall",
+"mat": "mach",
+"kind": "vl",
+"lm": null,
+"tris": 3892
+},
+{
+"mesh": "SM_hall_mach_0_3",
+"zone": "hall",
+"mat": "mach",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_mach_2_1",
+"zone": "hall",
+"mat": "mach",
+"kind": "vl",
+"lm": null,
+"tris": 4820
+},
+{
+"mesh": "SM_hall_mach_2_2",
+"zone": "hall",
+"mat": "mach",
+"kind": "vl",
+"lm": null,
+"tris": 2084
+},
+{
+"mesh": "SM_hall_mach_2_3",
+"zone": "hall",
+"mat": "mach",
+"kind": "vl",
+"lm": null,
+"tris": 3288
+},
+{
+"mesh": "SM_hall_dark_0_1",
 "zone": "hall",
 "mat": "dark",
 "kind": "vl",
-"tris": 6556
+"lm": null,
+"tris": 1520
 },
 {
-"mesh": "SM_hall_bright",
+"mesh": "SM_hall_dark_0_2",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 466
+},
+{
+"mesh": "SM_hall_dark_0_3",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 274
+},
+{
+"mesh": "SM_hall_dark_1_0",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 672
+},
+{
+"mesh": "SM_hall_dark_1_2",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 1520
+},
+{
+"mesh": "SM_hall_dark_2_1",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 1520
+},
+{
+"mesh": "SM_hall_dark_2_2",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 94
+},
+{
+"mesh": "SM_hall_dark_2_3",
+"zone": "hall",
+"mat": "dark",
+"kind": "vl",
+"lm": null,
+"tris": 490
+},
+{
+"mesh": "SM_hall_bright_0_1",
 "zone": "hall",
 "mat": "bright",
 "kind": "vl",
-"tris": 26236
+"lm": null,
+"tris": 5700
 },
 {
-"mesh": "SM_hall_plate",
+"mesh": "SM_hall_bright_0_2",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 2610
+},
+{
+"mesh": "SM_hall_bright_0_3",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 1526
+},
+{
+"mesh": "SM_hall_bright_1_0",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 3796
+},
+{
+"mesh": "SM_hall_bright_1_1",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 340
+},
+{
+"mesh": "SM_hall_bright_1_2",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 5700
+},
+{
+"mesh": "SM_hall_bright_2_1",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 5700
+},
+{
+"mesh": "SM_hall_bright_2_2",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 324
+},
+{
+"mesh": "SM_hall_bright_2_3",
+"zone": "hall",
+"mat": "bright",
+"kind": "vl",
+"lm": null,
+"tris": 540
+},
+{
+"mesh": "SM_hall_plate_0_1",
 "zone": "hall",
 "mat": "plate",
 "kind": "vl",
-"tris": 2362
+"lm": null,
+"tris": 440
 },
 {
-"mesh": "SM_hall_bake",
+"mesh": "SM_hall_plate_0_2",
+"zone": "hall",
+"mat": "plate",
+"kind": "vl",
+"lm": null,
+"tris": 430
+},
+{
+"mesh": "SM_hall_plate_1_1",
+"zone": "hall",
+"mat": "plate",
+"kind": "vl",
+"lm": null,
+"tris": 432
+},
+{
+"mesh": "SM_hall_plate_1_2",
+"zone": "hall",
+"mat": "plate",
+"kind": "vl",
+"lm": null,
+"tris": 440
+},
+{
+"mesh": "SM_hall_plate_2_1",
+"zone": "hall",
+"mat": "plate",
+"kind": "vl",
+"lm": null,
+"tris": 440
+},
+{
+"mesh": "SM_hall_plate_2_3",
+"zone": "hall",
+"mat": "plate",
+"kind": "vl",
+"lm": null,
+"tris": 180
+},
+{
+"mesh": "SM_hall_bake_0_1",
 "zone": "hall",
 "mat": "bake",
 "kind": "vl",
-"tris": 4293
+"lm": null,
+"tris": 1053
 },
 {
-"mesh": "SM_hall_red",
+"mesh": "SM_hall_bake_0_2",
+"zone": "hall",
+"mat": "bake",
+"kind": "vl",
+"lm": null,
+"tris": 486
+},
+{
+"mesh": "SM_hall_bake_0_3",
+"zone": "hall",
+"mat": "bake",
+"kind": "vl",
+"lm": null,
+"tris": 81
+},
+{
+"mesh": "SM_hall_bake_1_0",
+"zone": "hall",
+"mat": "bake",
+"kind": "vl",
+"lm": null,
+"tris": 567
+},
+{
+"mesh": "SM_hall_bake_1_2",
+"zone": "hall",
+"mat": "bake",
+"kind": "vl",
+"lm": null,
+"tris": 1053
+},
+{
+"mesh": "SM_hall_bake_2_1",
+"zone": "hall",
+"mat": "bake",
+"kind": "vl",
+"lm": null,
+"tris": 1053
+},
+{
+"mesh": "SM_hall_red_0_1",
 "zone": "hall",
 "mat": "red",
 "kind": "vl",
-"tris": 360
+"lm": null,
+"tris": 60
 },
 {
-"mesh": "SM_hall_grn",
+"mesh": "SM_hall_red_0_2",
+"zone": "hall",
+"mat": "red",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_red_1_1",
+"zone": "hall",
+"mat": "red",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_red_1_2",
+"zone": "hall",
+"mat": "red",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_red_2_1",
+"zone": "hall",
+"mat": "red",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_red_2_3",
+"zone": "hall",
+"mat": "red",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_grn_0_1",
 "zone": "hall",
 "mat": "grn",
 "kind": "vl",
-"tris": 360
+"lm": null,
+"tris": 60
 },
 {
-"mesh": "SM_hall_rust",
+"mesh": "SM_hall_grn_0_2",
+"zone": "hall",
+"mat": "grn",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_grn_1_1",
+"zone": "hall",
+"mat": "grn",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_grn_1_2",
+"zone": "hall",
+"mat": "grn",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_grn_2_1",
+"zone": "hall",
+"mat": "grn",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_grn_2_3",
+"zone": "hall",
+"mat": "grn",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_rust_0_1",
 "zone": "hall",
 "mat": "rust",
 "kind": "vl",
-"tris": 2448
+"lm": null,
+"tris": 176
 },
 {
-"mesh": "SM_hall_sheet",
+"mesh": "SM_hall_rust_0_2",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_rust_0_3",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 25
+},
+{
+"mesh": "SM_hall_rust_1_0",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_rust_1_2",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 351
+},
+{
+"mesh": "SM_hall_rust_1_3",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 1120
+},
+{
+"mesh": "SM_hall_rust_2_1",
+"zone": "hall",
+"mat": "rust",
+"kind": "vl",
+"lm": null,
+"tris": 176
+},
+{
+"mesh": "SM_hall_sheet_0_1",
 "zone": "hall",
 "mat": "sheet",
 "kind": "vl",
-"tris": 4200
+"lm": null,
+"tris": 728
 },
 {
-"mesh": "SM_hall_mach2",
+"mesh": "SM_hall_sheet_0_2",
+"zone": "hall",
+"mat": "sheet",
+"kind": "vl",
+"lm": null,
+"tris": 189
+},
+{
+"mesh": "SM_hall_sheet_0_3",
+"zone": "hall",
+"mat": "sheet",
+"kind": "vl",
+"lm": null,
+"tris": 20
+},
+{
+"mesh": "SM_hall_sheet_1_2",
+"zone": "hall",
+"mat": "sheet",
+"kind": "vl",
+"lm": null,
+"tris": 1751
+},
+{
+"mesh": "SM_hall_sheet_1_3",
+"zone": "hall",
+"mat": "sheet",
+"kind": "vl",
+"lm": null,
+"tris": 784
+},
+{
+"mesh": "SM_hall_sheet_2_1",
+"zone": "hall",
+"mat": "sheet",
+"kind": "vl",
+"lm": null,
+"tris": 728
+},
+{
+"mesh": "SM_hall_mach2_1_0",
 "zone": "hall",
 "mat": "mach2",
 "kind": "vl",
-"tris": 9012
+"lm": null,
+"tris": 2342
 },
 {
-"mesh": "SM_hall_cab",
+"mesh": "SM_hall_mach2_1_1",
+"zone": "hall",
+"mat": "mach2",
+"kind": "vl",
+"lm": null,
+"tris": 1850
+},
+{
+"mesh": "SM_hall_mach2_1_2",
+"zone": "hall",
+"mat": "mach2",
+"kind": "vl",
+"lm": null,
+"tris": 4820
+},
+{
+"mesh": "SM_hall_cab_0_3",
 "zone": "hall",
 "mat": "cab",
 "kind": "vl",
-"tris": 6244
+"lm": null,
+"tris": 1472
+},
+{
+"mesh": "SM_hall_cab_1_0",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 1328
+},
+{
+"mesh": "SM_hall_cab_1_1",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 744
+},
+{
+"mesh": "SM_hall_cab_1_2",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 600
+},
+{
+"mesh": "SM_hall_cab_1_3",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_cab_2_0",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_cab_2_1",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 300
+},
+{
+"mesh": "SM_hall_cab_2_2",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 600
+},
+{
+"mesh": "SM_hall_cab_2_3",
+"zone": "hall",
+"mat": "cab",
+"kind": "vl",
+"lm": null,
+"tris": 600
 },
 {
 "mesh": "SM_hall_haz",
 "zone": "hall",
 "mat": "haz",
 "kind": "vl",
+"lm": null,
 "tris": 568
 },
 {
@@ -517,69 +5206,439 @@
 "zone": "hall",
 "mat": "blk",
 "kind": "vl",
+"lm": null,
 "tris": 60
 },
 {
-"mesh": "SM_hall_yel",
+"mesh": "SM_hall_yel_1_2",
 "zone": "hall",
 "mat": "yel",
 "kind": "vl",
-"tris": 1128
+"lm": null,
+"tris": 180
 },
 {
-"mesh": "SM_corr_pipe",
+"mesh": "SM_hall_yel_1_3",
+"zone": "hall",
+"mat": "yel",
+"kind": "vl",
+"lm": null,
+"tris": 384
+},
+{
+"mesh": "SM_hall_yel_2_0",
+"zone": "hall",
+"mat": "yel",
+"kind": "vl",
+"lm": null,
+"tris": 282
+},
+{
+"mesh": "SM_hall_yel_2_1",
+"zone": "hall",
+"mat": "yel",
+"kind": "vl",
+"lm": null,
+"tris": 282
+},
+{
+"mesh": "SM_corr_pipe_m1_0",
 "zone": "corr",
 "mat": "pipe",
 "kind": "vl",
-"tris": 4464
+"lm": null,
+"tris": 1044
 },
 {
-"mesh": "SM_corr_steel",
+"mesh": "SM_corr_pipe_m1_1",
+"zone": "corr",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 972
+},
+{
+"mesh": "SM_corr_pipe_m1_2",
+"zone": "corr",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 1116
+},
+{
+"mesh": "SM_corr_pipe_m1_3",
+"zone": "corr",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 1008
+},
+{
+"mesh": "SM_corr_pipe_m1_4",
+"zone": "corr",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 324
+},
+{
+"mesh": "SM_corr_steel_m1_0",
 "zone": "corr",
 "mat": "steel",
 "kind": "vl",
-"tris": 288
+"lm": null,
+"tris": 72
 },
 {
-"mesh": "SM_hall_pipe",
+"mesh": "SM_corr_steel_m1_1",
+"zone": "corr",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_corr_steel_m1_2",
+"zone": "corr",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_corr_steel_m1_3",
+"zone": "corr",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 72
+},
+{
+"mesh": "SM_corr_steel_m1_4",
+"zone": "corr",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 24
+},
+{
+"mesh": "SM_hall_pipe_0_0",
 "zone": "hall",
 "mat": "pipe",
 "kind": "vl",
-"tris": 7680
+"lm": null,
+"tris": 648
 },
 {
-"mesh": "SM_bay_pipe",
-"zone": "bay",
+"mesh": "SM_hall_pipe_0_1",
+"zone": "hall",
 "mat": "pipe",
 "kind": "vl",
+"lm": null,
+"tris": 888
+},
+{
+"mesh": "SM_hall_pipe_0_2",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 864
+},
+{
+"mesh": "SM_hall_pipe_0_3",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 768
+},
+{
+"mesh": "SM_hall_pipe_0_4",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 432
+},
+{
+"mesh": "SM_hall_pipe_1_0",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_1_1",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_1_2",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 96
+},
+{
+"mesh": "SM_hall_pipe_1_3",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_1_4",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 336
+},
+{
+"mesh": "SM_hall_pipe_2_0",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_2_1",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_2_2",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 96
+},
+{
+"mesh": "SM_hall_pipe_2_3",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_hall_pipe_2_4",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 372
+},
+{
+"mesh": "SM_hall_pipe_3_0",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 648
+},
+{
+"mesh": "SM_hall_pipe_3_1",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
 "tris": 672
 },
 {
-"mesh": "SM_wash_pipe",
+"mesh": "SM_hall_pipe_3_2",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 672
+},
+{
+"mesh": "SM_hall_pipe_3_3",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 744
+},
+{
+"mesh": "SM_hall_pipe_3_4",
+"zone": "hall",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 156
+},
+{
+"mesh": "SM_bay_pipe_1_5",
+"zone": "bay",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 240
+},
+{
+"mesh": "SM_bay_pipe_2_5",
+"zone": "bay",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 324
+},
+{
+"mesh": "SM_bay_pipe_3_5",
+"zone": "bay",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 108
+},
+{
+"mesh": "SM_wash_pipe_m1_4",
 "zone": "wash",
 "mat": "pipe",
 "kind": "vl",
-"tris": 1104
+"lm": null,
+"tris": 240
 },
 {
-"mesh": "SM_hall_cable",
+"mesh": "SM_wash_pipe_0_4",
+"zone": "wash",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 648
+},
+{
+"mesh": "SM_wash_pipe_1_4",
+"zone": "wash",
+"mat": "pipe",
+"kind": "vl",
+"lm": null,
+"tris": 216
+},
+{
+"mesh": "SM_hall_cable_0_0",
 "zone": "hall",
 "mat": "cable",
 "kind": "vl",
-"tris": 850
+"lm": null,
+"tris": 50
 },
 {
-"mesh": "SM_corr_cable",
+"mesh": "SM_hall_cable_0_2",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 20
+},
+{
+"mesh": "SM_hall_cable_1_0",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 70
+},
+{
+"mesh": "SM_hall_cable_1_1",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 30
+},
+{
+"mesh": "SM_hall_cable_1_2",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 160
+},
+{
+"mesh": "SM_hall_cable_1_3",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 120
+},
+{
+"mesh": "SM_hall_cable_2_0",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 50
+},
+{
+"mesh": "SM_hall_cable_2_1",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 5
+},
+{
+"mesh": "SM_hall_cable_2_2",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 175
+},
+{
+"mesh": "SM_hall_cable_2_3",
+"zone": "hall",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 170
+},
+{
+"mesh": "SM_corr_cable_m1_1",
 "zone": "corr",
 "mat": "cable",
 "kind": "vl",
-"tris": 240
+"lm": null,
+"tris": 120
+},
+{
+"mesh": "SM_corr_cable_m1_2",
+"zone": "corr",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 70
+},
+{
+"mesh": "SM_corr_cable_m1_3",
+"zone": "corr",
+"mat": "cable",
+"kind": "vl",
+"lm": null,
+"tris": 50
 },
 {
 "mesh": "SM_lobby_cable",
 "zone": "lobby",
 "mat": "cable",
 "kind": "vl",
+"lm": null,
 "tris": 120
 },
 {
@@ -587,6 +5646,7 @@
 "zone": "offC",
 "mat": "cable",
 "kind": "vl",
+"lm": null,
 "tris": 120
 },
 {
@@ -594,6 +5654,7 @@
 "zone": "offA",
 "mat": "radi",
 "kind": "vl",
+"lm": null,
 "tris": 6164
 },
 {
@@ -601,6 +5662,7 @@
 "zone": "offB",
 "mat": "radi",
 "kind": "vl",
+"lm": null,
 "tris": 6164
 },
 {
@@ -608,6 +5670,7 @@
 "zone": "offC",
 "mat": "radi",
 "kind": "vl",
+"lm": null,
 "tris": 6164
 },
 {
@@ -615,6 +5678,7 @@
 "zone": "offD",
 "mat": "radi",
 "kind": "vl",
+"lm": null,
 "tris": 6164
 },
 {
@@ -622,6 +5686,7 @@
 "zone": "lobby",
 "mat": "radi",
 "kind": "vl",
+"lm": null,
 "tris": 6164
 },
 {
@@ -629,6 +5694,7 @@
 "zone": "offA",
 "mat": "skirt",
 "kind": "vl",
+"lm": null,
 "tris": 188
 },
 {
@@ -636,6 +5702,7 @@
 "zone": "offB",
 "mat": "skirt",
 "kind": "vl",
+"lm": null,
 "tris": 188
 },
 {
@@ -643,6 +5710,7 @@
 "zone": "offC",
 "mat": "skirt",
 "kind": "vl",
+"lm": null,
 "tris": 196
 },
 {
@@ -650,6 +5718,7 @@
 "zone": "offD",
 "mat": "skirt",
 "kind": "vl",
+"lm": null,
 "tris": 196
 },
 {
@@ -657,48 +5726,391 @@
 "zone": "hall",
 "mat": "rubble",
 "kind": "vl",
+"lm": null,
 "tris": 7200
 },
 {
-"mesh": "SM_hall_chunk",
+"mesh": "SM_hall_chunk_m1_0",
 "zone": "hall",
 "mat": "chunk",
 "kind": "vl",
-"tris": 46213
+"lm": null,
+"tris": 56
 },
 {
-"mesh": "SM_hall_brick",
+"mesh": "SM_hall_chunk_m1_2",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 32
+},
+{
+"mesh": "SM_hall_chunk_m1_3",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 226
+},
+{
+"mesh": "SM_hall_chunk_m1_4",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 10
+},
+{
+"mesh": "SM_hall_chunk_0_m1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 39
+},
+{
+"mesh": "SM_hall_chunk_0_0",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 1077
+},
+{
+"mesh": "SM_hall_chunk_0_1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 566
+},
+{
+"mesh": "SM_hall_chunk_0_2",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 2119
+},
+{
+"mesh": "SM_hall_chunk_0_3",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 4913
+},
+{
+"mesh": "SM_hall_chunk_0_4",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 554
+},
+{
+"mesh": "SM_hall_chunk_1_0",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 528
+},
+{
+"mesh": "SM_hall_chunk_1_1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 66
+},
+{
+"mesh": "SM_hall_chunk_1_2",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 8849
+},
+{
+"mesh": "SM_hall_chunk_1_3",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 23878
+},
+{
+"mesh": "SM_hall_chunk_1_4",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 270
+},
+{
+"mesh": "SM_hall_chunk_2_m1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 23
+},
+{
+"mesh": "SM_hall_chunk_2_0",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 415
+},
+{
+"mesh": "SM_hall_chunk_2_1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 102
+},
+{
+"mesh": "SM_hall_chunk_2_2",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 162
+},
+{
+"mesh": "SM_hall_chunk_2_3",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 96
+},
+{
+"mesh": "SM_hall_chunk_2_4",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 390
+},
+{
+"mesh": "SM_hall_chunk_3_0",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 398
+},
+{
+"mesh": "SM_hall_chunk_3_1",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 432
+},
+{
+"mesh": "SM_hall_chunk_3_2",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 462
+},
+{
+"mesh": "SM_hall_chunk_3_3",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 420
+},
+{
+"mesh": "SM_hall_chunk_3_4",
+"zone": "hall",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 130
+},
+{
+"mesh": "SM_hall_brick_m1_3",
 "zone": "hall",
 "mat": "brick",
 "kind": "vl",
-"tris": 3126
+"lm": null,
+"tris": 128
 },
 {
-"mesh": "SM_hall_wood",
+"mesh": "SM_hall_brick_0_2",
+"zone": "hall",
+"mat": "brick",
+"kind": "vl",
+"lm": null,
+"tris": 15
+},
+{
+"mesh": "SM_hall_brick_0_3",
+"zone": "hall",
+"mat": "brick",
+"kind": "vl",
+"lm": null,
+"tris": 1313
+},
+{
+"mesh": "SM_hall_brick_1_2",
+"zone": "hall",
+"mat": "brick",
+"kind": "vl",
+"lm": null,
+"tris": 429
+},
+{
+"mesh": "SM_hall_brick_1_3",
+"zone": "hall",
+"mat": "brick",
+"kind": "vl",
+"lm": null,
+"tris": 1241
+},
+{
+"mesh": "SM_hall_wood_0_0",
 "zone": "hall",
 "mat": "wood",
 "kind": "vl",
-"tris": 1780
+"lm": null,
+"tris": 256
+},
+{
+"mesh": "SM_hall_wood_0_3",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 50
+},
+{
+"mesh": "SM_hall_wood_1_2",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 39
+},
+{
+"mesh": "SM_hall_wood_1_3",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 107
+},
+{
+"mesh": "SM_hall_wood_2_1",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 44
+},
+{
+"mesh": "SM_hall_wood_2_2",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 144
+},
+{
+"mesh": "SM_hall_wood_2_3",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 1056
+},
+{
+"mesh": "SM_hall_wood_3_1",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 22
+},
+{
+"mesh": "SM_hall_wood_3_2",
+"zone": "hall",
+"mat": "wood",
+"kind": "vl",
+"lm": null,
+"tris": 62
 },
 {
 "mesh": "SM_corr_brick",
 "zone": "corr",
 "mat": "brick",
 "kind": "vl",
+"lm": null,
 "tris": 624
 },
 {
-"mesh": "SM_corr_chunk",
+"mesh": "SM_corr_chunk_m1_m1",
 "zone": "corr",
 "mat": "chunk",
 "kind": "vl",
-"tris": 4891
+"lm": null,
+"tris": 31
+},
+{
+"mesh": "SM_corr_chunk_m1_0",
+"zone": "corr",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 785
+},
+{
+"mesh": "SM_corr_chunk_m1_1",
+"zone": "corr",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 872
+},
+{
+"mesh": "SM_corr_chunk_m1_2",
+"zone": "corr",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 1141
+},
+{
+"mesh": "SM_corr_chunk_m1_3",
+"zone": "corr",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 1864
+},
+{
+"mesh": "SM_corr_chunk_m1_4",
+"zone": "corr",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 198
 },
 {
 "mesh": "SM_offC_brick",
 "zone": "offC",
 "mat": "brick",
 "kind": "vl",
+"lm": null,
 "tris": 828
 },
 {
@@ -706,6 +6118,7 @@
 "zone": "offC",
 "mat": "chunk",
 "kind": "vl",
+"lm": null,
 "tris": 3260
 },
 {
@@ -713,6 +6126,7 @@
 "zone": "offB",
 "mat": "brick",
 "kind": "vl",
+"lm": null,
 "tris": 522
 },
 {
@@ -720,6 +6134,7 @@
 "zone": "offB",
 "mat": "chunk",
 "kind": "vl",
+"lm": null,
 "tris": 2138
 },
 {
@@ -727,6 +6142,7 @@
 "zone": "bay",
 "mat": "wood",
 "kind": "vl",
+"lm": null,
 "tris": 820
 },
 {
@@ -734,6 +6150,7 @@
 "zone": "offC",
 "mat": "wood",
 "kind": "vl",
+"lm": null,
 "tris": 16
 },
 {
@@ -741,6 +6158,7 @@
 "zone": "corr",
 "mat": "wood",
 "kind": "vl",
+"lm": null,
 "tris": 20
 },
 {
@@ -748,6 +6166,7 @@
 "zone": "offA",
 "mat": "chunk",
 "kind": "vl",
+"lm": null,
 "tris": 1680
 },
 {
@@ -755,34 +6174,127 @@
 "zone": "offD",
 "mat": "chunk",
 "kind": "vl",
+"lm": null,
 "tris": 1736
 },
 {
-"mesh": "SM_lobby_chunk",
+"mesh": "SM_lobby_chunk_m1_m1",
 "zone": "lobby",
 "mat": "chunk",
 "kind": "vl",
-"tris": 2568
+"lm": null,
+"tris": 1315
 },
 {
-"mesh": "SM_wash_tilechip",
+"mesh": "SM_lobby_chunk_0_m1",
+"zone": "lobby",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 1253
+},
+{
+"mesh": "SM_wash_tilechip_m1_4",
 "zone": "wash",
 "mat": "tilechip",
 "kind": "vl",
-"tris": 2082
+"lm": null,
+"tris": 410
 },
 {
-"mesh": "SM_bay_chunk",
+"mesh": "SM_wash_tilechip_m1_5",
+"zone": "wash",
+"mat": "tilechip",
+"kind": "vl",
+"lm": null,
+"tris": 258
+},
+{
+"mesh": "SM_wash_tilechip_0_4",
+"zone": "wash",
+"mat": "tilechip",
+"kind": "vl",
+"lm": null,
+"tris": 520
+},
+{
+"mesh": "SM_wash_tilechip_0_5",
+"zone": "wash",
+"mat": "tilechip",
+"kind": "vl",
+"lm": null,
+"tris": 194
+},
+{
+"mesh": "SM_wash_tilechip_1_4",
+"zone": "wash",
+"mat": "tilechip",
+"kind": "vl",
+"lm": null,
+"tris": 418
+},
+{
+"mesh": "SM_wash_tilechip_1_5",
+"zone": "wash",
+"mat": "tilechip",
+"kind": "vl",
+"lm": null,
+"tris": 282
+},
+{
+"mesh": "SM_bay_chunk_1_4",
 "zone": "bay",
 "mat": "chunk",
 "kind": "vl",
-"tris": 2116
+"lm": null,
+"tris": 638
+},
+{
+"mesh": "SM_bay_chunk_1_5",
+"zone": "bay",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 312
+},
+{
+"mesh": "SM_bay_chunk_2_4",
+"zone": "bay",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 448
+},
+{
+"mesh": "SM_bay_chunk_2_5",
+"zone": "bay",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 322
+},
+{
+"mesh": "SM_bay_chunk_3_4",
+"zone": "bay",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 252
+},
+{
+"mesh": "SM_bay_chunk_3_5",
+"zone": "bay",
+"mat": "chunk",
+"kind": "vl",
+"lm": null,
+"tris": 144
 },
 {
 "mesh": "SM_lobby_paper",
 "zone": "lobby",
 "mat": "paper",
 "kind": "vl",
+"lm": null,
 "tris": 408
 },
 {
@@ -790,6 +6302,7 @@
 "zone": "offA",
 "mat": "paper",
 "kind": "vl",
+"lm": null,
 "tris": 552
 },
 {
@@ -797,6 +6310,7 @@
 "zone": "offB",
 "mat": "paper",
 "kind": "vl",
+"lm": null,
 "tris": 144
 },
 {
@@ -804,6 +6318,7 @@
 "zone": "offC",
 "mat": "paper",
 "kind": "vl",
+"lm": null,
 "tris": 264
 },
 {
@@ -811,27 +6326,127 @@
 "zone": "offD",
 "mat": "paper",
 "kind": "vl",
+"lm": null,
 "tris": 408
 },
 {
-"mesh": "SM_corr_paper",
+"mesh": "SM_corr_paper_m1_0",
 "zone": "corr",
 "mat": "paper",
 "kind": "vl",
-"tris": 480
+"lm": null,
+"tris": 336
 },
 {
-"mesh": "SM_hall_paper",
+"mesh": "SM_corr_paper_m1_1",
+"zone": "corr",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_corr_paper_m1_2",
+"zone": "corr",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 24
+},
+{
+"mesh": "SM_corr_paper_m1_3",
+"zone": "corr",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 60
+},
+{
+"mesh": "SM_hall_paper_0_0",
 "zone": "hall",
 "mat": "paper",
 "kind": "vl",
-"tris": 360
+"lm": null,
+"tris": 24
+},
+{
+"mesh": "SM_hall_paper_0_1",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_paper_0_4",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_paper_1_0",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 96
+},
+{
+"mesh": "SM_hall_paper_1_1",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 82
+},
+{
+"mesh": "SM_hall_paper_1_2",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 86
+},
+{
+"mesh": "SM_hall_paper_2_0",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_paper_2_1",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_paper_2_3",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_paper_3_0",
+"zone": "hall",
+"mat": "paper",
+"kind": "vl",
+"lm": null,
+"tris": 12
 },
 {
 "mesh": "SM_lobby_door",
 "zone": "lobby",
 "mat": "door",
 "kind": "vl",
+"lm": null,
 "tris": 1460
 },
 {
@@ -839,6 +6454,7 @@
 "zone": "lobby",
 "mat": "steel",
 "kind": "vl",
+"lm": null,
 "tris": 504
 },
 {
@@ -846,34 +6462,111 @@
 "zone": "lobby",
 "mat": "bright",
 "kind": "vl",
+"lm": null,
 "tris": 268
 },
 {
-"mesh": "SM_corr_fixture",
+"mesh": "SM_corr_fixture_m1_0",
 "zone": "corr",
 "mat": "fixture",
 "kind": "vl",
-"tris": 72
+"lm": null,
+"tris": 12
 },
 {
-"mesh": "SM_corr_tube_off",
+"mesh": "SM_corr_fixture_m1_1",
+"zone": "corr",
+"mat": "fixture",
+"kind": "vl",
+"lm": null,
+"tris": 22
+},
+{
+"mesh": "SM_corr_fixture_m1_2",
+"zone": "corr",
+"mat": "fixture",
+"kind": "vl",
+"lm": null,
+"tris": 14
+},
+{
+"mesh": "SM_corr_fixture_m1_3",
+"zone": "corr",
+"mat": "fixture",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_corr_fixture_m1_4",
+"zone": "corr",
+"mat": "fixture",
+"kind": "vl",
+"lm": null,
+"tris": 6
+},
+{
+"mesh": "SM_corr_tube_off_m1_0",
 "zone": "corr",
 "mat": "tube_off",
 "kind": "vl",
-"tris": 64
+"lm": null,
+"tris": 16
 },
 {
-"mesh": "SM_corr_tube_on",
+"mesh": "SM_corr_tube_off_m1_1",
+"zone": "corr",
+"mat": "tube_off",
+"kind": "vl",
+"lm": null,
+"tris": 16
+},
+{
+"mesh": "SM_corr_tube_off_m1_2",
+"zone": "corr",
+"mat": "tube_off",
+"kind": "vl",
+"lm": null,
+"tris": 16
+},
+{
+"mesh": "SM_corr_tube_off_m1_3",
+"zone": "corr",
+"mat": "tube_off",
+"kind": "vl",
+"lm": null,
+"tris": 16
+},
+{
+"mesh": "SM_corr_tube_on_m1_1",
 "zone": "corr",
 "mat": "tube_on",
 "kind": "vl",
-"tris": 32
+"lm": null,
+"tris": 16
+},
+{
+"mesh": "SM_corr_tube_on_m1_3",
+"zone": "corr",
+"mat": "tube_on",
+"kind": "vl",
+"lm": null,
+"tris": 8
+},
+{
+"mesh": "SM_corr_tube_on_m1_4",
+"zone": "corr",
+"mat": "tube_on",
+"kind": "vl",
+"lm": null,
+"tris": 8
 },
 {
 "mesh": "SM_wash_fixture",
 "zone": "wash",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 48
 },
 {
@@ -881,6 +6574,7 @@
 "zone": "wash",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -888,6 +6582,7 @@
 "zone": "wash",
 "mat": "tube_on",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -895,6 +6590,7 @@
 "zone": "offA",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -902,6 +6598,7 @@
 "zone": "offA",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -909,6 +6606,7 @@
 "zone": "offB",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -916,6 +6614,7 @@
 "zone": "offB",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -923,6 +6622,7 @@
 "zone": "offC",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -930,6 +6630,7 @@
 "zone": "offC",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -937,6 +6638,7 @@
 "zone": "offD",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -944,6 +6646,7 @@
 "zone": "offD",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -951,6 +6654,7 @@
 "zone": "lobby",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -958,6 +6662,7 @@
 "zone": "lobby",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
@@ -965,6 +6670,7 @@
 "zone": "bay",
 "mat": "fixture",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -972,27 +6678,79 @@
 "zone": "bay",
 "mat": "tube_off",
 "kind": "vl",
+"lm": null,
 "tris": 32
 },
 {
-"mesh": "SM_hall_sign",
+"mesh": "SM_hall_sign_0_0",
 "zone": "hall",
 "mat": "sign",
 "kind": "vl",
-"tris": 20
+"lm": null,
+"tris": 6
 },
 {
-"mesh": "SM_corr_sign",
+"mesh": "SM_hall_sign_0_1",
+"zone": "hall",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_hall_sign_0_2",
+"zone": "hall",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_hall_sign_0_4",
+"zone": "hall",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 6
+},
+{
+"mesh": "SM_hall_sign_2_0",
+"zone": "hall",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_hall_sign_3_4",
+"zone": "hall",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_corr_sign_m1_0",
 "zone": "corr",
 "mat": "sign",
 "kind": "vl",
-"tris": 8
+"lm": null,
+"tris": 4
+},
+{
+"mesh": "SM_corr_sign_m1_1",
+"zone": "corr",
+"mat": "sign",
+"kind": "vl",
+"lm": null,
+"tris": 4
 },
 {
 "mesh": "SM_lobby_sign",
 "zone": "lobby",
 "mat": "sign",
 "kind": "vl",
+"lm": null,
 "tris": 24
 },
 {
@@ -1000,6 +6758,7 @@
 "zone": "offA",
 "mat": "sign",
 "kind": "vl",
+"lm": null,
 "tris": 16
 },
 {
@@ -1007,6 +6766,7 @@
 "zone": "offD",
 "mat": "sign",
 "kind": "vl",
+"lm": null,
 "tris": 4
 },
 {
@@ -1014,6 +6774,7 @@
 "zone": "bay",
 "mat": "sign",
 "kind": "vl",
+"lm": null,
 "tris": 12
 },
 {
@@ -1021,27 +6782,143 @@
 "zone": "wash",
 "mat": "sign",
 "kind": "vl",
+"lm": null,
 "tris": 4
 },
 {
-"mesh": "SM_hall_stencil",
+"mesh": "SM_hall_stencil_0_0",
 "zone": "hall",
 "mat": "stencil",
 "kind": "vl",
-"tris": 306
+"lm": null,
+"tris": 4
 },
 {
-"mesh": "SM_bay_stencil",
+"mesh": "SM_hall_stencil_0_1",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_stencil_0_2",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 9
+},
+{
+"mesh": "SM_hall_stencil_0_3",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 27
+},
+{
+"mesh": "SM_hall_stencil_1_0",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 23
+},
+{
+"mesh": "SM_hall_stencil_1_1",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_stencil_1_2",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_stencil_1_3",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_stencil_1_4",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 93
+},
+{
+"mesh": "SM_hall_stencil_2_0",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 11
+},
+{
+"mesh": "SM_hall_stencil_2_1",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_stencil_2_2",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 12
+},
+{
+"mesh": "SM_hall_stencil_2_3",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 18
+},
+{
+"mesh": "SM_hall_stencil_2_4",
+"zone": "hall",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 31
+},
+{
+"mesh": "SM_bay_stencil_1_4",
 "zone": "bay",
 "mat": "stencil",
 "kind": "vl",
-"tris": 60
+"lm": null,
+"tris": 30
+},
+{
+"mesh": "SM_bay_stencil_3_5",
+"zone": "bay",
+"mat": "stencil",
+"kind": "vl",
+"lm": null,
+"tris": 30
 },
 {
 "mesh": "SM_corr_stencil",
 "zone": "corr",
 "mat": "stencil",
 "kind": "vl",
+"lm": null,
 "tris": 16
 },
 {
@@ -1049,6 +6926,7 @@
 "zone": "offC",
 "mat": "stencil",
 "kind": "vl",
+"lm": null,
 "tris": 12
 },
 {
@@ -1056,7 +6934,144 @@
 "zone": "wash",
 "mat": "stencil",
 "kind": "vl",
+"lm": null,
 "tris": 12
+},
+{
+"mesh": "SM_Frame_hall",
+"zone": "hall",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_Frame_corr",
+"zone": "corr",
+"mat": "steel",
+"kind": "vl",
+"lm": null,
+"tris": 48
+},
+{
+"mesh": "SM_Sill_0",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_1",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_2",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_3",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_4",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_5",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_6",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_7",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_8",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_9",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_10",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_11",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_12",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_13",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
+},
+{
+"mesh": "SM_Sill_14",
+"zone": "hall",
+"mat": "sill",
+"kind": "vl",
+"lm": null,
+"tris": 2
 }
 ],
 "props": [
@@ -8749,6 +14764,20 @@
 "nx": 152,
 "ny": 216,
 "b": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwAAAAAAAAAAAAAAAAAAAAA//P/wf+AAAAAAAAAAAAAAAAAAH/j/8H/gAAAAAAAAAAAAAAAAAD/4//B/4AAAAAAAAAAAAAAAAAD/+P/gf+AAAAAAAAAAAAAAAAAE//7//P/gAAAAAAAAAAAAAAAAB///////4AAAAAAAAAAAAAAAAAf//////+AAAAAAAAAAAAAAAAAH///////gAAAAAAAAAAAAAAAAB///////4AAAAAAAAAAAAAAAAAf//////+AAAAAAAAAAAAAAAAAH///////gAAAAAAAAAAAAAAAAB///////4AAAAAAAAAAAAAAAAAf////v/+AAAAAAAAAAAAAAAAAH////j//gAAAAAAAAAAAAAAAAB7///4f/4AAAAAAAAAAAAAAAAAeAf/+H/4AAAAAAAAAAAAAAAAAHgB//z/+AAAAAAAAAAAAAAAAABwAf////gAAAAAAAAAAAAAAAAAcAH////eAAAAAAAAAAAAAAAAAHAB////zgAAAAAAAAAAAAAAAABwAf///44AAAAAAAAAAAAAAAAAfAP///+AAAAAAAAAAAAAAAAAAHwf////gAAAAAAAAAAAAAAAAAB+P////wAAAAAAAAAAAAAAAAAAf3////8AAAAAAAAAAAAAAAAAAAAA8AAPAAAAAAAAAAAAAAAAAAAAAPAADwAAAAAAAAAAAAAAAAAAAADwAA8AAAAAAAAAAAAAAAAH/AAj/HgP/////4B///////4AD/wAI/x4D/////+Af//////+AA///+P8f///////wH///////gBP///j/H///////8B////x//4Af7//4/x/////////////wP/+AH+AD+P8f////////////8D//gB/gA/j/H////////////+A//4Af4AP4/x/////////////AP/+AH+AD+P8f////////////gB//gB/gA/j/H////////////wAf/4Af4AP4/x////////////8AH/+AGf4P+P8f///////////+AA//gAH+D/j/H////////////AT//4AA/g/4/x////////////4P//+AAP5///8f///+H/j/////D///gAD/////H////h/wH////5///4AAgf8A/x////4f8Af///////CAA4H/AP8f///+H/AH///////wgB+B/4D/H////h/wB///////8IAfgf/4/x/////D/g///D///+CAH4H/+P8f////w//P//w////ggB8A//j/H////8P////8P///4IAfAD/4///////D/////D////CAHwA/+P//////////////////gB8AP/j/H////////////////4AAAH/4/x////////////////+AAAJ/+P8f////////////////gAAf//j/H////////////////4AAH//4/x///////4f///////+AAB//+P8D//////4AB///////gAAAAAD/A//////+AAf/////4IAAAAAA/wP//////gAH/////+CAAAAAAP8D//A///+AB//////ggAH///j/A//wP///gAf//P//gIAB//AA/wP/8B/7/4AH/4B//4AAAf/wAB8D//Af8If///8Af/+AAAPj8AAfA//wH/AH////AH//wAAc4PAAHwP/8B/4B////wH///iAGADwAB8D//gf+B////+////9gBgA8AAfH//4D/wf/////////4AYAf/4/x//+P//P/////////+AGD3/+P8f////w/////w/////gB9//4j/H////8P////8P////4AfA/8A/x/////D/////D////+AHwP/gP8f/wH/w/////w//A//gB8D//D/H/8B//////////wP/4AfA//9/x//Af/////////8D/+AHwP///8f/wH//////////A//gB8D//j/H/8B//////////wP/4AfA//4/x//Af//////H//8D/+AHwP/+Pwf/wH//w///wP//A//gB8D//j8H/8B//4P//8D//wP/4AfA//4/B//Af/+D//+B//8D/+AH///+Pwf/wD//g///gf//A//gBz//vj/H/8AP/4P//4H//wP/4AQf+D4/x//AD/+D//iB//8D/+AAD/g+P8f/wA//g//4Af//A//gAA/4Hj/H/8Af/4P/+AH//wP/4AA//B4/x//Af/+D//gD//8D/+AAf/w+P8f/wH/////4A///A//gAP///j/H////////+AP/////4AD///4/wP////////+D/////+AAAOAAP8D////////////////gAADgAD/A////8P////8P////4AAA4AA/wP////D/////D////+AH///+P8D////w/////w/////gAP///j/A////8D////4P////4AD///4/x/////w////+H////+AA///+P8f////8H////A/////gAP//8D/H/////B////wf///A4AD///A/xD////4P/4f8H///wGAA///wP8A////+P/+H/h///8BgB///8D/Af//n/3h/h//////gYAf///4/w///4P/4AAD/////4GAH///+P////8A/+AAAn////+BgB////j/////AH/gAAAP////gYAf///4/x///wB//AAAD////4GAH///+P8f///A//wAAB////+BgAP///j/H///+P/8AAAf/////4AD///4/x///////AAAH/////+AA/////8f////////+B//////gAP/////H/////////4//////4AD/j/4/x////////////////+AA/wf+P8Q////////////////gB/4H/j/EP///////////////4Af+D/A/xD////D/////D////+AH/APwP8Q////w/////w/////gB/wD8D/AP///8P////8P////4Af/A/A/wD////D/////D////+AH/4PwP8B//D/////////////gB//D8D/E//w/////////////4Af///A/x//gP/////////+B/+AH///+P8f/4D/4AAf/////gf/gB////gPH/+A/+AAH/w///4H/4AAD//4Dx//gP/gAB/8P//+Af+AAA//+Awf//D/4AAf/D///gH/gAAP//gMH//A/+AAH/w///4B/4AAD//4/B//wf/gAB/8P//+B/+AAAABgPwf/8H/4AAf/B///gH/gAAAAYD8H//B/+AAH/4f//4B/4AAAAGA/x//wf/gAB/+H//+Af+AH///+P8f/8H/4AAf/j///gf/gB////j/H//B/+AAH/////4H/4Af//4Y/x/////gAB/////+B/+AH//+GP8f////4AAf/////wf/gB///hj/H////+AAH///////+AAfv/4Y/x/////gAB////////gAED//+P8f////w/////w////4ABA///j/H////8P////8P///+AAQP//4/x/////D/////D////gAED//+P8f////w//8//w////wABAH//j/H///////+P//4A//8AAQA//4/x////w//+B//+AP//+AEAf/+P/////8D//gP//gD///gBAH////////+B//4P//4A///4AQB//7//////gf/AH//+AP//+AED//+P/////8H/wH////////gB////D//////7/8A////////4AZ///g//9//////AP///////+AAP//wP8eD/////wD////////gAD//4D/HgP/////x////////4AAf//I/xAAf////9////wH//+AAH/j+P8QgP/////////8B///gAD/wfj/EOD//////////Af//4AX/8D4/xB8//////////wH//+AH/+A+P8Qf//////////8B///gB//Afj/EH///////////Af//4Af/4P4/xB////////h//////+AH//j+L8f////////wf//////gB//9/iPH+P//////8H///8AP4Af///4jx/g/8D////B////AD+AH///+I8f4P/AAf//4f///wA/gB/AB/ifH/D/wAH///////8AP4AfwAf4Hx/w/8AB////////AD+AAAAAABgAAAYAAAAAAB//gAAAAAAAAAAYAAAGAAAAAAAf/4AAAAAAAAAAGAAABgAAAAAAH/+AAAAAAAAAAP///////4AP//n////4AAAAAAD///////+AA//4D///+AAAAAAA/////8P/gAP/+A///4AAAAAAAP/////D/4AH//gP//+AAAAAAAD/////w/+AB//4D///gAAAAAAA/////8P/gH//8A///4AAAAAAAP///8AAD4B///8P//+AAAAAAAB////AAA+Af///////gAAAAAAAH///wAAPgH///////4AAAAAAAB///P///4////////+AAAAAAAAf//B///+P////////gAAAAAAAH//4f///j/4A//wf/4AAAAAAAP//+P///4/+AP/8H//gAAAAAAD///////+P/AD//B//4AAAAAAA////////j/wB//wf8GAAAAAAAP///////4/8Af/8HwBgAAAAAAD//////////AH//B8AcAAAAAAA//////////wB//wfAH+AAAAAAP//+P/////8Af/8HwP/gAAAAAD///H///+P/AH//B///AAAAAAA9/jxxx//j/wB//////wAAAAAAOP48ccf/4/8Af/////8AAAAAADA+PPHH/+P/AH//////4AAAAAAgHjzxx//j/wB//////+AAAAAAID488cf/4/8Af////+PgAAAAACB+PPHEPgA/AH/////gAAAAAAAw/jzxxDwAPwB/////4AAAAAAAOf488cQ4AD8Af////8AAAAAAAD/+PPHEOAA+AH////+AAAAAAAAAAAAAAAAAPgD/////gAAAAAAAAAAAAAAAAD///////4AAAAAAAAAAAAAAAAAAf////8eAAAAAAAAAAAAAAAAAAH////4HgAAAAAAAAAAAAAAAAAB////+BwAAAAAAAAAAAAAAAAAAf////wMAAAAAAAAAAAAAAAAAAH////8HAAAAAAAAAAAAAAAAAAB/////HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+},
+"mask": [
+-11,
+-8,
+38,
+54
+],
+"probes": {
+"x0": -9.6,
+"y0": -6.6,
+"dx": 1.4666666666666668,
+"dy": 1.4764705882352942,
+"nx": 25,
+"ny": 35
 },
 "spawn": {
 "south": {
