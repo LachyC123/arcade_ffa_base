@@ -6,6 +6,7 @@ public class HaldenLens : ModuleRules
 	public HaldenLens(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.NoPCHs; bUseUnity = false; CppStandard = CppStandardVersion.Cpp20;
+		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "Renderer", "Projects" });
 		// ScreenPass.h and PostProcessMaterialInputs.h sit in different folders in different versions of Unreal.

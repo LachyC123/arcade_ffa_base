@@ -16,6 +16,7 @@
 #include "ScreenPass.h"
 #include "ShaderCore.h"
 #include "ShaderParameterStruct.h"
+#include "SystemTextures.h"
 
 class FHaldenLensModule : public IModuleInterface
 {
