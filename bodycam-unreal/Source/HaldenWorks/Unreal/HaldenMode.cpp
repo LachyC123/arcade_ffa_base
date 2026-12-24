@@ -24,6 +24,8 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "RenderCore.h"
+#include "DynamicRHI.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 
@@ -70,7 +72,7 @@ struct AHaldenDirector::FInside
 		const int32 O[4] = { (J * NX + I) * 18, (J * NX + I + 1) * 18, ((J + 1) * NX + I) * 18, ((J + 1) * NX + I + 1) * 18 }; const float W[4] = { (1 - A) * (1 - B), A * (1 - B), (1 - A) * B, A * B };
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
-	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0;
+	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
 };
 
 // ------------------------------------------------------------------ mode and keyboard
@@ -192,6 +194,7 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 {
 	if (!In || !In->bReady) return; const hw::Json J = ReadJson(TEXT("data/tour.json")); In->Stops.Reset();
 	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0 });
+	In->Tries.Reset(); if (FParse::Param(FCommandLine::Get(), TEXT("HaldenTry"))) FFileHelper::LoadFileToStringArray(In->Tries, *(FPaths::ProjectSavedDir() / TEXT("try.txt"))); // one experiment a line, console commands split by ;
 	In->Stop = -1; In->bQuit = bQuitAfter; In->Wait = 0; if (In->Stops.Num()) { In->Stop = 0; In->Wait = -1; }
 }
 void AHaldenDirector::Tour(float Dt)
@@ -202,7 +205,9 @@ void AHaldenDirector::Tour(float Dt)
 	I.Wait += Dt; if (I.Wait > 1.0) { I.Took += Dt; I.Drawn++; } const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
 	// From every place: with the camera of the web game, for comparing, the light itself as numbers, everything on, and with -HaldenGauge the light the web game had there.
 	static const bool bWeb = FParse::Param(FCommandLine::Get(), TEXT("HaldenGauge")); const double T = I.Wait - Settle; auto Now = [&](int32 Step, double At) { if (I.Shots != Step || T < At) return false; I.Shots++; return true; };
-	if (Now(0, 0.0)) { Shoot(TEXT(".png")); UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001)); I.Took = 0; I.Drawn = 0; }
+	if (Now(0, 0.0)) { Shoot(TEXT(".png")); UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second; game %.1f ms, drawing orders %.1f and %.1f ms, graphics card %.1f ms"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0; }
 	if (Now(1, 0.3)) bGauge = true; if (Now(2, 0.5)) Shoot(TEXT("_light.png")); if (Now(3, 0.8)) { bGauge = false; Real = 1.f; } if (Now(4, 2.8)) Shoot(TEXT("_real.png"));
-	if (Now(5, 3.2)) { if (bWeb) { Light(true); bGauge = true; } else I.Shots = 8; } if (Now(6, 4.2)) Shoot(TEXT("_web.png")); if (Now(7, 4.6)) bGauge = false; if (I.Shots == 8) { I.Stop++; I.Wait = -1; }
+	if (Now(5, 3.2)) { if (bWeb) { Light(true); bGauge = true; } else I.Shots = 8; } if (Now(6, 4.2)) Shoot(TEXT("_web.png")); if (Now(7, 4.6)) bGauge = false;
+	if (I.Shots == 8) { if (I.Try >= I.Tries.Num()) { I.Try = 0; I.Stop++; I.Wait = -1; return; } Light(false); TArray<FString> Do; I.Tries[I.Try].ParseIntoArray(Do, TEXT(";")); for (const FString& C : Do) if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->ConsoleCommand(C.TrimStartAndEnd(), true); Real = 1.f; I.Shots = 9; I.Wait = Settle; I.Took = 0; I.Drawn = 0; return; }
+	if (Now(9, 2.6)) { UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second with %s"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), *I.Tries[I.Try]); Shoot(*FString::Printf(TEXT("_t%d.png"), I.Try)); } if (Now(10, 2.9)) bGauge = true; if (Now(11, 3.1)) Shoot(*FString::Printf(TEXT("_t%d_light.png"), I.Try)); if (Now(12, 3.4)) { bGauge = false; I.Try++; I.Shots = 8; }
 }

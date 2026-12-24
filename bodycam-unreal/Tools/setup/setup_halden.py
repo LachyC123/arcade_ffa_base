@@ -317,13 +317,13 @@ def job_map():
         a, c = stand(mesh, f'{p["n"]}_{i}', 'Props/' + p['zone'], ['prop', p['n']] + (['loose'] if p['loose'] else []), V(p['p'][0] * 100, -p['p'][1] * 100, p['p'][2] * 100), unreal.Quat(-q[0], -q[2], -q[1], q[3]).rotator(), p['s'], moves=p['loose']); c.set_collision_profile_name('BlockAll')
     say('props stand')
     S = L['to_sun']; d = (-S[0], S[1], -S[2]); a = spawn(unreal.DirectionalLight, 'Sun', 'Light', V(800, -1700, 3000), R(roll=0, pitch=math.degrees(math.asin(d[2])), yaw=math.degrees(math.atan2(d[1], d[0])))); c = a.light_component
-    put(c, mobility=enum('ComponentMobility', 'MOVABLE'), intensity=16.0, light_source_angle=.6, dynamic_shadow_distance_movable_light=12000.0, volumetric_scattering_intensity=1.0, atmosphere_sun_light=False); c.set_light_color(unreal.LinearColor(1, .92, .80, 1), True)
+    put(c, mobility=enum('ComponentMobility', 'MOVABLE'), intensity=16.0, light_source_angle=.6, dynamic_shadow_distance_movable_light=12000.0, volumetric_scattering_intensity=2.2, atmosphere_sun_light=False); c.set_light_color(unreal.LinearColor(1, .92, .80, 1), True)
     sky, c = stand(load('/Engine/BasicShapes/Sphere'), 'Sky', 'Light', ['sky'], scale=1600.0, light=[0] * 18); c.set_material(0, load(GAME + '/Mat/M_Sky')); c.set_collision_enabled(enum('CollisionEnabled', 'NO_COLLISION')); put(c, cast_shadow=False, affect_distance_field_lighting=False, affect_dynamic_indirect_lighting=False)
     a = spawn(unreal.SkyLight, 'SkyLight', 'Light', V(800, -1700, 1500)); put(a.light_component, mobility=enum('ComponentMobility', 'MOVABLE'), source_type=enum('SkyLightSourceType', 'SLS_CAPTURED_SCENE'), sky_distance_threshold=30000.0, intensity=1.0, lower_hemisphere_is_black=False)
     for i, l in enumerate(L['lamps']):
         a = spawn(unreal.RectLight, f'Lamp_{i}', 'Light', V(l['x'] * 100, -l['y'] * 100, (l['z'] - .02) * 100), R(roll=0, pitch=-90, yaw=0 if l['ax'] == 'y' else 90), ['LampLight']); c = a.light_component
         put(c, mobility=enum('ComponentMobility', 'MOVABLE'), intensity_units=enum('LightUnits', 'LUMENS'), intensity=26.0 if l['on'] == 1 else 9.0, source_width=l['L'] * 100, source_height=9.0, barn_door_length=0.0, attenuation_radius=1400.0); c.set_light_color(unreal.LinearColor(.86, 1, .88, 1), True)
-    a = spawn(unreal.ExponentialHeightFog, 'Dust', 'Light'); put(a.component, fog_density=.04, fog_height_falloff=.001, fog_max_opacity=.2, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.62, volumetric_fog_extinction_scale=3.2, volumetric_fog_distance=4500.0, volumetric_fog_albedo=unreal.Color(r=242, g=230, b=212, a=255))
+    a = spawn(unreal.ExponentialHeightFog, 'Dust', 'Light'); put(a.component, fog_density=.04, fog_height_falloff=.001, fog_max_opacity=.2, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.62, volumetric_fog_extinction_scale=1.4, volumetric_fog_distance=4500.0, volumetric_fog_albedo=unreal.Color(r=242, g=230, b=212, a=255))
     a = spawn(unreal.PostProcessVolume, 'EditorView', 'Light'); s = a.get_editor_property('settings'); put(s, override_auto_exposure_method=True, auto_exposure_method=enum('AutoExposureMethod', 'AEM_MANUAL'), override_auto_exposure_apply_physical_camera_exposure=True, auto_exposure_apply_physical_camera_exposure=False, override_auto_exposure_bias=True, auto_exposure_bias=3.0); put(a, unbound=True, settings=s)
     sp = L['spawn']['south']['mid']; spawn(unreal.PlayerStart, 'Start', 'Light', V(sp[0] * 100, -sp[1] * 100, 100), R(roll=0, pitch=0, yaw=-90))
     lev.save_current_level(); EAL.save_directory(GAME, only_if_is_dirty=True); say(f'map saved: {len(act.get_all_level_actors())} things in it')
@@ -337,7 +337,9 @@ def job_data():
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
+    only = [n for n in os.environ.get('HALDEN_ONLY', '').split(',') if n]  # for quick changes, e.g. materials,map
     for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_map, job_data):
+        if only and job.__name__[4:] not in only: continue
         try: job()
         except Exception: bad(f'{job.__name__} stopped:\n{traceback.format_exc()}')
     say(f'FINISHED with {len(BAD)} problems')
