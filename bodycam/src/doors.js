@@ -71,6 +71,8 @@ export class Doors {
     this.g = g; this.w = g.world; this.fx = fx; this.audio = g.audio; fx.doors = this;
     this.all = this.w.leaves.map((L) => {
       const S = Math.sign(L.was), box = { x: 0, y: 0, hx: L.w / 2, hy: T + 0.004, c: 1, s: 0, z0: 0.01, z1: L.h }; this.w.boxes.push(box);
+      // Nobody sees through the frame either: two posts and a head.
+      const C = Math.cos(L.C), Q = Math.sin(L.C), post = (u0, u1, z0, z1) => this.w.boxes.push({ x: L.x + C * (u0 + u1) / 2, y: L.y + Q * (u0 + u1) / 2, hx: (u1 - u0) / 2, hy: 0.03, c: C, s: Q, z0, z1 }); post(-0.09, 0.004, 0, L.h + 0.1); post(L.w - 0.004, L.w + 0.09, 0, L.h + 0.1); post(-0.09, L.w + 0.09, L.h - 0.01, L.h + 0.17);
       Object.assign(L, { S, box, f: 0, om: 0, shut: false, moved: 9, by: null, creak: 0, voice: rand(0.35, 1), pitch: rand(0.88, 1.1), said: -9, push: 0, nh: 0, wedge: 0 }); L.hi = Math.max(Math.abs(L.was), this.sweep(L, 1, 140)); L.lo = -this.sweep(L, -1, 84);
       L.hi *= D2R; L.lo *= D2R; const H = (L.holes = new THREE.InstancedMesh(fx.holes.geometry, fx.holes.material, HOLES)); H.count = 0; H.frustumCulled = false; H.renderOrder = 3; L.g.add(H); return L;
     });
