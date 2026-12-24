@@ -19,7 +19,7 @@ Playable once built: walking through the lit factory with the body cam picture, 
 
 ## First run
 
-Needs Windows, Unreal Engine 5.4 or newer (5.6 is what the names were checked against), Visual Studio with "Desktop development with C++" and "Game development with C++", about 25 GB free.
+Needs Windows, Unreal Engine 5.4 or newer (names were checked against 5.6; the owner's laptop has 5.8), Visual Studio with "Desktop development with C++" and "Game development with C++", about 25 GB free.
 
 1. Double-click `SETUP.bat`. It finds Unreal and Visual Studio, downloads 1.4 GB of free textures (Poly Haven, CC0), builds the code, fills the project and opens it. It can be run again at any time and carries on where it stopped.
 2. Press Play in the editor, or double-click `PLAY.bat` for the game alone.
@@ -37,7 +37,7 @@ Console (key below Esc): `HaldenPicture 0/1` Unreal's clean picture or the body 
 
 ## Letting Claude work in the editor
 
-Open this folder in the Claude desktop app (or run `claude` in it) on the computer with Unreal. To let it see and drive the editor, add an Unreal MCP. `@runreal/unreal-mcp` needs no extra plugin: tick Edit > Project Settings > Python > Enable Remote Execution, then `claude mcp add unreal -- npx -y @runreal/unreal-mcp`. It gives Claude full control of the open editor, so keep the project in git. Blender models can be changed the same way with a Blender MCP; the exporters in `Tools/export` rebuild everything in `Import/`.
+Open this folder in the Claude desktop app (or run `claude` in it) on the computer with Unreal. To let it see and drive the editor, add an Unreal MCP. `@runreal/unreal-mcp` needs no extra plugin: tick Edit > Project Settings > Python > Enable Remote Execution, then `claude mcp add unreal -- npx -y @runreal/unreal-mcp`. It gives Claude full control of the open editor, so keep the project in git. For Blender: install `uv` (`winget install astral-sh.uv`), then `claude mcp add blender -- uvx mcp-for-blender`; its add-on file (`addon.py` from github.com/ahujasid/mcp-for-blender) goes into Blender under Edit > Preferences > Add-ons > Install from Disk, then press Connect in the panel at the right of the 3D view. The exporters in `Tools/export` rebuild everything in `Import/`.
 
 ## More realistic models
 

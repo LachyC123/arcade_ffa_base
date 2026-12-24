@@ -13,6 +13,9 @@ else {
 	if (Test-Path $List) { foreach ($I in (Get-Content $List -Raw | ConvertFrom-Json).InstallationList) { if ($I.AppName -match '^UE_(5\.\d+)$') { $Found += [pscustomobject]@{ Version = [version]$Matches[1]; Path = $I.InstallLocation; Id = $Matches[1] } } } }
 	foreach ($K in (Get-ChildItem 'HKLM:\SOFTWARE\EpicGames\Unreal Engine' -ErrorAction SilentlyContinue)) { $D = (Get-ItemProperty $K.PSPath).InstalledDirectory; if ($D -and $K.PSChildName -match '^5\.\d+$') { $Found += [pscustomobject]@{ Version = [version]$K.PSChildName; Path = $D; Id = $K.PSChildName } } }
 }
+if (-not $Engine) { # also unpacked by hand, outside the launcher
+	foreach ($Base in @($env:USERPROFILE, 'C:\', 'D:\', 'C:\Epic Games', 'D:\Epic Games', $env:ProgramFiles)) { if ($Base) { foreach ($D in (Get-ChildItem $Base -Directory -Filter 'UE_5.*' -ErrorAction SilentlyContinue)) { if ($D.Name -match '^UE_(5\.\d+)$') { $Found += [pscustomobject]@{ Version = [version]$Matches[1]; Path = $D.FullName; Id = $Matches[1] } } } } }
+}
 $Found = @($Found | Where-Object { Test-Path (Join-Path $_.Path 'Engine\Build\BatchFiles\Build.bat') } | Sort-Object Version -Descending)
 if (-not $Found.Count) { Stop-Here 'No Unreal Engine 5 was found. Install one in the Epic Games Launcher (Unreal Engine > Library > +), then run SETUP again.' }
 $UE = $Found[0]; Write-Host "Using $($UE.Path)"
