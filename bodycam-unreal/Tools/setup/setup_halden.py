@@ -215,7 +215,7 @@ def job_pictures():
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
     pictures(j)
 def job_materials():
-    make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'), blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'))
+    make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
     make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
@@ -239,7 +239,7 @@ def level_material(m):
     return f'MI_{m["mat"]}_{m["lm"] or "room"}' if m['mat'] in T['surfaces'] else 'MI_' + m['mat']
 def job_level():
     dest = GAME + '/Level'; want = {m['mesh']: m for m in L['meshes']}
-    if REDO or not load(f'{dest}/{L["meshes"][0]["mesh"]}'):
+    if REDO or any(not EAL.does_asset_exist(f'{dest}/{n}') for n in want):  # also after a stop halfway
         got = meshes([(f'{IMP}/level/Level.fbx', '')], dest, split=True); say(f'building: {len(got)} pieces came in of {len(want)}')
         for path in EAL.list_assets(dest, recursive=False):  # the importer may put the file's name in front
             n = path.split('.')[-1]
