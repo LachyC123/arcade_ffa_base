@@ -4,6 +4,7 @@ import { World, ASSETS } from './world.js';
 import { BodycamPipeline } from './bodycam.js';
 import { PRESETS, TOUCH, pickQuality } from './quality.js';
 import { Audio } from './audio.js';
+import { Voices } from './voices.js';
 import { Loose } from './loose.js';
 import { FX } from './fx.js';
 import { Papers } from './paper.js';
@@ -29,7 +30,7 @@ class Game {
   constructor() {
     const saved = store.get('q', 'auto'); this.q = saved !== 'auto' && PRESETS[saved] ? { name: saved, ...PRESETS[saved] } : pickQuality();
     const r = (this.r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__shots })); r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
-    this.camera = new THREE.PerspectiveCamera(86, 1, 0.035, 900); this.audio = new Audio(this.q.name === 'low'); this.pipe = new BodycamPipeline(r, { bloomLevels: this.q.bloom, samples: this.q.samples, codec: this.q.codec, bodies: this.q.bodies }); this.pipe.mirror = this.q.mirror;
+    this.camera = new THREE.PerspectiveCamera(86, 1, 0.035, 900); this.audio = new Audio(this.q.name === 'low'); this.pipe = new BodycamPipeline(r, { bloomLevels: this.q.bloom, samples: this.q.samples, codec: this.q.codec, bodies: this.q.bodies }); this.pipe.mirror = this.q.mirror; this.voices = this.audio.voices = new Voices(this); this.voices.subs = $('o-subs').value !== 'off';
     this.input = new Input($('view'), $('touch'), TOUCH); this.input.onPause = () => this.pause(); this.hostiles = []; this.match = null; this.gone = []; this.timers = []; this.time = 0; this.frame = 0; this.mode = 'load'; this.scale = 1; this.distance = 0; this.shots = 0; this.score = this.blank(); this.faceV = V();
     addEventListener('resize', () => this.size()); this.size(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play') this.pause(); });
   }
@@ -49,7 +50,7 @@ class Game {
     step(0.9, 'Setting exposure'); await new Promise((r) => setTimeout(r, 30)); this.r.shadowMap.needsUpdate = true; w.captureProbes(); this.pipe.sun = w.sun;
     this.fx = new FX(w, this.audio, this.q); this.papers = this.fx.papers = new Papers(w, this.q.name === 'low' ? 4 : 8); this.pipe.drops = this.fx.blood.specks; this.fx.blood.on = $('o-blood').value !== 'off'; this.fx.soft = $('o-flash').value === 'soft'; this.things = new Loose(w, this.fx, this.audio); this.fx.band = (y0, y1) => this.pipe.band.set(y0, y1, 1); this.size(); this.player = new Player(this, arms, pistol); this.slots.you = [{ gltf: body.entry1, map: null }]; this.player.body = new Fallen(this, body.entry1, this.clips, pistol, this.slots.you[0]); step(0.96); this.placeTitle(); await new Promise((r) => setTimeout(r, 30));
     // Draw once with everything switched on so nothing has to compile mid-fight.
-    this.fx.muzzle(V(0, 1, 4), new THREE.Quaternion(), true); this.player.setTorch(true, true); this.player.body.root.visible = true; this.player.body.uOwn.value = 1; this.pipe.render(w.scene, this.camera, 1 / 60, 0); this.player.setTorch(false, true); this.player.body.hide(); step(1); this.mode = 'title';
+    this.fx.muzzle(V(0, 1, 4), new THREE.Quaternion(), true); this.player.setTorch(true, true); this.player.body.root.visible = true; this.player.body.uOwn.value = 1; this.pipe.render(w.scene, this.camera, 1 / 60, 0); this.player.setTorch(false, true); this.player.body.hide(); step(1); this.mode = 'title'; this.voices.open();
   }
 
   /** Hooks up the lighter index lists of a character model. */
@@ -84,7 +85,7 @@ class Game {
     }
     if ($('o-gyro').checked) this.gyro(true); this.mode = 'play'; $('say').hidden = false; $('menu').className = 'playing'; $('report').hidden = true; $('touch').hidden = !TOUCH || this.player.dead; this.input.enable(true); this.input.lock(); $('view').focus?.(); showKeys();
   }
-  solo() { this.populate(+$('o-count').value); this.player.reset(V(0, 0, 6), 0); this.player.calledIn = false; this.audio.play('beep', { gain: 0.8, wet: 0, delay: 0.15 }); this.later(1.2, () => this.audio.play('beep', { gain: 0.55, wet: 0 })); this.later(2.2, () => { this.audio.play('radio', { gain: 0.7, wet: 0.03 }); this.say('Dispatch', 'Unit 12, Halden Works. Caller reports several armed males inside. Nearest backup is eight minutes away.', 5); }); this.later(8, () => this.say('You', 'Unit 12, going in.', 2)); }
+  solo() { this.populate(+$('o-count').value); this.player.reset(V(0, 0, 6), 0); this.player.calledIn = false; this.audio.play('beep', { gain: 0.8, wet: 0, delay: 0.15 }); this.later(1.2, () => this.audio.play('beep', { gain: 0.55, wet: 0 })); this.voices.clear(); this.later(2.2, () => this.voices.say('disp', 'start')); this.later(11, () => this.voices.say(this.player, 'start')); }
   /** Black for a moment, then the next clip. */
   cut(fn) { this.cutting = { t: 0.24, fn }; $('cut').className = 'on'; this.audio.play('click', { gain: 0.5, wet: 0 }); }
   /** The camera wakes up: exposure starts wrong and the first frames are damaged. */
@@ -139,20 +140,20 @@ class Game {
   /** How bright it is where the lens is. */
   around(p) { this.fx.lightAt(p, b); return b.x * 0.3 + b.y * 0.59 + b.z * 0.11; }
   onPlayerDown(by, head) { if (this.match) { this.match.down(this.player, by, head); $('touch').hidden = true; } }
-  onDown(h, hit) { if (h.own) return; if (this.match) { this.match.down(h, h.killer, hit?.head); return; } this.score.down++; this.check(); if (!this.over && this.player.sinceDanger < 30 && Math.random() < 0.7) this.later(rand(1.2, 2.2), () => { if (!this.player.dead && this.mode === 'play') this.say('You', pick(['Suspect down.', 'One down.', 'He\'s down.']), 1.8); }); }
-  check() { if (!this.over && this.hostiles.every((h) => h.down || h.cuffed)) { this.finish(true); this.later(1.8, () => { this.say('You', 'Building clear. Send the medics in.', 3); this.audio.play('radio', { gain: 0.7, wet: 0.03, delay: 2.4 }); }); } }
+  onDown(h, hit) { if (h.own) return; if (this.match) { this.match.down(h, h.killer, hit?.head); return; } this.score.down++; this.check(); if (!this.over && this.player.sinceDanger < 30 && Math.random() < 0.7) this.later(rand(1.2, 2.2), () => { if (!this.player.dead && this.mode === 'play') this.voices.say(this.player, 'down'); }); }
+  check() { if (!this.over && this.hostiles.every((h) => h.down || h.cuffed)) { this.finish(true); this.later(1.8, () => { this.later(this.voices.say(this.player, 'clear', { rank: 3 }) + 0.7, () => this.voices.say('disp', 'clear')); }); } }
   near() { let best = null, bd = 1.9; for (const h of this.hostiles) if (h.state === 'surrender' && !h.cuffed && !h.armed && h.hands > 0.7) { const d = h.pos.distanceTo(this.player.pos); if (d < bd) { bd = d; best = h; } } return best; }
   shout() {
     const P = this.player; if (P.dead || (this.shoutT || 0) > this.time) return; if (this.match) { this.callout(); return; } const n = this.near(); if (n) { if (!P.act) { this.arrest = n; P.begin(cuff()); } return; } this.shoutT = this.time + 1.5;
-    this.say('You', pick(['Police! Hands! Let me see your hands!', 'Drop the gun! Drop it!', 'Get on the ground! Now!', 'Don\'t move! Hands up!']), 2); this.audio.play('shoutOwn', { gain: 0.95, wet: 0.7 }); this.noise(P.pos, 16, 'voice');
+    this.voices.say(P, 'police', { rank: 3 }); this.score.said = true; this.noise(P.pos, 16, 'voice');
     for (const h of this.hostiles) { if (h.down) continue; const [m] = raySeg(P.eye, P.aimDir, a.set(h.pos.x, 0.5, h.pos.z), b.set(h.pos.x, 1.7, h.pos.z)); this.later(rand(0.35, 0.9), () => h.command(m < 0.6)); }
   }
   /** Voice key in a match: call out what you are looking at, or bring the others up. */
   callout() {
-    const P = this.player, M = this.match; if (M.phase !== 'live' || M.busy) return; let e = null, bd = 0.14; for (const x of M.up.red) { a.copy(x.pos).setY(1.2).sub(P.eye); const an = Math.acos(clamp(a.normalize().dot(P.aimDir), -1, 1)); if (an < bd && this.world.clear(P.eye, x.eye)) { bd = an; e = x; } } this.shoutT = this.time + 1.5; this.audio.play('shoutOwn', { gain: 0.8, wet: 0.6 }); this.noise(P.pos, 13, 'step', P);
-    if (e) { M.report(P, e); this.say('You', pick(['Contact front!', 'Got one, right there!', 'I see him!']), 1.8); return; } this.say('You', pick(['On me! Move up!', 'With me, go!', 'Push with me!']), 1.8); for (const m of M.mates(P)) if (!m.target && m.pos.distanceTo(P.pos) < 22 && !m.job?.work) { a.copy(P.eye).addScaledVector(P.aimDir, 5).setY(0); m.chase = null; m.goal = null; m.job = { p: this.world.walkable(a.x, a.z) ? a.clone() : P.pos.clone(), hold: 7, run: true, near: 1.4 }; m.arrived = false; }
+    const P = this.player, M = this.match; if (M.phase !== 'live' || M.busy) return; let e = null, bd = 0.14; for (const x of M.up.red) { a.copy(x.pos).setY(1.2).sub(P.eye); const an = Math.acos(clamp(a.normalize().dot(P.aimDir), -1, 1)); if (an < bd && this.world.clear(P.eye, x.eye)) { bd = an; e = x; } } this.shoutT = this.time + 1.5; this.noise(P.pos, 13, 'step', P);
+    if (e) { M.report(P, e); this.voices.say(P, 'contact', { rank: 3 }); return; } this.voices.say(P, 'push', { rank: 3 }); for (const m of M.mates(P)) if (!m.target && m.pos.distanceTo(P.pos) < 22 && !m.job?.work) { a.copy(P.eye).addScaledVector(P.aimDir, 5).setY(0); m.chase = null; m.goal = null; m.job = { p: this.world.walkable(a.x, a.z) ? a.clone() : P.pos.clone(), hold: 7, run: true, near: 1.4 }; m.arrived = false; }
   }
-  cuffed() { const h = this.arrest; if (!h || h.down) return; h.arrest(); this.score.held++; this.say('You', pick(['Stay down. Don\'t move.', 'You\'re detained. Stay there.']), 2); this.check(); }
+  cuffed() { const h = this.arrest; if (!h || h.down) return; h.arrest(); this.score.held++; this.voices.say(this.player, 'cuff'); this.check(); }
   /** Touch only: a light pull towards a visible target, so thumbs can keep up. */
   assist(dt) { const P = this.player; let best = null, bd = 0.13; for (const h of this.hostiles) { if (h.down || !h.armed || h.team === P.team) continue; a.setFromMatrixPosition(h.rig.bones.Spine2.matrixWorld).sub(P.eye); const d = a.length(); if (d > 24) continue; a.divideScalar(d); const an = Math.acos(clamp(a.dot(P.aimDir || a), -1, 1)); if (an < bd && this.world.clear(P.eye, h.eye)) { bd = an; best = a.clone(); } } if (best) { const y = Math.atan2(-best.x, -best.z), p = Math.asin(best.y); let dy = y - P.aimYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const k = 1 - Math.exp(-dt * (P.ads > 0.5 ? 4.2 : 2.4)); P.aimYaw += dy * k; P.aimPitch += (p - P.aimPitch) * k; } }
 
@@ -166,7 +167,7 @@ class Game {
     }
     if (this.mode !== 'end') { this.fx.update(dt, this.camera, w.sun, P.torchState); w.breeze(this.time); this.papers.update(dt, [P, ...this.hostiles]); } const zone = w.zoneAt(this.camera.position, this.lastZone); this.lastZone = zone;
     const busy = play && this.hostiles.some((h) => (h.speed > 0.15 || h.raise > 0.05 || (h.down && !h.rag.done)) && h.pos.distanceTo(P.pos) < 34) || (play && !P.dead && this.sunny(P)) || (play && this.things.busy(P.pos)); if (this.frame < 4 || (busy && this.frame % this.q.shadowEvery === 0) || this.frame % 45 === 0) w.sun.shadow.needsUpdate = true;
-    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 26, dt); this.pipe.dazed = damp(this.pipe.dazed, 0, 4.6, dt); this.mosaic(); this.ground();
+    const eye = P.dead && (this.match?.watch ? this.match.lens : P.body.cam); if (eye) this.pipe.cover.set(eye.edge[0], eye.edge[1], eye.cover); else this.pipe.cover.z = 0; const mic = this.audio.mic; if (mic) { mic.cover = damp(mic.cover, Math.max(eye ? eye.cover * 0.85 : 0, !P.dead && play ? P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0 : 0), 16, dt); mic.arm = P.dead ? 0 : P.busyArms || 0; } this.audio.update(dt, this.camera, zone.name, w.meta.lamps); this.voices.update(dt); this.pipe.glitch = damp(this.pipe.glitch, 0, 5, dt); this.pipe.flash = damp(this.pipe.flash, 0, 26, dt); this.pipe.dazed = damp(this.pipe.dazed, 0, 4.6, dt); this.mosaic(); this.ground();
   }
   /** Whether the officer stands where the sun can see any of them, and does something their shadow would do too. */
   sunny(P) { if (this.frame % 12 === 0) { const w = this.world; this.inSun = [0.3, 1.0, 1.6].some((y) => !w.raycast(a.set(P.pos.x, y, P.pos.z), w.sunDir, 60)); } return this.inSun && (P.speed > 0.1 || Math.abs(P.camVY || 0) > 0.05 || P.act || P.sinceShot < 0.4); }
@@ -202,7 +203,7 @@ const $solo = () => document.querySelector('[name=mode]:checked')?.value === 'so
 const keysNow = () => TOUCH ? [['Left thumb', 'move, push past the ring to run'], ...($('o-gyro').checked ? [['Turn the phone', 'look and aim'], ['Tilt it sideways', 'lean'], ['Right thumb', 'turn further']] : [['Right thumb', 'look']]), ['Hold still', 'to steady your aim'], ['Voice button', $solo() ? 'order them down, or cuff' : 'call out, hold to plant or defuse']] : [['WASD', 'move'], ['Shift', 'run'], ['Mouse', 'aim'], ['Left / right button', 'fire / raise sights'], ['R', 'reload'], ['G', 'check magazine'], ['Q E', 'lean'], ['C', 'crouch'], ['F', 'torch'], ['T', $solo() ? 'shout, or cuff' : 'call out, hold to plant or defuse'], ...($solo() ? [] : [['Tab', 'show the score and names, hold for the full table']])];
 const showKeys = () => $('keys').replaceChildren(...keysNow().map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; d.append(t, x); return d; }));
 $('unit').textContent = 'X60' + Array.from({ length: 5 }, () => '0123456789ABCDEF'[(Math.random() * 16) | 0]).join('');
-for (const [id, k] of [['o-count', 'count'], ['o-size', 'size'], ['o-target', 'target'], ['o-level', 'level'], ['o-hud', 'hud'], ['o-blood', 'blood'], ['o-flash', 'flash'], ['o-sens', 'sens'], ['o-vol', 'vol'], ['o-q', 'q']]) { const e = $(id), v = store.get(k); if (v != null) e.value = v; if (!e.value && e.tagName === 'SELECT') e.selectedIndex = 0; e.addEventListener('change', () => { store.set(k, e.value); if (k === 'q') location.reload(); if (k === 'blood' && window.game?.fx) { const B = window.game.fx.blood; B.on = e.value !== 'off'; if (!B.on) B.clear(); } if (k === 'flash' && window.game?.fx) window.game.fx.soft = e.value === 'soft'; }); }
+for (const [id, k] of [['o-count', 'count'], ['o-size', 'size'], ['o-target', 'target'], ['o-level', 'level'], ['o-hud', 'hud'], ['o-blood', 'blood'], ['o-flash', 'flash'], ['o-sens', 'sens'], ['o-vol', 'vol'], ['o-subs', 'subs'], ['o-q', 'q']]) { const e = $(id), v = store.get(k); if (v != null) e.value = v; if (!e.value && e.tagName === 'SELECT') e.selectedIndex = 0; e.addEventListener('change', () => { store.set(k, e.value); if (k === 'q') location.reload(); if (k === 'blood' && window.game?.fx) { const B = window.game.fx.blood; B.on = e.value !== 'off'; if (!B.on) B.clear(); } if (k === 'flash' && window.game?.fx) window.game.fx.soft = e.value === 'soft'; if (k === 'subs' && window.game) window.game.voices.subs = e.value !== 'off'; }); }
 
 const modeNow = () => { const solo = $solo(); $('team-row').hidden = solo; $('solo-row').hidden = !solo; showKeys(); };
 for (const m of document.querySelectorAll('[name=mode]')) { if (m.value === store.get('mode', 'elim')) m.checked = true; m.addEventListener('change', () => { store.set('mode', m.value); modeNow(); if (m.value === 'solo') window.game?.people?.().catch(() => { window.game.crowd = null; }); }); }

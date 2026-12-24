@@ -6,7 +6,7 @@ import { BodyMic } from './mic.js';
 
 const BANK = new URL('../assets/audio/bank.bin', import.meta.url).href, SOUND = 343;
 /** What to play instead until the recordings have arrived, or if they never do. */
-const SPARE = { shotMid: 'shotFar', rack: 'slide', dry: 'click', gear: 'cloth', thud: 'fall', inhale: 'breath', exhale: 'breath', pantIn: 'breath', pantOut: 'breath', creak: 'cloth', tick: 'click', bump: 'step' };
+const SPARE = { shotMid: 'shotFar', rack: 'slide', dry: 'click', gear: 'cloth', thud: 'fall', inhale: 'breath', exhale: 'breath', pantIn: 'breath', pantOut: 'breath', creak: 'cloth', tick: 'click', bump: 'step', metalhit: 'metal', settle: 'cloth', key: 'click', tail: 'click' };
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8], STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 /** Four bits a sample back to sound. */
 function unpack(b, at, n, gain) {
@@ -29,6 +29,8 @@ const mix = (n, ...parts) => { const y = new Float32Array(n); for (const [p, g, 
 const drive = (x, k, g = 1) => { for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k) * g; return x; };
 
 export class Audio {
+  /** The packer's four bits, for anybody else who keeps recordings. */
+  unpack(b, at, n, gain) { return unpack(b, at, n, gain); }
   constructor(simple = false) { this.ctx = null; this.volume = 1; this.simple = simple; this.world = null; this.ear = { x: 0, y: 1.4, z: 0 }; this.fwd = { x: 0, z: -1 }; this.right = { x: 1, z: 0 }; this.known = new Map(); this.bank = fetch(BANK).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); this.knock = (n, gain, rate = 1, delay = 0) => this.play(n, { gain, rate, delay, body: true }); }
 
   start() {
@@ -55,7 +57,7 @@ export class Audio {
   recordings(b) {
     const n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), bytes = new Uint8Array(b, 4 + n), out = {};
     for (const [name, list] of Object.entries(head.s)) out[name] = list.map(([at, len, gain]) => { const y = unpack(bytes, at, len, gain), x = this.ctx.createBuffer(1, len, head.rate); x.copyToChannel(y, 0); return x; });
-    const { rub, wind, ...rest } = out; Object.assign(this.s, rest); this.mic.loops(rub, wind[0]); this.real = true;
+    const { rub, wind, air, ...rest } = out; Object.assign(this.s, rest); if (air) this.quiet(air); this.mic.loops(rub, wind[0]); this.real = true;
   }
 
   buf(x) { const b = this.ctx.createBuffer(1, x.length, this.sr); b.copyToChannel(x, 0); return b; }
@@ -165,6 +167,12 @@ export class Audio {
     if (this.known.size > 160) this.known.clear(); this.known.set(key, r); return r;
   }
 
+  /** How loud and how dull something is from there, and on which side. The wearer's own body stands between the microphone and whatever is behind. */
+  spot(h, carry = 1, lp = 0) {
+    const e = this.ear, l = Math.hypot(h.x - e.x, h.z - e.z) || 1, near = h.g * 1.6 / (1.6 + Math.max(0, h.d - 1.6) * 1.1 / carry), back = h.d < 0.7 ? 0 : clamp(-((h.x - e.x) * this.fwd.x + (h.z - e.z) * this.fwd.z) / l * 1.25 + 0.05, 0, 1);
+    return { near, back, top: Math.min(lp || 2e4, h.lp || 2e4, (1300 + 13500 * Math.exp(-h.d / 13)) * 0.2 ** back), pan: clamp(((h.x - e.x) * this.right.x + (h.z - e.z) * this.right.z) / l * 0.62, -0.62, 0.62) };
+  }
+
   // ------------------------------------------------------------ playback
   /**
    * `pos` places it in the building, `to` is where it has moved to a tenth of a second later,
@@ -175,13 +183,11 @@ export class Audio {
     const c = this.ctx, src = c.createBufferSource(), g = c.createGain(); src.buffer = list[(Math.random() * list.length) | 0]; src.playbackRate.value = rate * rand(0.965, 1.035); src.connect(g); let out = g, send = wet; g.gain.value = gain;
     if (body) { g.connect(this.mic.body); src.start(c.currentTime + delay); return src; }
     if (pos) {
-      h ||= this.hear(pos); const e = this.ear, near = h.g * 1.6 / (1.6 + Math.max(0, h.d - 1.6) * 1.1 / carry); if (near * gain < 0.003) return null;
-      // The wearer's own body stands between the microphone and whatever is behind.
-      const l = Math.hypot(h.x - e.x, h.z - e.z) || 1, back = h.d < 0.7 ? 0 : clamp(-((h.x - e.x) * this.fwd.x + (h.z - e.z) * this.fwd.z) / l * 1.25 + 0.05, 0, 1);
-      const top = Math.min(lp || 2e4, h.lp || 2e4, (1300 + 13500 * Math.exp(-h.d / 13)) * 0.2 ** back), f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = top; g.connect(f); out = f;
+      h ||= this.hear(pos); const e = this.ear, { near, back, top, pan } = this.spot(h, carry, lp); if (near * gain < 0.003) return null;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = top; g.connect(f); out = f;
       const a = c.createGain(), p = c.createPanner(); a.gain.value = near * (1 - 0.32 * back); p.panningModel = this.simple ? 'equalpower' : 'HRTF'; p.rolloffFactor = 0; p.positionX.value = h.x; p.positionY.value = h.y; p.positionZ.value = h.z; f.connect(a).connect(p); let q = p;
       // A small microphone hears less of a side than a head does, but the player needs to know where to look.
-      if (!this.simple && c.createStereoPanner && h.d > 0.7) { q = c.createStereoPanner(); q.pan.value = clamp(((h.x - e.x) * this.right.x + (h.z - e.z) * this.right.z) / l * 0.62, -0.62, 0.62); p.connect(q); if (to) q.pan.linearRampToValueAtTime(clamp(((to.x - e.x) * this.right.x + (to.z - e.z) * this.right.z) / 3 * 0.62, -0.62, 0.62), c.currentTime + delay + 0.1); } q.connect(this.bus);
+      if (!this.simple && c.createStereoPanner && h.d > 0.7) { q = c.createStereoPanner(); q.pan.value = pan; p.connect(q); if (to) q.pan.linearRampToValueAtTime(clamp(((to.x - e.x) * this.right.x + (to.z - e.z) * this.right.z) / 3 * 0.62, -0.62, 0.62), c.currentTime + delay + 0.1); } q.connect(this.bus);
       if (h.d > 4) delay += h.d / SOUND; send *= near ** 0.8 * (h.vis ? 1 : 0.7);
       if (to) { const t = c.currentTime + delay; for (const [q, u, v] of [[p.positionX, h.x, to.x], [p.positionY, h.y, to.y], [p.positionZ, h.z, to.z]]) { q.setValueAtTime(u, t); q.linearRampToValueAtTime(v, t + 0.1); } }
     } else if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); out = f; f.connect(this.bus); } else g.connect(this.bus);
@@ -198,7 +204,7 @@ export class Audio {
   /** Somebody else's shot, either side's: loud and torn close by, a flat crack across the hall, a thud through a wall. */
   farShot(pos) {
     const h = this.hear(pos), near = clamp(1 - h.d / 22, 0, 1); this.play(h.vis && h.d < 4.5 ? 'shot' : h.d < 20 ? 'shotMid' : 'shotFar', { gain: 0.72 + near * 0.1, pos, h, wet: 1.1, carry: 1.45, rate: rand(0.97, 1.03) });
-    this.duck(1 - (0.12 + 0.5 * near * near) * h.g, 0.05 + h.d / SOUND);
+    this.duck(1 - (0.12 + 0.5 * near * near) * h.g, 0.05 + h.d / SOUND); this.voices?.shot(pos);
   }
   /** A bullet going by: the small crack of something just faster than sound, and the tear of the air behind it. */
   whiz(from, to, near = 0.5) {
@@ -211,11 +217,17 @@ export class Audio {
   /** 0..1 how deafened the wearer is: low-passes the world and adds a faint ring. */
   ring(k) { this.deaf = Math.max(this.deaf || 0, k); }
 
+  /** The recorded emptiness of a hall takes over from the made-up one: two long takes, out of step, so it never comes round the same. */
+  quiet(list) {
+    const c = this.ctx, t = c.currentTime, level = (b) => { const x = b.getChannelData(0); let s = 0; for (let i = 0; i < x.length; i += 7) s += x[i] * x[i]; return Math.sqrt(s / (x.length / 7)); };
+    this.room?.gain.setTargetAtTime(0.03, t, 1.5); list.forEach((b, i) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = i ? 0.94 : 1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.0085 / level(b), t + 4); s.connect(g).connect(this.bus); s.start(0, Math.random() * b.duration); });
+  }
+
   ambience() {
     const c = this.ctx, sr = this.sr, n = sr * 9, w = white(n), y = biquad(biquad(w, sr, 'lp', 210), sr, 'hp', 60), h = biquad(white(n), sr, 'bp', 5200, 0.4), wind = biquad(white(n), sr, 'bp', 420, 0.7);
     for (let i = 0; i < n; i++) { const t = i / sr, k = 6.2832 / 9; y[i] = y[i] * 0.9 + h[i] * 0.022 + wind[i] * 0.14 * (0.5 + 0.5 * Math.sin(t * k * 2) * Math.sin(t * k * 3 + 1)); }
     const f = (0.4 * sr) | 0; for (let i = 0; i < f; i++) { const k = i / f; y[i] = y[i] * k + y[n - f + i] * (1 - k); }
-    const s = c.createBufferSource(); s.buffer = this.buf(y.subarray(0, n - f)); s.loop = true; const g = c.createGain(); g.gain.value = 0.15; s.connect(g).connect(this.bus); s.start();
+    const s = c.createBufferSource(); s.buffer = this.buf(y.subarray(0, n - f)); s.loop = true; const g = (this.room = c.createGain()); g.gain.value = 0.15; s.connect(g).connect(this.bus); s.start();
     this.tone = c.createOscillator(); this.tone.frequency.value = 4300; this.toneG = c.createGain(); this.toneG.gain.value = 0; this.tone.connect(this.toneG).connect(this.master); this.tone.start();
     this.buzz = c.createOscillator(); this.buzz.type = 'sawtooth'; this.buzz.frequency.value = 100; const bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 1900; bf.Q.value = 0.8;
     this.buzzP = c.createPanner(); this.buzzP.refDistance = 0.8; this.buzzP.rolloffFactor = 1.8; const bg = c.createGain(); bg.gain.value = 0.05; this.buzz.connect(bf).connect(bg).connect(this.buzzP).connect(this.bus); this.buzz.start();

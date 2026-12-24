@@ -68,14 +68,17 @@ export class Player {
     const near = clamp(1.15 - d * 0.7, 0.2, 1); this.shock(0.17); this.pinned = Math.min(1, this.pinned + 0.30 * near + 0.08); let s = 0;
     if (from) { this.g.audio.whiz(from, to, near); s = Math.sign(-(from.x - this.eye.x) * Math.cos(this.yaw) + (from.z - this.eye.z) * Math.sin(this.yaw)); } this.startle(near, s);
     // The air it drags along slaps the case.
-    if (d < 0.7) { this.shk.r.kick(s * rand(0.8, 1.8) * near); this.shk.p.kick(rand(-1, 1) * near); }
+    if (d < 0.7) { this.shk.r.kick(s * rand(0.8, 1.8) * near); this.shk.p.kick(rand(-1, 1) * near); } this.curse(0.22 * near);
   }
+  /** Now and then it slips out. */
+  curse(k) { const t = this.g.time; if (t < (this.curseT || 0) || Math.random() > k) return; this.curseT = t + rand(9, 22); this.g.later(rand(0.12, 0.4), () => { if (!this.dead) this.g.voices.say(this, Math.random() < 0.8 ? 'near' : 'close'); }); }
   /** It hit the wall next to us, or the thing we are hiding behind. */
   closeStrike(d) { const k = clamp(1.05 - d * 0.42, 0, 0.9); if (k < 0.1 || this.dead) return; this.shock(0.10); this.pinned = Math.min(1, this.pinned + 0.2 * k); this.startle(k); if (d < 0.8) this.g.audio.knock('bump', 0.8 * k, rand(0.9, 1.1)); }
   /** A shot too close: shoulders up, chin down, knees give, the breath stops. The next few matter less, as they do. */
   startle(k, from = 0) {
     k *= lerp(1, 0.3, this.used); this.used = Math.min(1, this.used + 0.38); if (k < 0.08 || this.dead) return; const s = -from || (Math.random() < 0.5 ? -1 : 1); if (from) { this.sp.x.kick(from * 0.55 * k); this.bal.vx += from * 0.16 * k; this.bal.t = 0; }
     this.fright = Math.max(this.fright, k); this.sp.p.kick(-1.3 * k); this.sp.r.kick(s * rand(0.5, 1.2) * k); this.sp.yw.kick(s * rand(0.4, 1.0) * k); this.gs.p.kick(-1.6 * k); this.gs.r.kick(-s * 1.4 * k); this.gs.z.kick(0.35 * k);
+    if (k > 0.75 && !this.g.voices.busy(this) && Math.random() < 0.3) this.g.voices.say(this, 'gasp', { loud: 0.8 });
     if (k > 0.3) { this.gasp = rand(0.35, 0.6) * (0.6 + k); this.g.audio.play('sniff', { gain: 0.55 * k, wet: 0.03, rate: rand(1.2, 1.35) }); this.g.audio.knock('cloth', 1.1 * k, 1.1); this.g.audio.knock('creak', 0.7 * k); if (this.act && !this.act.reload && this.act.name !== 'cuff' && this.act.name !== 'regrip') this.abort(); }
   }
 
@@ -87,7 +90,7 @@ export class Player {
     // Nothing is painted on the screen. The case takes the blow with the body: a thud through the shell, a torn
     // moment of sound, the picture thrown away from where the shot came from, and dust off the vest.
     a.play('flesh', { gain: 1.2, body: true }); a.knock(part === 'plate' ? 'plate' : 'bump', 1.9, rand(0.85, 1)); a.knock('thump', 1.1, 0.9); a.knock('tick', 1.2, 1, 0.02); a.knock('creak', 1, rand(0.8, 1.1), 0.05); a.duck(0.18, 0.03); a.ring(part === 'plate' || blast ? 0.75 : 0.55);
-    if (!head) { a.play('grunt', { gain: 1, wet: 0.25, rate: part === 'leg' ? 1.05 : 0.92, delay: 0.04 }); this.wind = part === 'plate' ? 1 : 0.6; this.gasp = part === 'plate' ? rand(0.8, 1.2) : 0.45; }
+    if (!head) { if (this.health > 0) this.g.voices.hit(this, part === 'leg'); this.wind = part === 'plate' ? 1 : 0.6; this.gasp = part === 'plate' ? rand(0.8, 1.2) : 0.45; }
     for (let i = 0; i < 5; i++) fx.puff(t2.copy(this.eye).addScaledVector(this.lastHit.dir, -0.32).setY(this.lastHit.point.y), t3.copy(this.lastHit.dir).multiplyScalar(-rand(0.3, 1.6)).add(V(rand(-0.4, 0.4), rand(0, 0.7), rand(-0.4, 0.4))), { size: rand(0.03, 0.07), grow: rand(0.3, 0.6), life: rand(0.35, 0.9), a: rand(0.14, 0.3), c: [0.42, 0.41, 0.38], drag: 5 });
     t1.copy(from).sub(this.pos); const ang = angDiff(Math.atan2(-t1.x, -t1.z), this.yaw), side = Math.sin(ang), front = Math.cos(ang), hard = part === 'plate' ? 1.25 : 1; // side: + when it came from the left
     this.sp.r.kick(-side * 10 * hard + rand(-2, 2)); this.sp.yw.kick(-side * 5 * hard); this.sp.p.kick((front > 0 ? rand(3, 6) : rand(-7, -4)) * hard); this.sp.z.kick(front * 2.6 * hard); this.sp.x.kick(side * 2.4 * hard); this.shk.p.kick(rand(-6, 6)); this.shk.r.kick(rand(-6, 6)); this.gs.p.kick(rand(-6, 1)); this.gs.x.kick(side * 1.6); this.gs.r.kick(rand(-7, 7)); this.gs.y.kick(-0.9); this.slip.r = clamp(this.slip.r - side * rand(0.02, 0.09) + rand(-0.03, 0.03), -0.16, 0.16); this.slip.p += rand(-0.05, 0.02); this.slip.y += rand(-0.05, 0.05);
@@ -96,7 +99,7 @@ export class Player {
     this.vel.addScaledVector(t1.setY(0).normalize(), part === 'leg' ? -0.9 : -1.7); if (this.act?.reload && Math.random() < 0.6) this.abort();
     // Knocked off balance: the torso goes first, the feet have to catch up with it.
     const k = rand(1.0, 1.7) * (1 + this.crouch * -0.35); this.bal.vx += side * k * 0.9 + rand(-0.4, 0.4); this.bal.vz += front * k; this.bal.t = 0; this.bal.n = 1 + ((Math.random() * 3) | 0); this.ads *= 0.3;
-    if (this.health <= 0) { this.die(); this.g.onPlayerDown?.(by, head); }
+    if (this.health <= 0) { this.g.voices.fall(this, head); this.die(); this.g.onPlayerDown?.(by, head); }
   }
   die() { this.dead = true; this.deadT = 0; if (this.headshot) { this.g.pipe.glitch = 1.6; this.g.audio.ring(1.4); } this.act = null; this.heldMag.visible = false; const c = this.gunRoot.clone(true); c.matrixAutoUpdate = true; this.gunRoot.matrixWorld.decompose(c.position, c.quaternion, c.scale); this.world.scene.add(c); this.g.fx.drop(c, V(rand(-0.6, 0.6), 0.6, rand(-0.6, 0.6)), 0.016, 'gun'); this.lostGun = c; this.gunRoot.visible = this.armsRoot.visible = false; this.body.drop(this, this.lastHit); }
 
@@ -108,9 +111,9 @@ export class Player {
     this.act = { ...H.regrip(), dur: 0.36, keys: [{ t: 0, pose: this.lastPose || H.POSE.belt }, { t: 0.36, pose: H.POSE.grip }], events: [], gun: [{ t: 0, v: Array.from(this.trk) }, { t: 0.36, v: [0, 0, 0, 0, 0, 0] }] }; this.actT = 0; this.actE = 0;
   }
   reload() {
-    if (this.jam && !this.dead) { if (!this.act || !/jam|cuff/.test(this.act.name)) { this.begin(H.clearJam(this.stress)); if (Math.random() < 0.6) this.g.say('You', pick(['Jam!', 'Stoppage!', 'Malfunction!']), 1.2); } return; }
+    if (this.jam && !this.dead) { if (!this.act || !/jam|cuff/.test(this.act.name)) { this.begin(H.clearJam(this.stress)); if (Math.random() < 0.75) this.g.voices.say(this, 'jam', { loud: this.sinceDanger < 6 ? 1 : 0.5 }); } return; }
     if (this.dead || this.act?.reload || (this.act && this.act.name === 'cuff')) return; if (this.magIn && this.ammo >= MAG && this.chambered) return this.check();
-    if (this.mags <= 0) { this.g.say('You', 'I\'m out.'); return; } this.begin(H.reload(this.stress, this.gun.locked || !this.chambered, !this.magIn));
+    if (this.mags <= 0) { this.g.voices.say(this, 'empty'); return; } this.begin(H.reload(this.stress, this.gun.locked || !this.chambered, !this.magIn)); if (this.g.match && this.sinceDanger < 5 && Math.random() < 0.6 && this.g.match.mates(this).some((m) => m.pos.distanceTo(this.pos) < 20)) this.g.voices.say(this, 'load', { delay: 0.15 });
   }
   check() { if (this.jam) return this.reload(); if (!this.act && !this.dead) this.begin(H.magCheck()); }
 
@@ -118,7 +121,7 @@ export class Player {
     const g0 = this.g, a = g0.audio, near = { wet: 0.25 };
     if (n === 'release') { a.play('magOut', { gain: 0.75, ...near }); this.dropMag(this.gun.parts.mag); this.magIn = false; this.left = 0; this.ammo = 0; this.gun.parts.mag.visible = false; this.gs.y.kick(0.12); }
     else if (n === 'grab') { a.play('cloth', { gain: 0.75, ...near }); this.heldMag.visible = true; }
-    else if (n === 'slip') { this.dropMag(this.heldMag, true); this.heldMag.visible = false; this.mags = Math.max(1, this.mags - 1); a.play('grunt', { gain: 0.35, rate: 1.1 }); this.shock(0.05); }
+    else if (n === 'slip') { this.dropMag(this.heldMag, true); this.heldMag.visible = false; this.mags = Math.max(1, this.mags - 1); this.g.voices.say(this, 'near', { loud: 0.4, sub: false }); this.shock(0.05); }
     else if (n === 'clack') { a.play('click', { gain: 1, ...near }); a.play('metal', { gain: 0.10, rate: 1.9, ...near }); this.gs.y.kick(0.35); this.gs.r.kick(rand(-1.4, 1.4)); this.sp.p.kick(rand(-0.2, 0.2)); }
     else if (n === 'seat') { a.play('magIn', { gain: 0.52, ...near }); a.knock('bump', 0.3, 1.1); this.magIn = true; this.mags--; this.ammo = MAG; this.gun.parts.mag.visible = true; this.heldMag.visible = false; this.gs.y.kick(0.55); this.gs.p.kick(0.9); this.sp.y.kick(0.1); }
     else if (n === 'drop') { a.play('slide', { gain: 0.62, ...near }); a.knock('bump', 0.35, 1.2); this.gun.release(); this.gs.p.kick(-1.3); this.gs.z.kick(-0.35); if (this.ammo > 0) { this.ammo--; this.chambered = true; } }
@@ -133,7 +136,8 @@ export class Player {
     else if (n === 'pat') { a.knock('cloth', 1.0, rand(0.8, 0.95)); a.knock('bump', 0.6, 1.1); a.play('gear', { gain: 0.6, wet: 0.08 }); } else if (n === 'glove') a.play('cloth', { gain: 0.45, wet: 0.05, rate: 1.35 }); else if (n === 'sigh') a.play('sniff', { gain: 0.5, wet: 0.05, rate: 0.62 });
     else if (n === 'tap') { a.play('magIn', { gain: 0.55, ...near, rate: 0.9 }); a.knock('bump', 0.6, 1.2); this.gs.y.kick(0.7); this.gs.p.kick(1.5); this.sp.y.kick(0.12); }
     else if (n === 'rack' || n === 'rackShort' || n === 'rackHome') { const M = this.gunRoot.matrixWorld; if (n === 'rack') { a.play('rack', { gain: 0.75, ...near }); this.gun.jammed = false; this.gun.held = 1; this.gs.z.kick(0.5); this.gs.p.kick(1.2); if (this.brass.visible) { this.brass.visible = false; q1.setFromRotationMatrix(M); g0.fx.casing(t2.copy(EJECT).applyMatrix4(M), t3.set(-0.25, 0.3, -1).normalize().applyQuaternion(q1).multiplyScalar(0.45), this.vel); } } else { a.play('slide', { gain: 0.68, ...near }); a.knock('bump', 0.35, 1.2); this.gun.held = 0; this.gs.p.kick(-1.4); this.gs.z.kick(-0.4); if (n === 'rackHome') { this.jam = false; if (this.ammo > 0) { this.ammo--; this.chambered = true; } } } }
-    else if (n === 'radioKey') a.play('radio', { gain: 0.5, wet: 0.05, rate: 1.1 });
+    else if (n === 'radioKey') this.g.audio.play('key', { gain: 0.5, wet: 0.04, rate: rand(0.94, 1.04) });
+    else if (n === 'radioEnd') this.g.audio.play('key', { gain: 0.3, wet: 0.03, rate: 0.88 });
   }
   dropMag(src, full) { const c = this.gun.parts.mag.clone(true); c.visible = true; src.updateWorldMatrix(true, false); if (src === this.heldMag) this.heldMag.matrixWorld.decompose(c.position, c.quaternion, c.scale); else src.matrixWorld.decompose(c.position, c.quaternion, c.scale); this.world.scene.add(c); this.g.fx.drop(c, t1.copy(this.vel).multiplyScalar(0.6).add(V(rand(-0.15, 0.15), -0.7, rand(-0.15, 0.15))), 0.010); }
 
@@ -240,7 +244,7 @@ export class Player {
     this.exert = clamp(this.exert + (this.sprint > 0.5 ? dt * 0.13 : -dt * 0.055), 0, 1);
     const calm = this.sinceDanger > 5 ? 0.045 : 0.008; this.stress = clamp(this.stress - calm * lerp(1, 1.7, this.crouch) * dt, 0.06 + (100 - this.health) * 0.003, 1); this.numb = Math.max(0, this.numb - dt * 0.16); this.limp = Math.max(this.health < 45 ? 0.4 : 0, this.limp - dt * 0.03); this.wind = Math.max(0, this.wind - dt * 0.22); this.buckle = Math.max(0, this.buckle - dt * 1.7); this.pinned = Math.max(0, this.pinned - dt * 0.30);
     const load = clamp(Math.max(this.exert, this.stress * 0.75, this.wind * 0.95, this.pinned * 0.6), 0, 1), bRate = lerp(0.24, 0.82, load), bPrev = this.breath; if (this.gasp > 0) { if ((this.gasp -= dt) <= 0) a.play('exhale', { gain: 0.6, wet: 0.02, rate: 1.15 }); } else this.breath += bRate * dt; const bp = this.breath % 1, breathe = Math.sin(bp * Math.PI * 2) * lerp(0.35, 1.25, load);
-    { const n = Math.floor((this.breath + 0.25) * 2); if (n !== Math.floor((bPrev + 0.25) * 2) && load > 0.14) a.play((load > 0.5 ? 'pant' : '') + (n % 2 ? (load > 0.5 ? 'Out' : 'exhale') : (load > 0.5 ? 'In' : 'inhale')), { gain: clamp((load - 0.08) * 1.15, 0.05, 0.85) * (n % 2 ? 1 : 0.8), wet: 0.02, rate: load > 0.5 ? lerp(0.8, 1.12, (load - 0.5) * 2) : lerp(0.92, 1.25, load * 2) }); }
+    { const n = Math.floor((this.breath + 0.25) * 2); if (n !== Math.floor((bPrev + 0.25) * 2) && load > 0.14 && !this.g.voices.busy(this)) a.play((load > 0.5 ? 'pant' : '') + (n % 2 ? (load > 0.5 ? 'Out' : 'exhale') : (load > 0.5 ? 'In' : 'inhale')), { gain: clamp((load - 0.08) * 1.15, 0.05, 0.85) * (n % 2 ? 1 : 0.8), wet: 0.02, rate: load > 0.5 ? lerp(0.8, 1.12, (load - 0.5) * 2) : lerp(0.92, 1.25, load * 2) }); }
 
     // --- balance: x to the right, z backwards, metres the chest has drifted off the feet
     const B = this.bal; B.t += dt; { const late = clamp((B.t - 0.13) / 0.2, 0, 1); for (const ax of ['x', 'z']) { const v = 'v' + ax; B[v] += (B[ax] * lerp(8, -26, late) - B[v] * lerp(0.6, 5.2, late)) * dt; B[ax] = clamp(B[ax] + B[v] * dt, -0.34, 0.34); }
@@ -286,7 +290,7 @@ export class Player {
       else if (g.match?.phase === 'prep' && !this.habitDone) { if ((this.habitT -= dt) < 0) { this.habitDone = true; this.habit(true); } }
       else if ((this.habitT -= dt) < 0) { if (this.sinceDanger > 5 && this.idleT > 1.5 && this.ads < 0.1 && this.sprint < 0.1 && this.speed < 1.9 && this.ready < 0.3 && !g.match?.busy) this.habit(); else this.habitT = 1.2; }
       else if (Math.abs(this.slip.r) + Math.abs(this.slip.p) > 0.075 && this.sinceFix > 14 && this.sprint < 0.1 && this.speed < 1.9 && this.sinceDanger > 3.5 && this.idleT > 1.2 && this.ads < 0.2) this.begin(H.adjustCamera(this.slip));
-      else if (this.contact === true && this.sinceDanger > 4 && !this.calledIn) { this.calledIn = true; this.begin(H.radioCall(1.9)); g.say('You', 'Shots fired, shots fired. Halden Works, main building.', 3); g.later(3.4, () => { g.audio.play('radio', { gain: 0.8, wet: 0.03 }); g.say('Dispatch', 'Copy, shots fired. Units are eight minutes out.', 3.4); }); }
+      else if (this.contact === true && this.sinceDanger > 4 && !this.calledIn) { this.calledIn = true; this.begin(H.radioCall(1.9)); g.later(0.45, () => { const t = g.voices.say(this, 'fired', { rank: 2 }); g.later(t + 0.9, () => g.voices.say('disp', 'fired')); }); }
     }
   }
 
@@ -295,7 +299,7 @@ export class Player {
     this.habitT = rand(8, 17); const g = this.g, near = g.match?.mates(this).some((m) => m.pos.distanceTo(this.pos) < 9 && this.world.clear(this.eye, m.eye)), L = [['adjustCamera', first ? (g.match?.round > 1 ? 0.4 : 9) : this.sinceFix > 45 ? 0.5 + (Math.abs(this.slip.r) + Math.abs(this.slip.p)) * 20 + g.pipe.smudge * 5 + g.fx.blood.dirty * 3 : 0], ['chamberCheck', this.chambered && this.magIn && !this.gun.locked ? 1.5 : 0], ['patPouch', 1.4], ['flexHand', 1.2], ['hitchVest', 1.6], ['signal', near ? 1.7 : 0]].filter(([n]) => n !== this.lastHabit); let r = Math.random() * L.reduce((s, x) => s + x[1], 0); const n = (L.find((x) => (r -= x[1]) < 0) || L[0])[0]; this.lastHabit = n; this.begin(H[n](this.slip)); if (Math.random() < 0.3) g.later(rand(0.2, 1.2), () => { if (!this.dead) g.audio.play('sniff', { gain: 0.45, wet: 0.05, rate: rand(0.9, 1.1) }); });
   }
   /** A short answer on the radio when a team-mate has said something and there is time for it. */
-  copy() { if (this.act || this.dead || this.sinceDanger < 2 || this.ads > 0.1 || this.sprint > 0.1) return; this.begin(H.radioCall(0.55)); this.g.later(0.45, () => { if (!this.dead) this.g.say('You', pick(['Copy.', 'Roger.', 'Got it.', 'Moving.']), 1.3); }); }
+  copy() { if (this.act || this.dead || this.sinceDanger < 2 || this.ads > 0.1 || this.sprint > 0.1) return; this.begin(H.radioCall(0.7)); this.g.later(0.45, () => { if (!this.dead) this.g.voices.say(this, 'copy'); }); }
 
   poseGun(dt, T, load, breathe, ph, camM, camQ, fwd, right) {
     const gs = this.gs, a = this.ads, s = this.sprint, ch = this.ch, cg = this.cg;

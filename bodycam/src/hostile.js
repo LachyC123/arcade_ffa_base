@@ -63,9 +63,10 @@ export class Hostile {
   // -------------------------------------------------------------- senses
   hear(p, kind, dist) {
     if (this.down || this.cuffed || this.state === 'surrender' || this.state === 'engage') return; this.last.copy(p).add(a.set(gauss() * dist * 0.10, 0, gauss() * dist * 0.10));
-    if (kind === 'shot') { this.fear = clamp(this.fear + 0.10, 0, 1); this.set('alert'); this.react = rand(0.4, 1.1); if (Math.random() < 0.35) this.shout(['What was that?', 'Someone\'s here!', 'You hear that?']); } else if (kind === 'step') { this.aware = Math.min(0.85, this.aware + 0.22); if (this.state === 'idle' && this.aware > 0.5) this.set('alert'); } else this.set('alert');
+    if (kind === 'shot') { this.fear = clamp(this.fear + 0.10, 0, 1); this.set('alert'); this.react = rand(0.4, 1.1); if (Math.random() < 0.45) this.shout('hear'); } else if (kind === 'step') { this.aware = Math.min(0.85, this.aware + 0.22); if (this.state === 'idle' && this.aware > 0.5) this.set('alert'); } else this.set('alert');
   }
-  shout(lines) { this.g.audio.play('shoutThem', { gain: 0.9, pos: this.eye, wet: 1.2, carry: 1.3 }); const d = this.eye.distanceTo(this.ear); if (d < 24) this.g.say('Unknown male', d < 14 ? pick(lines) : '[indistinct shouting]', 2); }
+  /** One line in their own voice. Nobody translates it. */
+  shout(key, o) { return this.g.voices.say(this, key, o); }
   sense(dt) {
     const P = this.foe; if (P.dead) { this.seen = false; return; } a.copy(P.eye).sub(this.eye); const d = a.length(), dir = Math.atan2(a.x, a.z), off = Math.abs(angDiff(dir, this.lookYaw)), alert = this.state !== 'idle', cone = alert ? 1.45 : 1.05;
     let vis = d < 45 && (off < cone || (d < 1.6 && alert)); if (vis) { b.copy(P.eye); b.y -= 0.35; vis = this.world.clear(this.eye, P.eye) || this.world.clear(this.eye, b); }
@@ -80,14 +81,14 @@ export class Hostile {
     const surprised = this.state === 'idle' ? 0.30 : 0, k = 0.10 + surprised + this.fear * 0.55 + (aimedAt ? 0.26 : 0) + (100 - this.health) * 0.006 - this.nerve * 0.34 + (d < 5 ? 0.1 : 0) - (this.state === 'engage' && this.fired ? 0.12 : 0);
     if (Math.random() < k) this.giveUp(); else { this.aware = 1; if (this.state === 'idle') { this.set(this.nerve < 0.35 ? 'flee' : 'engage'); this.react = rand(0.35, 0.95); } this.fear = clamp(this.fear + 0.08, 0, 1); }
   }
-  giveUp() { this.set('surrender'); this.handsWait = rand(0.15, 0.5); this.g.later(rand(0.3, 0.7), () => { if (!this.down) this.shout(['Okay! Okay! Don\'t shoot!', 'Alright, alright!', 'I give up! Don\'t shoot!']); }); }
+  giveUp() { this.set('surrender'); this.handsWait = rand(0.15, 0.5); this.g.later(rand(0.3, 0.7), () => { if (!this.down) this.shout('yield', { rank: 3 }); }); }
   dropGun(v) { if (!this.armed) return; this.armed = false; const o = this.gunRoot; o.matrixAutoUpdate = true; o.matrixWorld.decompose(o.position, o.quaternion, o.scale); this.g.fx.drop(o, v || V(rand(-0.6, 0.6), 0.4, rand(-0.6, 0.6)), 0.016, 'gun'); this.fingerPose(); }
 
   // -------------------------------------------------------------- decisions
   brain(dt) {
     const g = this.g, P = this.foe, w = this.world; this.stateT += dt; this.fear = clamp(this.fear - dt * 0.012, 0, 1); let want = 0, look = null, aim = false; this.low = damp(this.low, 0, 3, dt); this.hurtSlow = Math.max(0, this.hurtSlow - dt * 0.4);
     if (this.state !== 'surrender') this.sense(dt);
-    if (this.seen && (this.state === 'idle' || this.state === 'alert' || this.state === 'search')) { const was = this.state; this.set(this.nerve < 0.28 && this.fear > 0.3 ? 'flee' : 'engage'); this.react = was === 'idle' ? rand(0.55, 1.15) : rand(0.22, 0.6); if (Math.random() < 0.55) this.shout(['Police! Go, go!', 'He\'s here!', 'Get back!', 'Over there!']); }
+    if (this.seen && (this.state === 'idle' || this.state === 'alert' || this.state === 'search')) { const was = this.state; this.set(this.nerve < 0.28 && this.fear > 0.3 ? 'flee' : 'engage'); this.react = was === 'idle' ? rand(0.55, 1.15) : rand(0.22, 0.6); if (Math.random() < 0.75) this.shout(pick(this.g.score.said ? ['contact', 'contact', 'back', 'angry'] : ['police', 'contact', 'back'])); }
     switch (this.state) {
       case 'idle':
         if (this.goal) { want = 0.95; if (this.follow(dt)) { this.goal = null; this.wait = rand(3, 11); this.idleClip = pick(['idle', 'look', 'nervous']); } }
@@ -146,7 +147,7 @@ export class Hostile {
   }
   strafe() { const s = Math.random() < 0.5 ? 1 : -1, d = rand(1, 2.6), p = V(this.pos.x + Math.cos(this.aimYaw) * s * d, 0, this.pos.z - Math.sin(this.aimYaw) * s * d); if (this.world.walkable(p.x, p.z)) this.go(p); }
   press(P) { const p = this.pos.clone().lerp(P.pos, rand(0.2, 0.45)); if (this.world.walkable(p.x, p.z)) this.go(p); }
-  go(p) { this.goal = p; this.path = this.world.path(this.pos, p); this.pi = 1; if (!this.path) this.goal = null; }
+  go(p, cost) { this.goal = p; this.path = this.world.path(this.pos, p, cost); this.pi = 1; if (!this.path) this.goal = null; }
   follow() { if (!this.path) return true; const p = this.path[this.pi]; if (!p) return true; if (Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 0.28) this.pi++; return this.pi >= this.path.length; }
   steer(dt, want) {
     const bad = Math.max(this.hurts.L, this.hurts.R); if (bad > 0.1) want = Math.min(want, lerp(2.6, 1.15, bad));
@@ -157,7 +158,7 @@ export class Hostile {
   }
 
   /** `at`: a place to keep somebody's head down, instead of somebody. */
-  shoot(at = null) {
+  shoot(at = null) { this.shotAt = this.g.time;
     const P = this.foe, M = this.gunRoot.matrixWorld, o = V().copy(MUZZLE).applyMatrix4(M), t = at ? V().copy(at) : P.aimAt(V()); t.y += rand(-0.17, 0.17); const one = Math.max(this.hurts.aL, this.hurts.aR * 0.8), s = (0.052 / this.skill) * (1 + this.fear * 0.8) * (1 + one * 0.55) * (this.speed > 0.6 ? 1.5 : 1) * (this.seenT < 1.2 ? 1.65 : 1) * (P.speed > 2 ? 1.35 : 1) + this.fireErr, d = t.sub(o).normalize();
     d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.38; d.z += gauss() * s * 0.5; d.normalize(); this.fired++; this.gun.fire(false); this.sp.g.kick(5.5 * (1 + one * 0.6)); this.sp.p.kick(-rand(0.9, 1.6)); this.sp.gy.kick(rand(-0.4, 0.4)); this.fireErr = Math.min(0.045, this.fireErr + 0.012);
     q.setFromRotationMatrix(M); this.g.dazzle(o, this.g.fx.muzzle(o, q, false)); q.setFromRotationMatrix(M); this.g.fx.casing(a.copy(EJECT).applyMatrix4(M).clone(), b.set(0, 0.4, 1).applyQuaternion(q).normalize().clone(), this.vel); this.g.audio.farShot(o); this.g.noise(this.pos, 40, 'shot', this); this.g.player.heardShot(this); this.g.bullet(o, d, this);
@@ -179,7 +180,7 @@ export class Hostile {
     this.health = h.head ? 0 : this.health - h.dmg * rand(0.85, 1.2) * (this.armour || 1); this.killer = from; this.fear = clamp(this.fear + 0.4, 0, 1); this.aware = 1; this.lost = 0; this.last.copy(from.pos); const side = Math.sin(angDiff(Math.atan2(d.x, d.z), this.yaw));
     if (this.health <= 0) { this.fallDown({ i: h.i, dir: d.clone(), power: h.head ? 2.0 : rand(1.7, 2.9), head: h.head, point }); return; }
     // Alive: balance physics take over the body until it is steady again, or is not.
-    this.stumble(h, d, point); this.sp.p.kick(rand(3, 6)); this.sp.y.kick(-side * rand(4, 8)); this.sp.r.kick(side * rand(3, 6)); this.vel.addScaledVector(a.copy(d).setY(0), rand(0.7, 1.4)); this.hurtSlow = 1; this.react = rand(0.35, 0.8); this.raise *= 0.35; this.fireErr = 0.05; this.g.audio.play('grunt', { gain: 0.9, pos: this.eye, wet: 0.8 });
+    this.stumble(h, d, point); this.sp.p.kick(rand(3, 6)); this.sp.y.kick(-side * rand(4, 8)); this.sp.r.kick(side * rand(3, 6)); this.vel.addScaledVector(a.copy(d).setY(0), rand(0.7, 1.4)); this.hurtSlow = 1; this.react = rand(0.35, 0.8); this.raise *= 0.35; this.fireErr = 0.05; this.g.voices.hit(this, h.i >= 11);
     this.g.score.wounded++; this.injure(h, point); this.afterHit(h, d, from);
   }
   /** What a hit leaves behind: a bad leg, an arm that will not hold, a place to press a hand on. */
@@ -206,8 +207,8 @@ export class Hostile {
     P.position.copy(wp).applyMatrix4(m.copy(P.parent.matrixWorld).invert()); P.quaternion.copy(P.parent.getWorldQuaternion(q).invert().multiply(wq)); this.legs.adopt(yaw); this.from = Object.entries(B).map(([n, b2]) => [b2, b2.quaternion.clone(), b2.position.clone()]); for (const n in this.pre) { B[n].quaternion.copy(this.pre[n][0]); B[n].position.copy(this.pre[n][1]); } this.phys = null; this.ease = 1; this.raise = 0; this.fingerPose(); this.animate(1e-4); this.settle(1e-4); if (this.sore && this.sore.s !== 'aL' && this.hurts.aL < 0.4 && !this.gest) this.touch('hurt', rand(0.7, 2.2));
   }
   carry() { if (this.armed && this.gunRel) { this.gunRoot.matrix.copy(this.rig.bones.R_Hand.matrixWorld).multiply(this.gunRel); this.gunRoot.updateMatrixWorld(true); } }
-  fallDown(hit) { this.down = true; this.state = 'down'; this.rl = 0; this.downT = this.g.time; this.dropGun(V(hit.dir.x * 0.9 + rand(-0.5, 0.5), rand(0.3, 1.1), hit.dir.z * 0.9 + rand(-0.5, 0.5))); const v = this.vel.clone(); for (const k of ['L', 'R']) this.rig.fingers(k, LIMP, THUMB[k]); const was = hit.rag || this.phys; this.phys = null; this.ease = 0; if (was) { if (!hit.rag) { was.quick = !!hit.head; was.fate(hit.head || Math.random() < 0.4 ? 'cut' : 'legs'); was.push(hit.i, hit.dir, hit.power * 1.15 / 90); } this.rag = was; } else this.rag = new Ragdoll(this.rig, this.world, v, hit, this.g.audio); this.rag.onLand = (p) => { this.g.fx.scuff(p); this.g.fx.scuff(p); }; if (!hit.head && !this.own) this.g.audio.play('grunt', { gain: 0.9, pos: this.eye, wet: 0.9, rate: 0.9 }); this.g.onDown(this, hit); }
-  suppress(d, from) { if (this.down) return; this.startle(1 - d * 0.55); this.fear = clamp(this.fear + 0.16, 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.03); if (this.state === 'idle' || this.state === 'alert') { this.set('engage'); this.react = 0.4; this.last.copy((from || this.g.player).pos); } if (Math.random() < 0.5) this.think = 0; }
+  fallDown(hit) { this.down = true; this.state = 'down'; this.rl = 0; this.downT = this.g.time; this.dropGun(V(hit.dir.x * 0.9 + rand(-0.5, 0.5), rand(0.3, 1.1), hit.dir.z * 0.9 + rand(-0.5, 0.5))); const v = this.vel.clone(); for (const k of ['L', 'R']) this.rig.fingers(k, LIMP, THUMB[k]); const was = hit.rag || this.phys; this.phys = null; this.ease = 0; if (was) { if (!hit.rag) { was.quick = !!hit.head; was.fate(hit.head || Math.random() < 0.4 ? 'cut' : 'legs'); was.push(hit.i, hit.dir, hit.power * 1.15 / 90); } this.rag = was; } else this.rag = new Ragdoll(this.rig, this.world, v, hit, this.g.audio); this.rag.onLand = (p) => { this.g.fx.scuff(p); this.g.fx.scuff(p); }; if (!this.own) this.g.voices.fall(this, hit.head); this.g.onDown(this, hit); }
+  suppress(d, from) { if (this.down) return; this.startle(1 - d * 0.55); if (Math.random() < 0.14) this.shout(pick(['near', 'curse'])); this.fear = clamp(this.fear + 0.16, 0, 1); this.sp.p.kick(2.4); this.fireErr = Math.min(0.06, this.fireErr + 0.03); if (this.state === 'idle' || this.state === 'alert') { this.set('engage'); this.react = 0.4; this.last.copy((from || this.g.player).pos); } if (Math.random() < 0.5) this.think = 0; }
   arrest() { this.cuffed = true; this.root.updateMatrixWorld(); }
 
   // -------------------------------------------------------------- animation

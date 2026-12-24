@@ -8,18 +8,14 @@ import { cuff } from './hands.js';
 import { ChestCam } from './chestcam.js';
 import * as hud from './hud.js';
 import { post, wayRound } from './tactics.js';
+import { Mind, PLANS, TRAITS, agree, around, nature, reachable } from './mind.js';
 import { clamp, pick, rand } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), at = (x, y) => V(x, 0, -y), a = V(), b = V();
 const other = (t) => (t === 'blue' ? 'red' : 'blue');
-const NAMES = { blue: ['Reyes', 'Okafor', 'Lind', 'Marsh'], red: ['Dragan', 'Petrov', 'Sokol', 'Varga', 'Kess'] };
-const PLACE = { hall: 'machine hall', corr: 'corridor', offA: 'first office', offB: 'second office', offC: 'third office', offD: 'last office', lobby: 'lobby', wash: 'washroom', bay: 'loading bay' };
-// Where each side starts, and the ways through the building from there: [x, y, hold there?].
+const NAMES = { blue: ['Marek', 'Orlov', 'Danko', 'Levin'], red: ['Sergei', 'Petrov', 'Sokol', 'Varga', 'Dragan'] };
+// Where each side starts.
 const SPAWN = { south: { rect: [-4.2, -6.2, 4.8, -2.2], mid: [0.4, -4.2], north: true }, north: { rect: [14, 37.6, 22.5, 42.4], mid: [18, 40], north: false } };
-const LANES = {
-  south: [[[4, 6], [9, 14, 1], [12, 25, 1], [16, 32], [18, 39]], [[19, 7], [23, 16, 1], [22, 27, 1], [18, 33], [17, 40]], [[-1.5, 11], [-1.5, 22, 1], [-1.5, 31.5], [3, 37, 1], [14, 38]], [[-6, 6], [-6, 12, 1], [-6, 20], [-6, 29, 1], [-1.5, 32], [4, 38]]],
-  north: [[[16, 31], [12, 24, 1], [9, 13, 1], [5, 5], [1, -3]], [[22, 29], [23, 18, 1], [20, 8, 1], [5, 4], [0, -3]], [[4, 37], [-1.5, 31, 1], [-1.5, 19, 1], [-1.5, 8], [0, -2]], [[3, 36], [-6, 28, 1], [-6, 19], [-6, 11, 1], [-6, 5], [-1, -1]]],
-};
 const SITES = [{ k: 'A', p: at(20.6, 21.2), place: 'machine hall' }, { k: 'B', p: at(3.6, 37.2), place: 'washroom' }];
 const LIVE = { elim: 120, bomb: 110 }, FUSE = 38, PLANT = 3.4, DEFUSE = 5.2, PREP = 4.2, POST = 4.8;
 const shuffle = (l) => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -27,7 +23,7 @@ const shuffle = (l) => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { co
 export class Match {
   /** o: { kind, size, target, level } */
   constructor(game, o) {
-    Object.assign(this, { g: game, w: game.world, ...o, round: 0, score: { blue: 0, red: 0 }, phase: 'prep', t: 0, left: 0, over: false, stats: new Map(), bots: [], intel: { blue: new Map(), red: new Map() }, talk: { blue: 0, red: 0 }, watch: null }); this.lens = new ChestCam(game.world); const P = game.player; P.team = 'blue'; P.name = 'You';
+    Object.assign(this, { g: game, w: game.world, ...o, round: 0, score: { blue: 0, red: 0 }, phase: 'prep', t: 0, left: 0, over: false, stats: new Map(), bots: [], intel: { blue: new Map(), red: new Map() }, talk: { blue: 0, red: 0 }, watch: null, past: [], fate: new Map(), who: new Map(), plan: {}, fav: { blue: { ...PLANS }, red: { ...PLANS } }, sites: [1, 1], sorts: { blue: shuffle(TRAITS), red: shuffle(TRAITS) } }); this.lens = new ChestCam(game.world); const P = game.player; P.team = 'blue'; P.name = 'You';
     this.stat(P); for (let i = 1; i < this.size; i++) this.stat({ name: NAMES.blue[i - 1], team: 'blue' }); for (let i = 0; i < this.size; i++) this.stat({ name: NAMES.red[i], team: 'red' });
     if (this.kind === 'bomb') this.dress(); this.start();
   }
@@ -37,37 +33,38 @@ export class Match {
   foes(team) { return this.up[other(team)]; }
   mates(me) { return this.up[me.team].filter((x) => x !== me); }
   /** Whoever is still up to speak on the radio. */
-  get voice() { return this.up.blue.find((x) => x !== this.g.player)?.name || 'Control'; }
+  get voice() { return this.up.blue.find((x) => x !== this.g.player) || null; }
   get attack() { return this.sideOf('blue') === 'south' ? 'blue' : 'red'; }
   sideOf(team) { const swapped = this.round > this.target - 1; return (team === 'blue') !== swapped ? 'south' : 'north'; }
 
   // ------------------------------------------------------------------ rounds
   start() {
     const g = this.g, w = this.w; this.round++; this.phase = 'prep'; this.t = 0; this.left = PREP; this.watch = null; this.winner = null; g.clearTimers(); g.fx.tidy(); for (const t of ['blue', 'red']) { this.intel[t].clear(); this.talk[t] = 0; }
-    const old = this.bots; this.bots = []; const taken = [];
+    const old = this.bots; this.bots = []; const taken = []; reachable(w, at(...SPAWN.south.mid)); this.forget();
     const spot = (S) => { for (let k = 0; k < 80; k++) { const p = w.randomPoint(S.rect); if (taken.every((q0) => q0.distanceTo(p) > (k < 50 ? 1.35 : 0.8))) { taken.push(p); return p; } } const p = w.randomPoint(S.rect); taken.push(p); return p; };
     for (const team of ['blue', 'red']) {
-      const S = SPAWN[this.sideOf(team)], n = team === 'blue' ? this.size - 1 : this.size, lanes = shuffle(LANES[this.sideOf(team)]);
+      const S = SPAWN[this.sideOf(team)], n = team === 'blue' ? this.size - 1 : this.size; this.plan[team] = this.agree(team);
       if (team === 'blue') { let p = at(...S.mid); if (!w.walkable(p.x, p.z)) p = w.randomPoint(S.rect); taken.push(p); g.player.reset(p, S.north ? 0 : Math.PI); g.player.mags = 4; }
-      for (let i = 0; i < n; i++) { const skin = g.slots[team][i], s = new Soldier(g, this, skin.gltf, g.clips, g.pistol, spot(S), (S.north ? Math.PI : 0) + rand(-0.3, 0.3), skin, { team, name: NAMES[team][i], level: this.level, n: i }); s.way = lanes[i % lanes.length]; s.step = 0; s.mayPlant = false; this.bots.push(s); }
+      for (let i = 0; i < n; i++) { const skin = g.slots[team][i], s = new Soldier(g, this, skin.gltf, g.clips, g.pistol, spot(S), (S.north ? Math.PI : 0) + rand(-0.3, 0.3), skin, { team, name: NAMES[team][i], level: this.level, n: i }); if (!this.who.has(s.name)) this.who.set(s.name, nature(this.sorts[team][i % 5])); s.settleIn(new Mind(s, this.who.get(s.name), this, this.fate.get(s.name))); s.step = 0; this.bots.push(s); }
     }
     // The last one lines up behind a friend, a hand's reach away, and goes with them.
     for (const team of ['blue', 'red']) {
       const L = this.bots.filter((x) => x.team === team), me = pick(L), S = SPAWN[this.sideOf(team)], f = team === 'blue' && (L.length < 2 || Math.random() < 0.45) ? g.player : pick(L.filter((x) => x !== me)); if (!me || !f) continue;
-      for (const s of [0.10, -0.12, 0.3, -0.3]) { a.set(f.pos.x + s, 0, f.pos.z + (S.north ? 0.80 : -0.80)); if (!w.walkable(a.x, a.z) || this.bots.some((x) => x !== me && x !== f && x.pos.distanceTo(a) < 0.75) || (f !== g.player && team === 'blue' && g.player.pos.distanceTo(a) < 0.8)) continue; me.pos.copy(a); me.home.copy(a); me.yaw = me.aimYaw = me.lookYaw = me.seek = S.north ? Math.PI : 0; me.tapFor = f; me.tapAt = rand(0.75, 1.3); if (f.way) me.way = f.way; break; }
+      for (const s of [0.10, -0.12, 0.3, -0.3]) { a.set(f.pos.x + s, 0, f.pos.z + (S.north ? 0.80 : -0.80)); if (!w.walkable(a.x, a.z) || this.bots.some((x) => x !== me && x !== f && x.pos.distanceTo(a) < 0.75) || (f !== g.player && team === 'blue' && g.player.pos.distanceTo(a) < 0.8)) continue; me.pos.copy(a); me.home.copy(a); me.yaw = me.aimYaw = me.lookYaw = me.seek = S.north ? Math.PI : 0; me.tapFor = f; me.tapAt = rand(0.75, 1.3); if (Math.random() < 0.35 + me.mind.pack * 0.6) me.mind.pal = f; break; }
     }
-    g.hostiles = this.bots; this.refresh(); g.retire(old);
+    this.fate = new Map(); g.hostiles = this.bots; this.refresh(); g.retire(old);
     // the device
-    if (this.kind === 'bomb') { this.site = pick(SITES); const att = this.attack, bots = this.bots.filter((x) => x.team === att); this.dev = { state: 'carried', by: att === 'blue' ? g.player : pick(bots), p: V(), work: 0, who: null, fuse: 0, beep: 0 }; this.box.visible = false; const def = shuffle(this.bots.filter((x) => x.team === other(att))); def.forEach((d, i) => { d.post = SITES[(i + (this.round % 2)) % 2]; }); }
+    if (this.kind === 'bomb') { this.site = SITES[Math.random() * (this.sites[0] + this.sites[1]) < this.sites[0] ? 0 : 1]; const att = this.attack, bots = this.bots.filter((x) => x.team === att); this.dev = { state: 'carried', by: att === 'blue' ? g.player : pick(bots), p: V(), work: 0, who: null, fuse: 0, beep: 0 }; this.box.visible = false; const def = shuffle(this.bots.filter((x) => x.team === other(att))); const odd = Math.random() < 0.5 ? 1 : 0, all = Math.random() < 0.16 ? pick(SITES) : null; def.forEach((d, i) => { d.post = all || SITES[(i + odd) % 2]; }); }
     const mine = this.kind === 'bomb' ? (this.attack === 'blue' ? ['Attack', 'You carry the bomb. Plant it at A or B.'] : ['Defend', 'Keep them off both sites.']) : ['Eliminate', 'Last side standing takes the round.'];
     hud.card(`Round ${this.round}`, mine[0], mine[1], 3); hud.watching(null); hud.clearFeed(); g.audio.play('beep', { gain: 0.7, wet: 0, delay: 0.1 }); g.reboot(); this.paint(true);
-    if (this.round === 1) g.later(1.3, () => { g.audio.play('radio', { gain: 0.55, wet: 0.03 }); g.say(this.voice, 'Watch the tape. Blue is us, red is them.', 3.4); });
-    else if (this.round === this.target) g.later(1.2, () => g.say(this.voice, `Sides are swapped. We start from the ${this.sideOf('blue') === 'south' ? 'lobby' : 'loading bay'}.`, 3));
+    g.voices.clear(); if (this.round === 1) g.later(0.9, () => g.voices.say(this.voice, 'tape'));
+    else if (this.round === this.target) g.later(0.9, () => g.voices.say(this.voice, 'swap'));
   }
   refresh() { this.up = { blue: this.alive('blue'), red: this.alive('red') }; }
   end(team, why) {
+    this.settle(team);
     if (this.phase !== 'live') return; const g = this.g; this.phase = 'post'; this.left = POST; this.winner = team; if (team) this.score[team]++; const mine = team === 'blue'; hud.progress(null);
-    hud.card(why, !team ? 'Round drawn' : mine ? 'Round won' : 'Round lost', `${this.score.blue} to ${this.score.red}`, POST, team || 'none'); g.later(0.5, () => g.audio.play('radio', { gain: 0.6, wet: 0.03 })); g.later(0.25, () => g.audio.play('sting', { gain: mine ? 0.55 : 0.45, wet: 0.2, rate: mine ? 1 : 0.72 }));
+    hud.card(why, !team ? 'Round drawn' : mine ? 'Round won' : 'Round lost', `${this.score.blue} to ${this.score.red}`, POST, team || 'none'); if (mine) g.later(rand(1.2, 2), () => g.voices.say(this.voice, 'clean', { radio: true })); else g.later(rand(0.8, 1.6), () => g.voices.say(this.up.red[0], pick(['killed', 'angry']))); g.later(0.25, () => g.audio.play('sting', { gain: mine ? 0.55 : 0.45, wet: 0.2, rate: mine ? 1 : 0.72 }));
     if (Math.max(this.score.blue, this.score.red) >= this.target || this.round >= this.target * 2 + 2) this.over = true; this.paint(true);
   }
 
@@ -89,7 +86,7 @@ export class Match {
   report(who, e) { const I = this.intel[who.team], r = I.get(e), now = this.g.time; if (r && now - r.t < 6 && r.sure) { r.p.copy(e.pos); r.t = now; } else I.set(e, { p: e.pos.clone(), t: now, first: now, by: who, sure: true }); }
   heard(who, e, p, kind) { const I = this.intel[who.team], r = I.get(e), now = this.g.time; if (r && r.sure && now - r.t < 2.5) return; if (kind === 'step' && r && now - r.t < 2) return; I.set(e, { p: p.clone(), t: now - (kind === 'step' ? 2 : 0), first: now, by: who, sure: false }); }
   /** Freshest thing this one could act on. News from the others takes a moment to arrive. */
-  hot(me) { let best = null, bs = 1e9; const now = this.g.time; for (const [e, r] of this.intel[me.team]) { if (e.dead || now - r.t > 7 || (r.by !== me && now - r.first < 0.8)) continue; const d = r.p.distanceTo(me.pos), s = d + (now - r.t) * 2; if (s < bs) { bs = s; best = { p: r.p, t: r.t, d, e }; } } return best; }
+  hot(me) { let best = null, bs = 1e9; const now = this.g.time; for (const [e, r] of this.intel[me.team]) { if (e.dead || now - r.t > 7 || (r.by !== me && now - r.first < 0.8)) continue; const d = r.p.distanceTo(me.pos), s = d + (now - r.t) * 2; if (s < bs) { bs = s; best = { p: r.p, t: r.t, first: r.first, d, e }; } } return best; }
   /** Team-mates (not the player) already busy with this one. */
   others(me, e) { return this.up[me.team].filter((x) => x !== me && x !== this.g.player && (x.target === e || x.job?.flank === e || (x.hold && x.lost < 8))); }
   /** One goes round while the rest keep them looking the wrong way. Never two at once on the same side. */
@@ -97,16 +94,32 @@ export class Match {
     const now = this.g.time, T = this.talk, key = me.team + 'Flank'; if (now < (T[key] || 0) || me.job?.work || this.up[me.team].some((x) => x.job?.flank)) return false; T[key] = now + 1.2; const o = this.others(me, e)[0] || me, W = wayRound(this.w, me.pos, p, o.pos); if (!W) return false;
     T[key] = now + rand(4, 8); me.job = { p: W.p, look: p.clone(), hold: rand(1.5, 3.5), near: 0.8, flank: e }; me.arrived = false; me.chase = null; me.hold = null; me.nest = null; me.goal = W.p; me.path = W.path; me.pi = 1; me.running = false; this.count('flank'); me.call('flank'); return true;
   }
+  // ------------------------------------------------------------------ what they take along from one round to the next
+  home(team) { return at(...SPAWN[this.sideOf(team)].mid); }
+  /** Something worth remembering happened here. */
+  learn(team, p, o) { const m = this.past.find((x) => x.team === team && !!x.foe === !!o.foe && Math.hypot(x.p.x - p.x, x.p.z - p.z) < 2.6); if (m) { m.w = Math.min(2, m.w + o.w * 0.6); m.by = o.by; return; } this.past.push({ team, p: p.clone().setY(0), ...o }); if (this.past.length > 40) this.past.shift(); }
+  /** It fades, and most of it is worth nothing once the ends are swapped. */
+  forget() { const k = this.round === this.target ? 0.25 : 0.62; for (const m of this.past) m.w *= k; this.past = this.past.filter((m) => m.w > 0.12); }
+  /** What this side wants to do this time, and the places it has in mind for it. */
+  agree(team) {
+    const f = this.fav[team], k = agree(f), from = this.home(team), to = this.home(other(team)), L = []; for (let i = 0; i < 12; i++) { const p = this.w.randomPoint(this.w.zones[pick(['hall', 'corr', 'offB', 'offC', 'hall', 'offA', 'offD'])].rect), u = p.distanceTo(from) / (p.distanceTo(from) + p.distanceTo(to)); if (u > 0.28 && u < 0.66) L.push(p); }
+    L.sort((p, q) => p.x - q.x); return { k: L.length > 1 ? k : 'free', at: k === 'rush' ? [pick(L)] : [L[0], L[L.length - 1]] };
+  }
+  /** How it went, for next time. */
+  settle(win) {
+    for (const t of ['blue', 'red']) { const f = this.fav[t], k = this.plan[t].k; for (const n in f) f[n] += (PLANS[n] - f[n]) * 0.3; f[k] *= win === t ? 1.35 : win ? 0.45 : 0.8; } if (this.site) this.sites[this.site.k === 'A' ? 0 : 1] *= win === this.attack ? 1.3 : 0.6; this.sites = this.sites.map((x) => clamp(x, 0.3, 2));
+    for (const x of this.bots) { const F = this.fate.get(x.name) || {}; this.fate.set(x.name, F); if (x.down) F.died ??= this.t; }
+  }
   count(k) { const n = (this.did ||= {}); n[k] = (n[k] || 0) + 1; }
   contact(who, e) {
-    if (who.team !== 'blue') return; const g = this.g, now = g.time; if (now < this.talk.blue) return; this.talk.blue = now + rand(4.5, 7); const z = this.w.zoneAt(e.pos).name, n = this.foes('blue').filter((x) => x !== e && x.pos.distanceTo(e.pos) < 5).length + 1;
-    g.audio.play('radio', { gain: 0.42, wet: 0.03, rate: rand(1.0, 1.15) }); g.say(who.name, pick([`Contact, ${PLACE[z]}!`, `${n > 1 ? (n === 2 ? 'Two' : 'Three') : 'One'} in the ${PLACE[z]}!`, `They're in the ${PLACE[z]}!`]), 2.2); who.touch?.('radio', 1.7); if (Math.random() < 0.4) g.later(2, () => g.player.copy());
+    this.learn(who.team, e.pos, { foe: true, w: 0.8, by: who.name }); const g = this.g, now = g.time, T = this.talk, n = this.foes(who.team).filter((x) => x !== e && x.pos.distanceTo(e.pos) < 5).length + 1; if (now < T[who.team]) return; T[who.team] = now + rand(4.5, 7); if (who.team !== 'blue') { if (Math.random() < 0.8) g.voices.say(who, pick(['contact', 'contact', 'contact', 'angry'])); return; } const z = this.w.zoneAt(e.pos).name;
+    const near = who.pos.distanceTo(e.pos) < 6; g.voices.say(who, near ? pick(['contact', 'one']) : [Math.random() < 0.45 ? 'contact' : ['one', 'two', 'three'][Math.min(3, n) - 1], z], { rank: 2 }); if (!near) who.touch?.('radio', 1.7); if (Math.random() < 0.4) g.later(2, () => g.player.copy());
   }
 
   // ------------------------------------------------------------------ jobs
   /** What to do when nobody is in sight. */
   job(me) {
-    const w = this.w, near = (p, r, tries = 24, see = true) => { for (let k = 0; k < tries; k++) { const an = rand(6.283), d = rand(r[0], r[1]); a.set(p.x + Math.cos(an) * d, 0, p.z + Math.sin(an) * d); if (w.walkable(a.x, a.z) && (!see || w.clear(b.set(a.x, 1.5, a.z), V(p.x, 0.6, p.z)))) return a.clone(); } return p.clone(); };
+    const w = this.w, mind = me.mind, near = (p, r, see = true) => around(w, p, r, 24, see) || p.clone();
     if (this.kind === 'bomb') {
       const D = this.dev, att = me.team === this.attack, fromS = me.team === this.attack, enemy = at(...(this.sideOf(other(me.team)) === 'south' ? SPAWN.south : SPAWN.north).mid);
       if (D.state === 'set') {
@@ -115,13 +128,16 @@ export class Match {
       }
       if (att) {
         if (D.state === 'dropped') { const n = this.up[me.team].filter((x) => x !== this.g.player).sort((x, y) => x.pos.distanceTo(D.p) - y.pos.distanceTo(D.p))[0]; if (n === me) return { p: D.p.clone(), near: 0.8, run: true, work: 'pick' }; }
-        if (D.by === me) { if (me.step === 0) { me.step = 1; return { p: at(...me.way[0]), wait: rand(2, 4), hold: rand(2, 4), run: true }; } return { p: near(this.site.p, [0, 1.3], 24, false), near: 0.8, slow: true, work: 'plant', look: enemy }; }
-        if (me.step < 2) { const p = me.way[me.step++]; return { p: at(p[0], p[1]), hold: p[2] ? rand(1.5, 4) : rand(0, 0.8), run: true }; } return { p: post(w, this.site.p, [2.5, 8], enemy) || near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(4, 9), slow: true, stay: true, crouch: Math.random() < 0.4 };
+        const crowd = () => { let n = 0; for (const [e, r] of this.intel[me.team]) if (!e.dead && this.g.time - r.t < 8 && r.p.distanceTo(this.site.p) < 10) n++; return n; };
+        if (D.by === me) { if (me.step++ < mind.legs) return { ...mind.next(this.site.p, 1.2), tail: null }; if (crowd() > 1 && !me.swapped && Math.random() < 0.6) { me.swapped = true; this.site = SITES.find((s) => s !== this.site); this.count('swap'); return mind.next(this.site.p, 1.4); } return { p: near(this.site.p, [0, 1.3], false), near: 0.8, slow: true, work: 'plant', look: enemy }; }
+        if (me.step++ < mind.legs || (mind.sly > 0.78 && this.t < 60)) return mind.next(this.site.p, mind.sly > 0.78 ? 0.35 : 1); return { p: post(w, this.site.p, [2.5, 8], enemy) || near(this.site.p, [2.5, 8]), look: a.copy(this.site.p).lerp(enemy, 0.35).clone(), hold: rand(4, 9), slow: true, stay: true, crouch: Math.random() < 0.4 };
       }
-      const S = me.post; return { p: post(w, S.p, [2, 9], enemy) || near(S.p, [2, 9]), look: a.copy(S.p).lerp(enemy, 0.25).clone(), hold: rand(5, 11), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
+      // Defending: near the thing, in the way to it, or out looking. News from the other end pulls some of them over.
+      let S = me.post; const F = S === SITES[0] ? SITES[1] : SITES[0]; for (const [e, r] of this.intel[me.team]) if (!e.dead && this.g.time - r.t < 6 && r.p.distanceTo(F.p) < 12 && Math.random() < 0.22 + mind.push * 0.3) { S = me.post = F; me.step = 0; this.count('rotate'); break; }
+      const r = Math.random(); if (r < 0.10 + mind.push * 0.38) { const j = mind.next(b.copy(S.p).lerp(enemy, 0.3).clone(), 0.9); if (!j.tail) return j; } if (r > 0.82 - mind.care * 0.2) { const q = around(w, a.copy(S.p).lerp(enemy, rand(0.15, 0.4)), [0, 5]); if (q) return { ...mind.settle(q, 1.3), run: me.step++ === 0 }; }
+      return { p: post(w, S.p, [2, 9], enemy) || near(S.p, [2, 9]), look: a.copy(S.p).lerp(enemy, 0.25).clone(), hold: rand(5, 11), run: me.step++ === 0, slow: me.step > 1, stay: true, crouch: Math.random() < 0.45 };
     }
-    if (me.step < me.way.length && this.t < 70) { const p = me.way[me.step++], nx = me.way[Math.min(me.step, me.way.length - 1)]; return { p: near(at(p[0], p[1]), [0, 1.4], 12, false), look: p[2] ? at(nx[0], nx[1]) : null, hold: p[2] ? rand(2.5, 9) * (1.3 - me.nerve * 0.6) : rand(0.2, 1.4), run: me.step === 1, crouch: p[2] && Math.random() < 0.35 }; }
-    const F = this.foes(me.team), f = F.length ? pick(F) : null; return { p: f ? near(f.pos, [2, 9], 16, false) : w.randomPoint(w.zones.hall.rect), hold: rand(0.8, 3) }; // late in a round, go hunting
+    return mind.next();
   }
   /** Hands busy with the device. Returns false when finished or no longer possible. */
   working(me, what, dt) {
@@ -130,11 +146,11 @@ export class Match {
     if (what === 'plant') { if (D.state !== 'carried' || D.by !== me) return false; if ((me.work += dt) > PLANT) { me.work = 0; this.set(me); return false; } return true; }
     if (D.state !== 'set' || d > 1.8 || (D.who && D.who !== me)) { me.work = 0; return false; } D.who = me; if ((me.work += dt) > DEFUSE) { me.work = 0; this.defused(me); return false; } return true;
   }
-  set(me) { const D = this.dev, g = this.g, f = me === g.player ? me.yaw : me.yaw + Math.PI; D.state = 'set'; D.by = null; D.p.copy(me.pos).add(a.set(-Math.sin(f) * 0.55, 0, -Math.cos(f) * 0.55)); this.w.resolve(D.p, 0.2, 0.05, 0.5); D.p.y = 0; D.fuse = FUSE; this.place(rand(6.28)); this.stat(me).o++; for (const x of this.bots) if (!x.job?.work) x.job = null; const S = SITES.reduce((m, s) => (s.p.distanceTo(D.p) < m.p.distanceTo(D.p) ? s : m)); g.audio.play('radio', { gain: 0.6, wet: 0.03 }); g.say(me.team === 'blue' ? me.name : this.voice, me.team === 'blue' ? 'Bomb is planted. Hold them off.' : `Bomb is planted at ${S.k}, ${S.place}!`, 3); hud.card(`Site ${S.k}`, 'Bomb planted', me.team === 'blue' ? 'Keep them away from it.' : `Hold ${g.useKey()} next to it to defuse it.`, 2.6); }
+  set(me) { const D = this.dev, g = this.g, f = me === g.player ? me.yaw : me.yaw + Math.PI; D.state = 'set'; D.by = null; D.p.copy(me.pos).add(a.set(-Math.sin(f) * 0.55, 0, -Math.cos(f) * 0.55)); this.w.resolve(D.p, 0.2, 0.05, 0.5); D.p.y = 0; D.fuse = FUSE; this.place(rand(6.28)); this.stat(me).o++; for (const x of this.bots) if (!x.job?.work) x.job = null; const S = SITES.reduce((m, s) => (s.p.distanceTo(D.p) < m.p.distanceTo(D.p) ? s : m)); if (me.team === 'blue') g.voices.say(me === g.player ? this.voice : me, 'bombset', { rank: 3 }); else { g.voices.say(me, 'bombset', { rank: 3 }); g.later(rand(0.8, 1.6), () => g.voices.say(this.voice, 'bomb' + S.k, { rank: 3, radio: true })); } hud.card(`Site ${S.k}`, 'Bomb planted', me.team === 'blue' ? 'Keep them away from it.' : `Hold ${g.useKey()} next to it to defuse it.`, 2.6); }
   defused(me) { const D = this.dev; D.state = 'safe'; D.who = null; this.stat(me).o++; this.lamp.visible = false; this.g.audio.play('click', { gain: 1, pos: D.p }); this.end(me.team, me === this.g.player ? 'You defused the bomb' : `${me.name} defused the bomb`); }
   /** Beeping, dropping, picking up, and the player's own hands. */
   device(dt, input) {
-    const D = this.dev, g = this.g, P = g.player; if (D.state === 'carried') { if (D.by.dead) { D.p.copy(D.by.pos).setY(0); D.state = 'dropped'; D.by = null; this.place(rand(6.28)); if (this.attack === 'blue') g.say(this.voice, 'Bomb is down! Somebody pick it up!', 2.4); for (const x of this.bots) if (!x.job?.work) x.job = null; } else D.p.copy(D.by.pos); }
+    const D = this.dev, g = this.g, P = g.player; if (D.state === 'carried') { if (D.by.dead) { D.p.copy(D.by.pos).setY(0); D.state = 'dropped'; D.by = null; this.place(rand(6.28)); if (this.attack === 'blue') g.later(rand(0.9, 1.6), () => { if (D.state === 'dropped') g.voices.say(this.voice, 'bombdrop', { rank: 3 }); }); for (const x of this.bots) if (!x.job?.work) x.job = null; } else D.p.copy(D.by.pos); }
     if (D.who?.dead || (D.who && D.who !== P && !D.who.job?.work)) D.who = null;
     if (D.state === 'dropped' && P.team === this.attack && !P.dead && P.pos.distanceTo(D.p) < 1.1) { D.state = 'carried'; D.by = P; this.box.visible = false; g.audio.play('cloth', { gain: 0.8 }); g.say('', 'You picked up the bomb', 1.8); }
     if (D.by === P && this.bots.length) { const n = SITES.find((s) => s.p.distanceTo(P.pos) < 13); if (n && n !== this.site) { this.site = n; for (const x of this.bots) if (x.team === 'blue' && !x.target) { x.job = null; x.step = Math.max(2, x.step); } } } // the others follow whoever carries it
@@ -153,10 +169,18 @@ export class Match {
 
   // ------------------------------------------------------------------ kills
   down(x, by, head) {
-    const g = this.g; this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (x.team === 'blue' && x !== g.player && this.phase === 'live') { this.talk.blue = Math.min(this.talk.blue, g.time + 0.6); const m = this.mates(x).find((y) => y !== g.player); if (m && Math.random() < 0.7) g.later(rand(0.5, 1), () => { if (!m.dead) g.say(m.name, pick([`${x.name} is down!`, `We lost ${x.name}.`, `${x.name}'s hit, ${x.name}'s down!`]), 2); }); }
+    const g = this.g; this.refresh(); this.stat(x).d++; if (by && by !== x) { const s = this.stat(by); if (by.team === x.team) s.k--; else { s.k++; if (head) s.hs++; } } hud.feed(by, x, head); if (this.phase === 'live') this.word(x, by);
+    if (by && by.team !== x.team) { this.learn(x.team, by.pos, { foe: true, w: 1.3, by: x.name }); this.learn(x.team, x.pos, { died: true, w: 1, by: x.name }); const F = this.fate.get(by.name) || {}; F.kills = (F.kills || 0) + 1; this.fate.set(by.name, F); } { const F = this.fate.get(x.name) || {}; F.died = this.t; this.fate.set(x.name, F); }
     if (by && by.team !== x.team && this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && !m.target && m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)) { m.alertT = 10; this.heard(m, by, V(by.pos.x + rand(-1.5, 1.5), 0, by.pos.z + rand(-1.5, 1.5)), 'shot'); }
     if (this.phase === 'live') for (const m of this.mates(x)) if (m !== g.player && (m.pos.distanceTo(x.pos) < 5 || (m.pos.distanceTo(x.pos) < 16 && this.w.clear(m.eye, x.eye)))) m.lost1(x);
     if (this.watch?.who === x) this.watch.t = 3.4; this.paint(true);
+  }
+
+  /** Somebody always says something when a person drops: the ones who saw it, and the one who did it. */
+  word(x, by) {
+    const g = this.g, seen = this.mates(x).filter((y) => y !== g.player && (y.pos.distanceTo(x.pos) < 14 || this.w.clear(y.eye, x.eye))).sort((p, q) => p.pos.distanceTo(x.pos) - q.pos.distanceTo(x.pos)), m = seen[0] || (x.team === 'blue' ? this.mates(x).find((y) => y !== g.player) : null);
+    if (m && Math.random() < 0.8) { this.talk[x.team] = Math.max(this.talk[x.team], g.time + 1.8); g.later(rand(0.45, 1.1), () => { if (!m.dead) g.voices.say(m, x.name === 'Sergei' && Math.random() < 0.7 ? 'sergei' : pick(['lost', 'lost', 'curse']), { rank: 2 }); }); if (x.team === 'red' && Math.random() < 0.35) g.later(rand(2.2, 4), () => { if (!m.dead && this.phase === 'live') g.voices.say(m, 'angry'); }); }
+    if (by && by.team !== x.team && !by.dead && Math.random() < 0.55) g.later(rand(0.4, 1.1), () => { if (!by.dead) g.voices.say(by, by === g.player ? 'down' : 'killed'); });
   }
 
   // ------------------------------------------------------------------ after you are out

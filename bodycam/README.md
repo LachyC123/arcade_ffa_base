@@ -14,6 +14,8 @@ Team shooter for the browser, seen through a bodycam. Built with three.js. No bu
 
 Everyone but you is played by the computer. A hit to the head always kills, for both sides.
 
+Nobody follows a route. Every bot has a nature for the whole match (pushy, careful, sly, sticks with friends, quick on the trigger) and a mood that changes with how the last round went. They choose where to go one stop at a time, stop to listen, change their mind, remember the corners where somebody was met before, and may follow you around. Each side also agrees on something at the start (rush, wait, split up, go slowly, or nothing at all), and drops what did not work.
+
 They fight from cover: hide, lean or stand up to shoot, and move after a few looks. While one keeps you busy another may go round the side. They fire at the corner you ducked behind, reload out of sight, slow down before a blind bend, and call to each other. **Bots** in the menu sets how quickly they notice and how much of this they do.
 
 Nothing is drawn on the screen when you are hit. The blow throws the camera away from where the shot came from, the picture tears for a moment, the sound goes dull, and a leg, an arm or the plate each take it differently. A near miss cracks past the ear on its side and the body ducks away from it.
@@ -52,6 +54,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/main.js`, `src/quality.js` | Game loop, menus, quality levels |
 | `src/match.js`, `src/hud.js` | Rounds, the bomb, radio calls, score |
 | `src/soldier.js`, `src/tactics.js` | Team-mates and opponents: cover, flanking, hunting, jobs |
+| `src/mind.js` | What each bot is like, where it goes next, what it remembers |
 | `src/player.js` | Officer: body, camera mount, aim sway, recoil, balance |
 | `src/hands.js`, `src/ik.js`, `src/weapon.js` | Reloads, hand poses, pistol |
 | `src/motion.js`, `src/input.js` | Phone motion, touch, mouse and keyboard |
@@ -64,6 +67,7 @@ There is no crosshair, ammunition counter or health bar on purpose. The picture 
 | `src/loose.js` | Things that can be knocked about, and glass that breaks |
 | `src/fx.js`, `src/blood.js`, `src/paper.js` | Muzzle flash, smoke, sparks, dust, dripping water, blood, loose paper |
 | `src/audio.js` | Recorded and synthesised sounds, and where they come from |
+| `src/voices.js` | Who says what, and how it reaches the camera: close, through a wall, over the radio |
 | `src/mic.js` | The camera's microphone, and the noise of the camera being moved |
 
 ## The picture
@@ -85,5 +89,7 @@ Now and then, more often when it is hot, a case gets stuck in the slide and the 
 Wear headphones. A shot in the open comes from where it was fired; one behind a wall comes from the doorway its sound arrives through, duller and later. Distance changes loudness, tone, echo and the delay after the flash (343 m/s). What is behind you is muffled by your own body.
 
 Everything passes through a model of a small microphone in a plastic case: no bass, nothing above 7 kHz, a preamp that overloads on gunshots, a gain control that collapses after them and creeps back, and a low-bitrate recorder. Turning rubs webbing on the case, stopping knocks it, and touching the camera covers the microphone.
+
+Everybody speaks Russian: nine people and a dispatcher, 766 short recordings of shouts, whispers, coughs and pain. Your own voice comes through the chest and overloads the microphone when you shout. Others get thinner with distance, darker when they turn away, and only half understandable through a wall. Team-mates who are too far away to be heard use the radio on your vest. Your side has English subtitles (they can be turned off in the menu); the other side has none.
 
 Licences are in `CREDITS.md`.
