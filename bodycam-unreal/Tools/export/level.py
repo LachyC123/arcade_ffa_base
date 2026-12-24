@@ -23,8 +23,8 @@ def cut(p, n, uv, u2, ix):
     A = np.concatenate([p, n, uv, u2 if u2 is not None else uv * 0], 1); out = {}
     for t in ix:
         lo, hi = p[t, :2].min(0), p[t, :2].max(0)
-        for i in range(int(np.floor(lo[0] / CELL)), int(np.floor(hi[0] / CELL - 1e-6)) + 1):
-            for j in range(int(np.floor(lo[1] / CELL)), int(np.floor(hi[1] / CELL - 1e-6)) + 1):
+        for i in range(int(np.floor(lo[0] / CELL)), max(int(np.floor(lo[0] / CELL)), int(np.floor(hi[0] / CELL - 1e-6))) + 1):
+            for j in range(int(np.floor(lo[1] / CELL)), max(int(np.floor(lo[1] / CELL)), int(np.floor(hi[1] / CELL - 1e-6))) + 1):
                 q = A[t]
                 for ax, at, sg in ((0, i * CELL, 1), (0, (i + 1) * CELL, -1), (1, j * CELL, 1), (1, (j + 1) * CELL, -1)):
                     r = []
@@ -36,6 +36,8 @@ def cut(p, n, uv, u2, ix):
                     if len(q) < 3: break
                 if len(q) < 3: continue
                 P, I = out.setdefault((i, j), ([], [])); k = sum(len(x) for x in P); P.append(q); I += [(k, k + e, k + e + 1) for e in range(1, len(q) - 1)]
+    area = lambda q, i: np.linalg.norm(np.cross(q[i[:, 1]] - q[i[:, 0]], q[i[:, 2]] - q[i[:, 0]]), axis=1).sum() / 2
+    had, got = area(p, ix), sum(area(np.concatenate(P)[:, :3], np.array(I)) for P, I in out.values()); assert abs(had - got) < 1e-3 * had + 1e-6, f'cutting lost a part: {had:.2f} m2 became {got:.2f}'
     for key, (P, I) in out.items(): P = np.concatenate(P); yield key, (P[:, :3], P[:, 3:6], P[:, 6:8], P[:, 8:10] if u2 is not None else None, np.array(I))
 mats = {}
 def mat(name):

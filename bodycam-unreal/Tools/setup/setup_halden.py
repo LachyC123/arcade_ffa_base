@@ -1,7 +1,7 @@
 """Builds the whole of /Game/Halden inside the Unreal editor from the files in Import/: pictures, materials, building, props, gun, lights, sky and the map.
 Run by Tools/setup/setup.ps1, or by hand in the editor:  Tools > Execute Python Script.  Set the environment variable HALDEN_REDO=1 to import again what is already there.
 Every problem is written to Saved/halden_setup.txt; the last line says whether it got to the end."""
-import json, math, os, shutil, struct, time, traceback
+import hashlib, json, math, os, shutil, struct, time, traceback
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()); IMP = os.path.join(ROOT, 'Import'); PH = os.path.join(IMP, 'polyhaven'); GAME = '/Game/Halden'; REDO = os.environ.get('HALDEN_REDO') == '1'
@@ -237,16 +237,17 @@ def solid(mesh):
 def level_material(m):
     if m['kind'] == 'glass': return 'M_Glass'
     return f'MI_{m["mat"]}_{m["lm"] or "room"}' if m['mat'] in T['surfaces'] else 'MI_' + m['mat']
+LEVEL = GAME + '/Level'
+def piece(n):
+    """A piece of the building. The importer puts the file's name in front of the piece's own."""
+    return next((q for q in (f'{LEVEL}/Level_{n}', f'{LEVEL}/{n}') if EAL.does_asset_exist(q)), None)
 def job_level():
-    dest = GAME + '/Level'; want = {m['mesh']: m for m in L['meshes']}
-    if REDO or any(not EAL.does_asset_exist(f'{dest}/{n}') for n in want):  # also after a stop halfway
+    dest = LEVEL; want = {m['mesh']: m for m in L['meshes']}; note = os.path.join(ROOT, 'Saved', 'halden_level.txt'); now = hashlib.sha1(open(f'{IMP}/level/Level.fbx', 'rb').read()).hexdigest(); was = open(note).read() if os.path.exists(note) else ''
+    if REDO or was != now or not all(piece(n) for n in want):  # new, changed, or stopped halfway
         got = meshes([(f'{IMP}/level/Level.fbx', '')], dest, split=True); say(f'building: {len(got)} pieces came in of {len(want)}')
-        for path in EAL.list_assets(dest, recursive=False):  # the importer may put the file's name in front
-            n = path.split('.')[-1]
-            if n.startswith('Level_') and n[6:] in want: EAL.rename_asset(path.split('.')[0], f'{dest}/{n[6:]}')
     sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); k = 0
     for n, m in want.items():
-        a = load(f'{dest}/{n}'); k += 1
+        a = piece(n) and load(piece(n)); k += 1
         if not a: bad('piece of the building is missing: ' + n); continue
         mat = load(f'{GAME}/Mat/{level_material(m)}'); a.set_material(0, mat); solid(a)
         if m['kind'] != 'glass':
@@ -257,7 +258,7 @@ def job_level():
     for d in L['doors']:
         a = load(f'{dest}/{d["mesh"]}')
         if a: dress(a, lambda n: load(f'{GAME}/Mat/MI_{n.replace("M_", "", 1)}_moves')); solid(a)
-    EAL.save_directory(dest, only_if_is_dirty=True); say('building done')
+    EAL.save_directory(dest, only_if_is_dirty=True); open(note, 'w').write(now); say('building done')
 def job_props():
     dest = GAME + '/Props'; new = [n for n in P if REDO or not load(f'{dest}/SM_{n}')]; clear = lambda n: any(m['glass'] for m in P[n]['mats'])
     for some, nanite in (([n for n in new if not clear(n)], True), ([n for n in new if clear(n)], False)):
@@ -302,7 +303,7 @@ def job_map():
         return a, c
     small = {'paper', 'cable', 'tilechip', 'tube_on', 'tube_off', 'sign', 'stencil', 'bake', 'plate', 'red', 'grn', 'blk'}
     for m in L['meshes']:
-        mesh = load(f'{GAME}/Level/{m["mesh"]}')
+        mesh = piece(m['mesh']) and load(piece(m['mesh']))
         if not mesh: continue
         a, c = stand(mesh, m['mesh'], 'Building/' + (m['zone'] or 'outside'), [m['mat']]); glass = m['kind'] == 'glass'; thin = glass or m['mat'] in small
         put(c, cast_shadow=not thin and m['mat'] != 'ground', cast_shadow_as_two_sided=True)
@@ -326,6 +327,9 @@ def job_map():
     a = spawn(unreal.PostProcessVolume, 'EditorView', 'Light'); s = a.get_editor_property('settings'); put(s, override_auto_exposure_method=True, auto_exposure_method=enum('AutoExposureMethod', 'AEM_MANUAL'), override_auto_exposure_apply_physical_camera_exposure=True, auto_exposure_apply_physical_camera_exposure=False, override_auto_exposure_bias=True, auto_exposure_bias=3.0); put(a, unbound=True, settings=s)
     sp = L['spawn']['south']['mid']; spawn(unreal.PlayerStart, 'Start', 'Light', V(sp[0] * 100, -sp[1] * 100, 100), R(roll=0, pitch=0, yaw=-90))
     lev.save_current_level(); EAL.save_directory(GAME, only_if_is_dirty=True); say(f'map saved: {len(act.get_all_level_actors())} things in it')
+    keep = {piece(m['mesh']) for m in L['meshes']} | {f'{LEVEL}/{d["mesh"]}' for d in L['doors']}; old = [q for q in (a.split('.')[0] for a in EAL.list_assets(LEVEL, recursive=False)) if q not in keep]  # what earlier imports left in this folder, which is this script's own
+    for q in old: EAL.delete_asset(q)
+    if old: say(f'{len(old)} pieces of earlier imports taken out')
 
 def job_data():
     """What a packaged game has to carry along."""
