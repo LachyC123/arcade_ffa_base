@@ -34,4 +34,4 @@ def scene_cm(objs):
 def save_skeletal(path, objs, anim=False):
     for o in bpy.data.objects: o.select_set(o in objs)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'ARMATURE', 'MESH'}, mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=anim, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_use_all_bones=True, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0, path_mode='STRIP', primary_bone_axis='Y', secondary_bone_axis='X')
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'ARMATURE', 'MESH'}, mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=anim, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_use_all_bones=True, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0, path_mode='STRIP', primary_bone_axis='Y', secondary_bone_axis='X', colors_type='LINEAR')

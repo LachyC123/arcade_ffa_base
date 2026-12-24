@@ -1,0 +1,30 @@
+#include "HaldenBody.h"
+#include "Engine/SkeletalMesh.h"
+#include "ReferenceSkeleton.h"
+
+void FHaldenBody::Bind(UPoseableMeshComponent* InMesh, const hw::Rig& Rig)
+{
+	Mesh = InMesh; Bone.Reset(); Parent.Reset(); Ref.Reset(); Local.Reset(); Unknown = 0; if (!Mesh || !Mesh->GetSkinnedAsset()) return;
+	const FReferenceSkeleton& S = Mesh->GetSkinnedAsset()->GetRefSkeleton(); const TArray<FTransform>& Rest = S.GetRefBonePose();
+	for (int32 i = 0; i < S.GetNum(); i++)
+	{
+		const int32 P = S.GetParentIndex(i); const auto Found = Rig.ids.find(std::string(TCHAR_TO_UTF8(*S.GetBoneName(i).ToString()))); const int32 B = Found == Rig.ids.end() ? -1 : Found->second;
+		Bone.Add(B); Parent.Add(P); Local.Add(Rest[i]); Ref.Add(P >= 0 ? Rest[i] * Ref[P] : Rest[i]); if (B < 0 && i > 0) Unknown++;
+	}
+	Comp = Ref;
+}
+
+void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
+{
+	if (!Mesh || !Bone.Num()) return; Mesh->SetWorldLocationAndRotation(Anchor, FQuat::Identity);
+	if (Mesh->BoneSpaceTransforms.Num() != Bone.Num()) return;
+	for (int32 i = 0; i < Bone.Num(); i++)
+	{
+		if (Bone[i] < 0) { Comp[i] = Parent[i] >= 0 ? Local[i] * Comp[Parent[i]] : FTransform::Identity; continue; }
+		hw::V3 P, S; hw::Q4 Q; Rig.list[(size_t)Bone[i]]->w.split(P, Q, S); const hw::Rest& R = Rig.rest[(size_t)Bone[i]]; const hw::Q4 D = Q * R.q.inv();
+		// Everything that hangs on this bone, wherever it was at rest, turned about the bone's joint and set down at its new place.
+		FTransform Move(Halden::Turn(D), Halden::Spot(P) - Halden::Turn(D).RotateVector(Halden::Spot(R.p) * Scale) - Anchor, FVector(Scale)); Comp[i] = Ref[i] * Move;
+	}
+	for (int32 i = 0; i < Bone.Num(); i++) Mesh->BoneSpaceTransforms[i] = Parent[i] >= 0 ? Comp[i].GetRelativeTransform(Comp[Parent[i]]) : Comp[i];
+	Mesh->RefreshBoneTransforms();
+}
