@@ -19,6 +19,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -27,8 +28,8 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogHalden, Log, All);
 
-/** The packaged game carries these files along; in the editor they are where they were made. */
-static FString DataFile(const TCHAR* Name) { const FString Packed = FPaths::ProjectContentDir() / TEXT("HaldenData") / Name; return FPaths::FileExists(Packed) ? Packed : FPaths::ProjectDir() / TEXT("Import") / Name; }
+/** In the editor these files are where they were made; a packaged game carries a copy along. */
+static FString DataFile(const TCHAR* Name) { const FString Made = FPaths::ProjectDir() / TEXT("Import") / Name; return FPaths::FileExists(Made) ? Made : FPaths::ProjectContentDir() / TEXT("HaldenData") / Name; }
 static hw::Json ReadJson(const TCHAR* Name) { FString S; if (!FFileHelper::LoadFileToString(S, *DataFile(Name))) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), *DataFile(Name)); return hw::Json::parse(std::string(TCHAR_TO_UTF8(*S))); }
 
 // ------------------------------------------------------------------ what the core asks of the engine
@@ -52,7 +53,15 @@ struct FHaldenRules : hw::Game
 };
 struct AHaldenDirector::FInside
 {
-	FHaldenHost Host; hw::Audio Audio; hw::Fx Fx; FHaldenRules Game{ Host, Audio, Fx }; std::unique_ptr<hw::Doors> Doors; std::unique_ptr<hw::Player> Player; FHaldenBody Arms; hw::V3 Home[8]; double Fov = 0; bool bCut = true, bReady = false;
+	FHaldenHost Host; hw::Audio Audio; hw::Fx Fx; FHaldenRules Game{ Host, Audio, Fx }; std::unique_ptr<hw::Doors> Doors; std::unique_ptr<hw::Player> Player; FHaldenBody Arms; hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
+	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
+	TArray<uint8> Grid; double GX = 0, GY = 0, DX = 1, DY = 1; int32 NX = 0, NY = 0;
+	void Room(UPrimitiveComponent* On, const FVector& At) const
+	{
+		if (!bBaked || Grid.Num() < NX * NY * 72 || NX < 2 || NY < 2) return; const double X = FMath::Clamp((At.X * 0.01 - GX) / DX, 0.0, NX - 1.001), Y = FMath::Clamp((-At.Y * 0.01 - GY) / DY, 0.0, NY - 1.001); const int32 I = int32(X), J = int32(Y); const float A = float(X - I), B = float(Y - J); const float* D = reinterpret_cast<const float*>(Grid.GetData());
+		const int32 O[4] = { (J * NX + I) * 18, (J * NX + I + 1) * 18, ((J + 1) * NX + I) * 18, ((J + 1) * NX + I + 1) * 18 }; const float W[4] = { (1 - A) * (1 - B), A * (1 - B), (1 - A) * B, A * B };
+		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
+	}
 	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false, bShot = false;
 };
 
@@ -93,14 +102,15 @@ void AHaldenDirector::BeginPlay()
 {
 	Super::BeginPlay(); In = MakeShared<FInside>(); In->Host.Me = this; hw::dice.s = FPlatformTime::Cycles();
 	TArray<uint8> Raw; if (!FFileHelper::LoadFileToArray(Raw, *DataFile(TEXT("data/people.hwb"))) || !In->Game.people.load(std::vector<uint8_t>(Raw.GetData(), Raw.GetData() + Raw.Num()))) { UE_LOG(LogHalden, Error, TEXT("Cannot read data/people.hwb")); return; }
-	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
-	const auto Body = In->Game.people.bodies.find("arms"); if (Body == In->Game.people.bodies.end()) { UE_LOG(LogHalden, Error, TEXT("No arms in people.hwb")); return; }
+	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); { const hw::Json& P = Layout["probes"]; In->GX = P["x0"].n(); In->GY = P["y0"].n(); In->DX = P["dx"].n(1); In->DY = P["dy"].n(1); In->NX = int32(P["nx"].n()); In->NY = int32(P["ny"].n()); FFileHelper::LoadFileToArray(In->Grid, *DataFile(TEXT("data/probes.bin"))); } In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
+	const auto Body = In->Game.people.bodies.find("Arms"); if (Body == In->Game.people.bodies.end()) { UE_LOG(LogHalden, Error, TEXT("No arms in people.hwb")); return; }
 	In->Player = std::make_unique<hw::Player>(In->Game, Body->second); In->Game.me = In->Player.get();
 
-	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Halden/Gun/SK_Arms.SK_Arms"))) { Arms->SetSkinnedAssetAndUpdate(M); In->Arms.Bind(Arms, In->Player->rig); UE_LOG(LogHalden, Display, TEXT("Arms: %d bones the core does not know"), In->Arms.Unknown); } else UE_LOG(LogHalden, Error, TEXT("Missing SK_Arms"));
+	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Halden/Gun/SK_Arms.SK_Arms"))) { Arms->SetSkinnedAssetAndUpdate(M); In->Arms.Bind(Arms, In->Player->rig); UE_LOG(LogHalden, Display, TEXT("Arms: %d bones the core does not know, joints off by at most %.2f cm"), In->Arms.Unknown, In->Arms.Off); if (In->Arms.Off > 1.0) UE_LOG(LogHalden, Error, TEXT("The arms came in turned or scaled wrongly")); } else UE_LOG(LogHalden, Error, TEXT("Missing SK_Arms"));
 	const hw::Json Pistol = ReadJson(TEXT("gun/pistol.json")); const char* Parts[6] = { "Body", "Slide", "Hammer", "Trigger", "Mag", "Round" };
 	for (int32 i = 0; i < 6; i++) { const FString N = UTF8_TO_TCHAR(Parts[i]); Gun.Add(Piece(*(TEXT("Pistol_") + N), *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), *N, *N), false)); const hw::Json& H = Pistol["parts"][Parts[i]]["home_cm"]; In->Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; }
 	Gun.Add(Piece(TEXT("Pistol_Light"), TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight"), false)); Gun.Add(Piece(TEXT("Pistol_HeldMag"), TEXT("/Game/Halden/Gun/SM_Pistol_Mag.SM_Pistol_Mag"), false));
+	Glass = Gun[6]->CreateDynamicMaterialInstance(1);
 	for (UStaticMeshComponent* C : Gun) { C->SetBoundsScale(3.f); C->bAffectDynamicIndirectLighting = false; }
 	for (auto& L : In->Doors->all) { const FString N = UTF8_TO_TCHAR(L->mesh.c_str()); UStaticMeshComponent* C = Piece(*N, *FString::Printf(TEXT("/Game/Halden/Level/%s.%s"), *N, *N), true); C->ComponentTags.Add(TEXT("door")); Leaves.Add(C); }
 	Shared = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Halden/Mat/MPC_Halden.MPC_Halden"));
@@ -120,14 +130,15 @@ void AHaldenDirector::StandAt(double X, double Y, double FacingDeg, double Pitch
 void AHaldenDirector::Light(bool bBaked)
 {
 	auto Set = [](const TCHAR* Name, int32 V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name)) C->Set(V, ECVF_SetByGameOverride); };
-	Set(TEXT("r.DynamicGlobalIlluminationMethod"), bBaked ? 0 : 1); Set(TEXT("r.ReflectionMethod"), bBaked ? 2 : 1); if (Shared) UKismetMaterialLibrary::SetScalarParameterValue(this, Shared, TEXT("Baked"), bBaked ? 1.f : 0.f);
-	for (TActorIterator<AActor> It(GetWorld()); It; ++It) { if (USkyLightComponent* S = It->FindComponentByClass<USkyLightComponent>()) S->SetVisibility(!bBaked); if (It->ActorHasTag(TEXT("LampLight"))) It->SetActorHiddenInGame(bBaked); }
+	if (In) In->bBaked = bBaked; Set(TEXT("r.DynamicGlobalIlluminationMethod"), bBaked ? 0 : 1); Set(TEXT("r.ReflectionMethod"), bBaked ? 2 : 1); if (Shared) UKismetMaterialLibrary::SetScalarParameterValue(this, Shared, TEXT("Baked"), bBaked ? 1.f : 0.f);
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It) { if (USkyLightComponent* S = It->FindComponentByClass<USkyLightComponent>()) { S->SetVisibility(!bBaked); if (!bBaked) S->RecaptureSky(); } if (It->ActorHasTag(TEXT("LampLight"))) It->SetActorHiddenInGame(bBaked); }
 }
 
 void AHaldenDirector::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!In || !In->bReady) return; const float Step = FMath::Min(Dt, 0.05f); FInside& I = *In; hw::Input K;
-	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && I.Stop < 0)
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (PC && PC->GetViewTarget() != this) PC->SetViewTarget(this);
+	if (PC && I.Stop < 0)
 	{
 		auto Down = [&](const FKey& A, const FKey& B) { return PC->IsInputKeyDown(A) || PC->IsInputKeyDown(B); }; auto Tap = [&](const FKey& A) { return PC->WasInputKeyJustPressed(A); }; float MX = 0.f, MY = 0.f; PC->GetInputMouseDelta(MX, MY);
 		K.moveX = (Down(EKeys::D, EKeys::Right) ? 1 : 0) - (Down(EKeys::A, EKeys::Left) ? 1 : 0); K.moveY = (Down(EKeys::W, EKeys::Up) ? 1 : 0) - (Down(EKeys::S, EKeys::Down) ? 1 : 0); K.lean = (PC->IsInputKeyDown(EKeys::E) ? 1 : 0) - (PC->IsInputKeyDown(EKeys::Q) ? 1 : 0); K.sprint = Down(EKeys::LeftShift, EKeys::RightShift);
@@ -143,15 +154,16 @@ void AHaldenDirector::Tick(float Dt)
 void AHaldenDirector::Show(float Dt)
 {
 	FInside& I = *In; hw::Player& P = *I.Player; const FVector Eye = Halden::Spot(I.Game.cam.p); Camera->SetWorldLocationAndRotation(Eye, Halden::View(I.Game.cam.q));
-	if (const UGameViewportClient* V = GetWorld()->GetGameViewport()) { FVector2D S; V->GetViewportSize(S); if (S.X > 1 && S.Y > 1) { const double A = S.X / S.Y, Up = FMath::Min(FMath::DegreesToRadians(80.0), 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(118.0) / 2.0) / A)), Wide = 2.0 * FMath::Atan(FMath::Tan(Up / 2.0) * A); Camera->SetFieldOfView(float(FMath::RadiansToDegrees(Wide))); I.Fov = Up; } }
+	if (const UGameViewportClient* V = GetWorld()->GetGameViewport()) { FVector2D S; V->GetViewportSize(S); if (S.X > 1 && S.Y > 1) { const double A = S.X / S.Y, Up = FMath::Min(FMath::DegreesToRadians(80.0), 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(118.0) / 2.0) / A)), Wide = 2.0 * FMath::Atan(FMath::Tan(Up / 2.0) * A); Camera->SetFieldOfView(float(FMath::RadiansToDegrees(Wide))); } }
 
 	Arms->SetVisibility(P.showArms); if (P.showArms) I.Arms.Pose(P.rig, Eye);
 	const hw::Pistol& W = P.gun; const hw::V3 One(1, 1, 1); auto Put = [&](int32 i, const hw::M4& M, bool bSee) { Gun[i]->SetVisibility(bSee && P.showArms); if (bSee && P.showArms) Gun[i]->SetWorldTransform(Halden::Set(M)); }; const hw::V3 Across(0, 0, 1);
 	Put(0, P.gunM * hw::M4::comp(I.Home[0], hw::Q4()), true); Put(1, P.gunM * hw::M4::comp(I.Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), true); Put(2, P.gunM * hw::M4::comp(I.Home[2], hw::Q4::axis(Across, W.hammer())), true); Put(3, P.gunM * hw::M4::comp(I.Home[3], hw::Q4::axis(Across, W.trigger())), true);
 	Put(4, P.gunM * hw::M4::comp(I.Home[4], hw::Q4()), W.mag); Put(5, P.gunM, W.round); Put(6, P.gunM, true); Put(7, P.heldM, P.held);
 
+	if (P.showArms) { I.Room(Arms, Eye); for (UStaticMeshComponent* C : Gun) I.Room(C, Eye); } if (Glass) Glass->SetScalarParameterValue(TEXT("Glow"), P.torch.on ? 1250.f : 0.f);
 	Torch->SetVisibility(P.torch.on); if (P.torch.on) Torch->SetWorldLocationAndRotation(Halden::Spot(P.torch.pos), FRotationMatrix::MakeFromX(Halden::Way(P.torch.dir)).ToQuat());
-	for (int32 i = 0; i < Leaves.Num(); i++) { const hw::Leaf& L = *I.Doors->all[(size_t)i]; Leaves[i]->SetWorldLocationAndRotation(FVector(L.x, -L.y, 0) * 100.0, FRotator(0.0, -FMath::RadiansToDegrees(L.angle()), 0.0)); }
+	for (int32 i = 0; i < Leaves.Num(); i++) { const hw::Leaf& L = *I.Doors->all[(size_t)i]; Leaves[i]->SetWorldLocationAndRotation(FVector(L.x, -L.y, 0) * 100.0, FRotator(0.0, -FMath::RadiansToDegrees(L.angle()), 0.0)); I.Room(Leaves[i], FVector(L.x, -L.y, 1.0) * 100.0); }
 }
 
 void AHaldenDirector::Lens(float Dt)

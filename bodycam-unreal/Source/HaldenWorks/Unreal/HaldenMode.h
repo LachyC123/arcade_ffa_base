@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HaldenMode.generated.h"
 
-class UCameraComponent; class UPointLightComponent; class UPoseableMeshComponent; class USpotLightComponent; class UStaticMeshComponent; class UMaterialParameterCollection;
+class UCameraComponent; class UPoseableMeshComponent; class USpotLightComponent; class UMaterialInstanceDynamic; class UStaticMeshComponent; class UMaterialParameterCollection;
 
 UCLASS()
 class AHaldenMode : public AGameModeBase
@@ -56,6 +56,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Gun;   // body, slide, hammer, trigger, magazine, round, light, the magazine in your hand, a stuck case
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leaves; // one for each door
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> Shared;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glass; // of the weapon light
 
 	UStaticMeshComponent* Piece(const TCHAR* Name, const TCHAR* Path, bool bShadow);
 	void Show(float Dt); void Lens(float Dt); void Tour(float Dt);

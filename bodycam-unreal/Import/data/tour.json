@@ -1,0 +1,11 @@
+{"note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1.",
+"stops": [
+{"name": "01_lobby", "x": 0.4, "y": -4.2, "facing": 0, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
+{"name": "02_corridor", "x": -1.5, "y": 2.0, "facing": 0, "pitch": -2, "torch": 0, "aim": 0, "baked": 0},
+{"name": "03_office", "x": -4.2, "y": 2.2, "facing": 60, "pitch": -4, "torch": 0, "aim": 0, "baked": 0},
+{"name": "04_hall", "x": 2.0, "y": 3.0, "facing": -45, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
+{"name": "05_hall_aim", "x": 13.0, "y": 8.0, "facing": 10, "pitch": 0, "torch": 0, "aim": 1, "baked": 0},
+{"name": "06_hall_back", "x": 20.0, "y": 30.5, "facing": 150, "pitch": -3, "torch": 0, "aim": 0, "baked": 0},
+{"name": "07_washroom", "x": -0.5, "y": 36.5, "facing": -80, "pitch": -4, "torch": 1, "aim": 1, "baked": 0},
+{"name": "08_bay", "x": 23.0, "y": 36.5, "facing": 55, "pitch": -2, "torch": 0, "aim": 0, "baked": 0}
+]}

@@ -4,6 +4,8 @@
 #define HW_T Texture2D
 #define HW_S SamplerState
 struct HwLook { float3 color; float rough, metal, spec, shade, alpha; float3 normal; };
+// A material asks for its look in several Custom nodes; the first one works it out, the others read it.
+static HwLook hwKept; static int hwKnown = 0;
 // Pictures were laid out with v running up.
 float4 hwPic(HW_T t, HW_S s, float2 uv) { return Texture2DSample(t, s, float2(uv.x, 1.0 - uv.y)); }
 float hwGrey(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
@@ -61,13 +63,12 @@ HwLook hwLayers(FMaterialPixelParameters Q, float3 p, float2 uv0, float away, HW
 		float2 at = float2(p.x, -p.y), push = 0; for (int i = 0; i < 8; i++) { float4 q = rings[i]; if (q.w <= 0.0) continue; float2 d = at - q.xy; float l = length(d), front = q.z * 0.62; if (l > front + 0.12) continue; push += d / max(l, 0.01) * sin((l - front) * 62.0) * exp(-abs(l - front) * 11.0) * q.w * exp(-q.z * 1.15) / (1.0 + l * 2.6); }
 		n = normalize(n + float3(push.x, -push.y, 0) * gWet);
 	}
-	if (fine > 0.01) n = hwLift(Q.WorldPosition_CamRelative * 0.01, n, gLift * (1.0 - gWet) * fine);
-	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); o.shade = 1; o.alpha = 1; o.normal = n; return o;
+	if (fine > 0.01) n = hwLift(p, n, gLift * (1.0 - gWet) * fine);
+	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
 }
 
-/** Years in an empty factory: paint has faded, and dust lies on everything that faces up or stands near the floor. w: where the noise is read, z: height above the floor. */
-void hwDust(inout float3 c, inout float rough, inout float metal, float3 w, float z, float up, HW_T Noise, HW_S Ns) {
-	float4 d1 = Texture2DSample(Noise, Ns, w.xy * 0.83 + w.z * 0.31), d2 = Texture2DSample(Noise, Ns, w.xy * 4.7 + w.zz * float2(2.3, 1.7));
+/** Years in an empty factory: paint has faded, and dust lies on everything that faces up or stands near the floor. z: height above the floor. d1, d2: the noise, read at xy * .83 + z * .31 and at xy * 4.7 + z * (2.3, 1.7), metres. */
+void hwDust(inout float3 c, inout float rough, inout float metal, float z, float up, float4 d1, float4 d2) {
 	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = (hi - lo) / max(hi, 1e-3); c = lerp(hwGrey(c).xxx, c, lerp(0.90, 0.46, smoothstep(0.55, 0.95, sat))) * lerp(0.82, 1.1, d1.b);
 	float g = clamp((smoothstep(0.30, 0.95, up) * 0.62 + exp(-max(z, 0.0) * 5.0) * 0.34 + 0.07) * smoothstep(0.22, 0.66, d1.g * 0.55 + d2.r * 0.45), 0.0, 0.62);
 	c = lerp(c, float3(0.165, 0.150, 0.130) * lerp(0.8, 1.2, d2.g), g); rough = lerp(rough, 0.95, g); metal *= 1.0 - g;
@@ -84,9 +85,9 @@ HwLook hwThing(FMaterialPixelParameters Q, float3 p, float3 pn /* its own normal
 		float k = smoothstep(0.50, 0.56, loose * 0.62 + wear * chip.x + (chip.x - 0.42) * 0.10); float3 b = bare * (0.55 + 0.9 * c2.r); b = lerp(b, b.r > 0.2 ? b : float3(0.115, 0.052, 0.026) * (0.6 + c2.b), smoothstep(0.45, 0.62, c1.b));
 		c = lerp(c, b, k); rough = lerp(rough, chip.y, k); metal = lerp(metal, chip.z, k); h = -k * 0.0009;
 	}
-	if (dusty > 0.5) hwDust(c, rough, metal, p, height, Q.TangentToWorld[2].z, Noise, Ns);
-	if (chips > 0.5 && away < 9.0) n = hwLift(Q.WorldPosition_CamRelative * 0.01, n, h);
-	o.color = saturate(c); o.rough = rough; o.metal = metal; o.spec = 0.5; o.shade = 1; o.alpha = 1; o.normal = n; return o;
+	if (dusty > 0.5) hwDust(c, rough, metal, height, Q.TangentToWorld[2].z, Texture2DSample(Noise, Ns, p.xy * 0.83 + p.z * 0.31), Texture2DSample(Noise, Ns, p.xy * 4.7 + p.zz * float2(2.3, 1.7)));
+	if (chips > 0.5 && away < 9.0) n = hwLift(p, n, h);
+	o.color = saturate(c); o.rough = rough; o.metal = metal; o.spec = 0.5; o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
 }
 
 /** Uniforms: worn, washed, walked through all of that dust, and soaked where they were hit. b: the place on the body at rest, metres. */
@@ -115,6 +116,13 @@ HwLook hwSleeve(FMaterialPixelParameters Q, float2 uv0, float4 v, float3 wv, HW_
 	slope.x -= sign(0.15 - at.x) * 0.55 * smoothstep(0.0020, 0.0, abs(side - 0.0095)); slope.y += 0.3 * smoothstep(0.0009, 0.0, abs(z - 0.0028)) * sign(z - 0.0028); c *= 1.0 - 0.85 * v.a; c *= lerp(0.72, 1.0, shade);
 	slope /= 1.0 + 0.25 * length(abs(DDX(uv)) + abs(DDY(uv))) * 1024.0; o.color = saturate(c); o.rough = 0.92; o.metal = 0; o.spec = 0.05; o.shade = pow(shade, 1.5); o.alpha = 1; o.normal = normalize(mul(normalize(float3(slope.x, -slope.y, 1)), Q.TangentToWorld)); return o;
 }
+
+/** Where this point is, metres. */
+float3 hwPlace(FMaterialPixelParameters Q) { return LWCToFloat(GetWorldPosition(Q)) * 0.01; }
+/** Props keep the scan's own bumps and only get faded and dusty. c: colour, then roughness and metalness. */
+float4 hwProp(FMaterialPixelParameters Q, float3 c, inout float rough, inout float metal, float dusty, float4 d1, float4 d2) { if (dusty > 0.5) hwDust(c, rough, metal, hwPlace(Q).z, Q.TangentToWorld[2].z, d1, d2); return float4(saturate(c), 1); }
+/** The baked light in a room, packed into five vectors that travel with each object. */
+float3 hwRoom(float3 n, float4 a, float4 b, float4 c, float4 d, float4 e) { return hwCube(n, a.xyz, float3(a.w, b.xy), float3(b.zw, c.x), c.yzw, d.xyz, float3(d.w, e.xy)); }
 
 /** Forty years of dirt on the windows. */
 float4 hwPane(float3 p, float3 view, float3 sun, HW_T Noise, HW_S Ns) {
