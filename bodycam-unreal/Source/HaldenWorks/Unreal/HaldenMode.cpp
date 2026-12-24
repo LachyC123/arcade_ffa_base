@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
+#include "AssetCompilingManager.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -69,7 +70,7 @@ struct AHaldenDirector::FInside
 		const int32 O[4] = { (J * NX + I) * 18, (J * NX + I + 1) * 18, ((J + 1) * NX + I) * 18, ((J + 1) * NX + I + 1) * 18 }; const float W[4] = { (1 - A) * (1 - B), A * (1 - B), (1 - A) * B, A * B };
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
-	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0;
+	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0;
 };
 
 // ------------------------------------------------------------------ mode and keyboard
@@ -177,7 +178,7 @@ void AHaldenDirector::Show(float Dt)
 
 void AHaldenDirector::Lens(float Dt)
 {
-	FInside& I = *In; const hw::Pipe& P = I.Game.pipe; FHaldenLens L; L.bOn = bPicture; L.bCut = I.bCut; I.bCut = false; L.Time = float(I.Game.time); L.Dt = Dt; L.Dazed = float(P.dazed); L.Glitch = float(P.glitch); L.Flash = float(P.flash); L.Smudge = float(P.smudge);
+	FInside& I = *In; const hw::Pipe& P = I.Game.pipe; FHaldenLens L; L.bOn = bPicture; L.bGauge = bGauge; L.bCut = I.bCut; I.bCut = false; L.Time = float(I.Game.time); L.Dt = Dt; L.Dazed = float(P.dazed); L.Glitch = float(P.glitch); L.Flash = float(P.flash); L.Smudge = float(P.smudge);
 	L.Cover = FVector3f(P.cover.x, P.cover.y, P.cover.z); L.Band = FVector3f(P.band0, P.band1, P.band ? 1 : 0); L.FaceN = FMath::Min(P.faceN, 11); auto Four = [](const hw::Pipe::V4& V) { return FVector4f(V.x, V.y, V.z, V.w); }; for (int32 i = 0; i < 12; i++) L.Drops[i] = Four(P.drops[i]); for (int32 i = 0; i < 11; i++) L.Faces[i] = Four(P.faces[i]);
 	L.Real = Real; L.Every = Frames > 0.f ? 1.f / Frames : 0.f; const FVector Eye = Halden::Spot(I.Game.cam.p); double Beat = 0; for (const FInside::FLamp& Lamp : I.Lamps) Beat += (Lamp.bBright ? 0.05 : 0.02) / (1.0 + FVector::DistSquared(Lamp.At, Eye) / (300.0 * 300.0));
 	I.Bright = hw::damp(I.Bright, FMath::Max(I.LightAt(Eye), I.Player->torch.on ? 0.02 : 0.0), 3.0, Dt); L.Mains = FVector3f(float(FMath::Min(Beat / (1.0 + 20.0 * I.Bright), 0.05)), float(FMath::Frac(0.13 * I.Game.time)), 2.4f);
@@ -197,7 +198,11 @@ void AHaldenDirector::Tour(float Dt)
 {
 	FInside& I = *In; if (I.Stop >= I.Stops.Num()) { I.Stop = -1; Light(false); UE_LOG(LogHalden, Display, TEXT("Tour done: Saved/HaldenTour")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); return; }
 	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); I.Wait = 0; I.Shots = 0; Real = 0.f; return; }
-	I.Wait += Dt; const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
-	// Twice from every place: with the camera of the web game, for comparing, and with everything on.
-	if (I.Wait > Settle && I.Shots == 0) { I.Shots = 1; Shoot(TEXT(".png")); } if (I.Wait > Settle + 0.7 && I.Shots == 1) { I.Shots = 2; Real = 1.f; } if (I.Wait > Settle + 2.7 && I.Shots == 2) { I.Shots = 3; Shoot(TEXT("_real.png")); } if (I.Wait > Settle + 3.4) { I.Stop++; I.Wait = -1; }
+	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) { I.Wait = FMath::Min(I.Wait, 0.0); return; } // Unreal is still translating materials: grey stand-ins make no picture
+	I.Wait += Dt; if (I.Wait > 1.0) { I.Took += Dt; I.Drawn++; } const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
+	// From every place: with the camera of the web game, for comparing, the light itself as numbers, everything on, and with -HaldenGauge the light the web game had there.
+	static const bool bWeb = FParse::Param(FCommandLine::Get(), TEXT("HaldenGauge")); const double T = I.Wait - Settle; auto Now = [&](int32 Step, double At) { if (I.Shots != Step || T < At) return false; I.Shots++; return true; };
+	if (Now(0, 0.0)) { Shoot(TEXT(".png")); UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001)); I.Took = 0; I.Drawn = 0; }
+	if (Now(1, 0.3)) bGauge = true; if (Now(2, 0.5)) Shoot(TEXT("_light.png")); if (Now(3, 0.8)) { bGauge = false; Real = 1.f; } if (Now(4, 2.8)) Shoot(TEXT("_real.png"));
+	if (Now(5, 3.2)) { if (bWeb) { Light(true); bGauge = true; } else I.Shots = 8; } if (Now(6, 4.2)) Shoot(TEXT("_web.png")); if (Now(7, 4.6)) bGauge = false; if (I.Shots == 8) { I.Stop++; I.Wait = -1; }
 }

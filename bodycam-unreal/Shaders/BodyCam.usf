@@ -180,5 +180,7 @@ void ShowPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	float2 uv = (p.xy - ShowRect.xy) * ShowRect.zw, q = uv * FullSize.xy - 0.5; int2 i = int2(floor(q)); float2 f = q - floor(q);
 	o = float4(lerp(lerp(decoded(i), decoded(i + int2(1, 0)), f.x), lerp(decoded(i + int2(0, 1)), decoded(i + int2(1, 1)), f.x), f.y), 1.0);
 }
+// Not a picture but the light itself, for measuring: 0 to 1 is 18 stops, from 2^-12 to 2^6.
+void GaugePS(float4 p : SV_POSITION, out float4 o : SV_Target0) { float3 c = Scene.SampleLevel(Exact, (p.xy - ShowRect.xy) * ShowRect.zw * SceneRect.xy + SceneRect.zw, 0).rgb * View.OneOverPreExposure; o = float4(saturate((log2(max(c, 1e-6)) + 12.0) / 18.0), 1.0); }
 // Unreal's own picture, untouched, for the odd frame in which there is nothing to develop.
 void PlainPS(float4 p : SV_POSITION, out float4 o : SV_Target0) { o = float4(Src.SampleLevel(Smooth, (p.xy - ShowRect.xy) * ShowRect.zw * SceneRect.xy + SceneRect.zw, 0).rgb, 1.0); }

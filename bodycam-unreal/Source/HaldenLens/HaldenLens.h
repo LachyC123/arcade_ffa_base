@@ -9,6 +9,7 @@ struct HALDENLENS_API FHaldenLens
 	float Real = 1.f;                   // 0 is the picture of the web game, 1 adds what real footage has on top
 	float Every = 0.f;                  // seconds between recorded frames, 0 for every rendered one; 1/30 is what real cameras do
 	FVector3f Mains = FVector3f::ZeroVector; // pulsing of lamps on mains power: strength, phase, bands in the picture
+	bool bGauge = false;                // the light as numbers instead of a picture, see GaugePS
 	bool bCompress = true; int32 Height = 1080; // lines the camera records; a larger screen shows them scaled up
 	FVector3f Cover = FVector3f::ZeroVector, Band = FVector3f::ZeroVector;
 	FVector4f Drops[12]; FVector4f Faces[11]; int32 FaceN = 0;

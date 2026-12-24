@@ -48,7 +48,7 @@ public:
 	void StandAt(double X, double Y, double FacingDeg, double PitchDeg = 0.0);
 	void Light(bool bBaked);
 	void StartTour(bool bQuitAfter);
-	bool bPicture = true; float Real = 1.f, Frames = 0.f;
+	bool bPicture = true, bGauge = false; float Real = 1.f, Frames = 0.f;
 
 private:
 	struct FInside; TSharedPtr<FInside> In; // the core, kept out of this header

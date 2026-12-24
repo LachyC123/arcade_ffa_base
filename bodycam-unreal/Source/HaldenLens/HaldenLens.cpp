@@ -45,7 +45,7 @@ END_SHADER_PARAMETER_STRUCT()
 	class FHalden##Name##PS : public FGlobalShader { public: DECLARE_GLOBAL_SHADER(FHalden##Name##PS); SHADER_USE_PARAMETER_STRUCT(FHalden##Name##PS, FGlobalShader); using FParameters = FHaldenPass; \
 		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsFeatureLevelSupported(P.Platform, ERHIFeatureLevel::SM5); } }; \
 	IMPLEMENT_GLOBAL_SHADER(FHalden##Name##PS, "/Halden/BodyCam.usf", #Name "PS", SF_Pixel)
-HALDEN_STEP(Sensor); HALDEN_STEP(Down); HALDEN_STEP(Up); HALDEN_STEP(Meter); HALDEN_STEP(Expose); HALDEN_STEP(Lens); HALDEN_STEP(Settle); HALDEN_STEP(Move); HALDEN_STEP(Code); HALDEN_STEP(Show); HALDEN_STEP(Plain);
+HALDEN_STEP(Sensor); HALDEN_STEP(Down); HALDEN_STEP(Up); HALDEN_STEP(Meter); HALDEN_STEP(Expose); HALDEN_STEP(Lens); HALDEN_STEP(Settle); HALDEN_STEP(Move); HALDEN_STEP(Code); HALDEN_STEP(Show); HALDEN_STEP(Plain); HALDEN_STEP(Gauge);
 
 class FHaldenLensExtension : public FSceneViewExtensionBase
 {
@@ -142,7 +142,7 @@ private:
 			auto Code = [&](float Stage, FVector2f Dir, FRDGTextureRef From, FRDGTextureRef To) { Draw(TShaderMapRef<FHaldenCodePS>(Map), TEXT("Code"), To, R, false, [&](FHaldenPass& P) { P.Stage = Stage; P.Dir = Dir; P.Src = From; P.Last = LastFrame; P.Move = Moved; P.Key = Key ? 1.f : 0.f; }); };
 			Code(0.f, FVector2f(1, 0), Shot, T[0]); Code(1.f, FVector2f(0, 1), T[0], T[1]); Code(2.f, FVector2f(1, 0), T[1], T[0]); Code(3.f, FVector2f(0, 1), T[0], Frame);
 		}
-		{ FHaldenPass* P = Graph.AllocParameters<FHaldenPass>(); Fill(P, R); P->Src = Frame; P->RenderTargets[0] = Out.GetRenderTargetBinding(); FPixelShaderUtils::AddFullscreenPass(Graph, Map, RDG_EVENT_NAME("Show"), TShaderMapRef<FHaldenShowPS>(Map), P, Out.ViewRect); }
+		{ FHaldenPass* P = Graph.AllocParameters<FHaldenPass>(); Fill(P, R); P->Src = Frame; P->RenderTargets[0] = Out.GetRenderTargetBinding(); if (Now.bGauge) FPixelShaderUtils::AddFullscreenPass(Graph, Map, RDG_EVENT_NAME("Gauge"), TShaderMapRef<FHaldenGaugePS>(Map), P, Out.ViewRect); else FPixelShaderUtils::AddFullscreenPass(Graph, Map, RDG_EVENT_NAME("Show"), TShaderMapRef<FHaldenShowPS>(Map), P, Out.ViewRect); }
 		Graph.QueueTextureExtraction(Expo, &OldExposure); Graph.QueueTextureExtraction(Sensor, &OldSensor); if (Now.bCompress) Graph.QueueTextureExtraction(Frame, &OldFrame); Rendered = 0; Raw = nullptr; return MoveTemp(Out);
 	}
 };
