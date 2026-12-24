@@ -10,7 +10,7 @@ public:
 	/** This bone and everything on it shrinks to nothing: what a lens on your own chest must not see of you. */
 	void Leave(const TCHAR* Name);
 	/** Nothing left out any more. */
-	void Whole() { for (bool& G : Gone) G = false; }
+	void Whole() { for (int32 i = 0; i < Gone.Num(); i++) Gone[i] = false; }
 	/** `Scale` is the height of this person against the model's. */
 	void Pose(hw::Rig& Rig, const FVector& Anchor, double Scale = 1.0);
 	UPoseableMeshComponent* Mesh = nullptr; int32 Unknown = 0; double Off = 0; // bones the core does not have; how far the furthest joint is from where the core has it, cm
