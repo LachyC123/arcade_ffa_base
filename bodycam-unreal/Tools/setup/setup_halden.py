@@ -319,6 +319,15 @@ def job_extras():
         if a: dress(a, lambda s: load(f'{GAME}/Mat/MI_X_{s[3:]}')); size(a, cm)
         else: bad('missing: ' + n)
     EAL.save_directory(dest, only_if_is_dirty=True); say('bomb, cases and chips done')
+def job_torch():
+    """The beam of the weapon light as an IES profile: the same pattern the web game projects, a hot middle, a ring, a dim edge."""
+    ring = [(0, 255), (.16, 250), (.24, 168), (.30, 112), (.36, 122), (.42, 92), (.62, 74), (.80, 54), (.92, 22), (1, 0)]; edge = math.tan(.46); deg = [i * .5 for i in range(54)] + [30, 60, 90]; cd = []
+    for d in deg:
+        r = math.tan(math.radians(d)) / edge if d < 80 else 9; k = next((i for i in range(1, len(ring)) if ring[i][0] >= r), 0); (a, x), (b, y) = (ring[k - 1], ring[k]) if k else ((0, 0), (9, 0)); cd.append(1000 * ((x + (y - x) * (min(r, b) - a) / (b - a)) / 255) ** 2.2)
+    path = os.path.join(ROOT, 'Saved', 'Torch.ies'); rows = lambda v, f: '\n'.join(' '.join(f % x for x in v[i:i + 10]) for i in range(0, len(v), 10))
+    open(path, 'w', newline='\r\n').write(f'IESNA:LM-63-1995\n[TEST] weapon light\n[MANUFAC] Halden Works\nTILT=NONE\n1 1000 1 {len(deg)} 1 1 2 0.02 0.02 0\n1 1 0\n{rows(deg, "%.1f")}\n0\n{rows(cd, "%.2f")}\n')
+    bring([(path, 'Torch')], GAME + '/Light'); a = load(GAME + '/Light/Torch'); EAL.save_directory(GAME + '/Light', only_if_is_dirty=True)
+    say('torch beam done') if a else bad('the beam of the torch did not come in')
 def job_people():
     dest = GAME + '/People'; first = {}
     for n, part, cloths in WORN: first[f'M_{n}_{part}'] = f'MI_K_{n}_{part}{cloths[0]}'
@@ -388,7 +397,7 @@ def job_data():
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
     only = [n for n in os.environ.get('HALDEN_ONLY', '').split(',') if n]  # for quick changes, e.g. materials,map
-    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_extras, job_people, job_map, job_data):
+    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_torch, job_extras, job_people, job_map, job_data):
         if only and job.__name__[4:] not in only: continue
         try: job()
         except Exception: bad(f'{job.__name__} stopped:\n{traceback.format_exc()}')
