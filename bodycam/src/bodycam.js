@@ -38,6 +38,8 @@ uniform vec4 uOcc[OCC]; uniform int uOccN; // people, as spheres in view space, 
 const int SAMPLES = 14;
 #define RAY_STEPS 20
 const float RADIUS = 0.55;
+// This pass is half size, so its own points lie on the seam between full-size pixels. Read from pixel centres only.
+vec2 px(vec2 uv) { return (floor(uv / uTexel + 0.25) + 0.5) * uTexel; }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 // Dust-lit sunlight: how much of this view ray is inside a sunbeam.
 float shafts(vec3 p) {
@@ -60,14 +62,15 @@ float shafts(vec3 p) {
   return acc * phase;
 }
 void main() {
-  vec3 p = viewPos(vUv);
+  vec2 at = px(vUv);
+  vec3 p = viewPos(at);
   float ray = uRays > 0.0 ? sqrt(clamp(shafts(p) * uRays, 0.0, 1.0)) : 0.0;
-  if (texture2D(tDepth, vUv).x >= 1.0) { gl_FragColor = vec4(1.0, ray, 0.0, 1.0); return; }
+  if (texture2D(tDepth, at).x >= 1.0) { gl_FragColor = vec4(1.0, ray, 0.0, 1.0); return; }
   // Rebuild the normal from the nearer neighbour on each axis to keep edges clean.
-  vec3 l = p - viewPos(vUv - vec2(uTexel.x, 0.0));
-  vec3 r = viewPos(vUv + vec2(uTexel.x, 0.0)) - p;
-  vec3 d = p - viewPos(vUv - vec2(0.0, uTexel.y));
-  vec3 u = viewPos(vUv + vec2(0.0, uTexel.y)) - p;
+  vec3 l = p - viewPos(at - vec2(uTexel.x, 0.0));
+  vec3 r = viewPos(at + vec2(uTexel.x, 0.0)) - p;
+  vec3 d = p - viewPos(at - vec2(0.0, uTexel.y));
+  vec3 u = viewPos(at + vec2(0.0, uTexel.y)) - p;
   vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));
   float a0 = ign(gl_FragCoord.xy) * 6.2831853;
   float occ = 0.0;
@@ -76,7 +79,7 @@ void main() {
   for (int i = 0; i < SAMPLES; i++) {
     float t = (float(i) + 0.5) / float(SAMPLES);
     float a = a0 + float(i) * 2.3999632;
-    vec3 s = viewPos(vUv + vec2(cos(a), sin(a)) * scale * sqrt(t));
+    vec3 s = viewPos(px(at + vec2(cos(a), sin(a)) * scale * sqrt(t)));
     vec3 v = s - p;
     float dist2 = dot(v, v);
     float fall = max(0.0, 1.0 - dist2 / (RADIUS * RADIUS));
