@@ -50,7 +50,7 @@ void FHaldenCrew::Hide(FLook& L) { if (!L.bOn) return; L.bOn = false; L.Mesh->Se
 
 void FHaldenCrew::Place(FLook& L, hw::Body& B, bool bGun)
 {
-	const FVector At = Halden::Spot(B.pos); if (!L.bOn) { L.bOn = true; L.Mesh->SetVisibility(true); } L.Pose.Pose(B.rig, At); if (Light) Light(L.Mesh, At + FVector(0, 0, 100));
+	const FVector At = Halden::Spot(B.pos); if (!L.bOn) { L.bOn = true; L.Mesh->SetVisibility(true); } L.Pose.Pose(B.rig, At); if (bMeasure) { FString Where; const double By = L.Pose.Stretch(Where); const int32 k = B.down ? 1 : 0; Seen[k]++; if (By > Worst[k]) { Worst[k] = By; Of[k] = L.Nick + TEXT(" ") + Where; } } if (Light) Light(L.Mesh, At + FVector(0, 0, 100));
 	if (!L.Gun.Num()) return; const bool bShown = bGun && B.armed && B.gunSeen; const hw::Pistol& W = B.gun; const hw::V3 Across(0, 0, 1);
 	const hw::M4 Bits[5] = { hw::M4::comp(Home[0], hw::Q4()), hw::M4::comp(Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), hw::M4::comp(Home[2], hw::Q4::axis(Across, W.hammer())), hw::M4::comp(Home[3], hw::Q4::axis(Across, W.trigger())), hw::M4::comp(Home[4], hw::Q4()) };
 	for (int32 i = 0; i < L.Gun.Num(); i++) { const bool bSee = bShown && (i != 4 || W.mag); L.Gun[i]->SetVisibility(bSee); if (bSee) { L.Gun[i]->SetWorldTransform(Halden::Set(B.gunM * Bits[i])); if (Light) Light(L.Gun[i], At + FVector(0, 0, 120)); } }
@@ -88,3 +88,5 @@ void FHaldenCrew::Wound(const hw::Body* Of, int32 Slot, const FVector4& At, cons
 	auto On = [&](FLook* L) { if (!L || L->Who != Of || Slot < 0 || Slot > 5 || (L->At[Slot] == At && L->Runs[Slot] == Runs)) return; L->At[Slot] = At; L->Runs[Slot] = Runs; for (UMaterialInstanceDynamic* S : L->Skins) { S->SetVectorParameterValue(WOUNDS[0][Slot], FLinearColor(At)); S->SetVectorParameterValue(WOUNDS[1][Slot], FLinearColor(Runs)); } };
 	for (TUniquePtr<FLook>& L : Looks) On(L.Get()); On(Shade.Get());
 }
+
+void FHaldenCrew::Tell() const { for (int32 k = 0; k < 2; k++) UE_LOG(LogHaldenCrew, Display, TEXT("Joints, %s: %lld bodies measured, the furthest out of place by %.2f cm (%s)"), k ? TEXT("down") : TEXT("standing"), Seen[k], Worst[k], *Of[k]); }

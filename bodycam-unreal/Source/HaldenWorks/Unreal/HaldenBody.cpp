@@ -39,3 +39,14 @@ void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
 	}
 	Mesh->RefreshBoneTransforms();
 }
+
+double FHaldenBody::Stretch(FString& Where) const
+{
+	double Worst = 0; if (!Mesh || !Mesh->GetSkinnedAsset()) return Worst; const TArray<FTransform>& Now = Mesh->GetComponentSpaceTransforms(); if (Now.Num() != Bone.Num()) return Worst;
+	for (int32 i = 0; i < Bone.Num(); i++)
+	{
+		const int32 P = Parent[i]; if (P < 1 || Gone[i] || Gone[P]) continue; // the hips do travel against the root
+		const double By = FMath::Abs(FVector::Dist(Now[i].GetLocation(), Now[P].GetLocation()) - FVector::Dist(Ref[i].GetLocation(), Ref[P].GetLocation())); if (By > Worst) { Worst = By; Where = Mesh->GetSkinnedAsset()->GetRefSkeleton().GetBoneName(i).ToString(); }
+	}
+	return Worst;
+}

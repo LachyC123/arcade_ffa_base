@@ -13,6 +13,8 @@ public:
 	void Whole() { for (int32 i = 0; i < Gone.Num(); i++) Gone[i] = false; }
 	/** `Scale` is the height of this person against the model's. */
 	void Pose(hw::Rig& Rig, const FVector& Anchor, double Scale = 1.0);
+	/** How far the engine has any joint from where its bone should end, cm, as it is on screen now: more than a little and skin is being pulled like gum. */
+	double Stretch(FString& Where) const;
 	UPoseableMeshComponent* Mesh = nullptr; int32 Unknown = 0; double Off = 0; // bones the core does not have; how far the furthest joint is from where the core has it, cm
 private:
 	TArray<int32> Bone, Parent; TArray<FTransform> Ref, Local, Comp; TArray<bool> Gone;

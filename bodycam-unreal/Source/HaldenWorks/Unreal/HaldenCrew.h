@@ -17,6 +17,9 @@ public:
 	/** Told about every piece that is on screen and where it is. */
 	TFunction<void(UPrimitiveComponent*, const FVector&)> Light; int32 Missing = 0;
 
+	/** While this is on, every joint of everybody is measured as the engine draws it. Tell writes down what came of it. */
+	bool bMeasure = false; void Tell() const;
+
 private:
 	struct FLook
 	{
@@ -25,4 +28,5 @@ private:
 	};
 	AActor* Owner = nullptr; USceneComponent* Under = nullptr; const hw::V3* Home = nullptr; TMap<FString, USkeletalMesh*> Models; UStaticMesh* Parts[5] = {}; TArray<TUniquePtr<FLook>> Looks; TUniquePtr<FLook> Own, Shade; // Shade is never seen itself, only its shadow
 	UMaterialInterface* Cloth(const FString& Slot, bool bCamo) const; TUniquePtr<FLook> Make(const FString& Nick, bool bCamo, hw::Rig& Rig, bool bGun); void Dress(FLook& L, bool bCamo); void Place(FLook& L, hw::Body& B, bool bGun); static void Hide(FLook& L);
+	int64 Seen[2] = {}; double Worst[2] = {}; FString Of[2]; // standing, down
 };
