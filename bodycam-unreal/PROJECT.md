@@ -36,6 +36,8 @@ Known faults of the exported building and how they are handled, so nobody hunts 
 
 Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, wall lamps have flat glass. Written but not yet seen on the laptop: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), hanging lamps that swing and one that still burns (`Halden.Bulb`).
 
+**When the picture is blurred or the camera is off:** the game is two libraries (`HaldenWorks`, `HaldenLens`) built one after the other. After a build that failed halfway they do not fit together. The game now notices (`HaldenLensShape`), leaves the camera off and says so in yellow; a build that runs to its end cures it. Close every other Unreal project before building or setting up: 16 GB is not enough for two.
+
 ## The rifle
 
 A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in the web game, so everything about it sits behind switches the comparison tests leave off (`Player::both`, `Body::arm`, `Match::Setup::rifles`). Written and tested in the core; not yet built or seen on the laptop.

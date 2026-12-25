@@ -152,7 +152,7 @@ void AHaldenDirector::BeginPlay()
 	for (int32 i = 0; i < 6; i++) { const FString N = UTF8_TO_TCHAR(Parts[i]); Gun.Add(Piece(*(TEXT("Pistol_") + N), *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), *N, *N), true)); const hw::Json& H = Pistol["parts"][Parts[i]]["home_cm"]; In->Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; }
 	Gun.Add(Piece(TEXT("Pistol_Light"), TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight"), false)); Gun.Add(Piece(TEXT("Pistol_HeldMag"), TEXT("/Game/Halden/Gun/SM_Pistol_Mag.SM_Pistol_Mag"), true));
 	Glass = Gun[6]->CreateDynamicMaterialInstance(1);
-	for (int32 i = 0; i < Halden::FRifle::PARTS; i++) Rifle.Add(Piece(*(FString(TEXT("Rifle_")) + Halden::FRifle::Name(i)), *Halden::FRifle::Path(i), i != Halden::FRifle::Eye && i != Halden::FRifle::Front && i != Halden::FRifle::Light)); RifleGlass = Rifle[Halden::FRifle::Light]->CreateDynamicMaterialInstance(1); Rifle.Add(Piece(TEXT("Rifle_HeldMag"), *Halden::FRifle::Path(Halden::FRifle::Mag), true));
+	for (int32 i = 0; i < Halden::FRifle::PARTS; i++) Rifle.Add(Piece(*(FString(TEXT("Rifle_")) + Halden::FRifle::Name(i)), *Halden::FRifle::Path(i), i != Halden::FRifle::Eye && i != Halden::FRifle::Front && i != Halden::FRifle::Light)); RifleGlass = Rifle[Halden::FRifle::Light]->CreateDynamicMaterialInstance(1); Rifle.Add(Piece(TEXT("Rifle_HeldMag"), *Halden::FRifle::Path(Halden::FRifle::Mag), true)); for (const auto& C : Rifle) if (!C->GetStaticMesh()) G.you->both = false; // not set up yet: a round with pistols, nobody holds thin air
 	for (const auto* L : { &Gun, &Rifle }) for (UStaticMeshComponent* C : *L) { C->SetBoundsScale(3.f); C->bAffectDynamicIndirectLighting = false; }
 	{ TArray<UPrimitiveComponent*> Close; Close.Add(Arms.Get()); for (const auto* L : { &Gun, &Rifle }) for (UStaticMeshComponent* C : *L) Close.Add(C); In->Scope.Open(this, Root, Rifle[Halden::FRifle::Eye].Get(), Close, Keep); }
 	GEngine->Exec(GetWorld(), TEXT("r.SetNearClipPlane 1.0")); // the eyepiece comes within a finger's width of the lens when the rifle kicks
@@ -221,7 +221,7 @@ void AHaldenDirector::Title(float Dt)
 void AHaldenDirector::Press(int32 Button)
 {
 	FInside& I = *In; FHaldenDesk& D = I.Desk; if (!Button) return;
-	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; S.rifles = true; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
+	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; S.rifles = I.Game.you->both; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
 	else if (Button == FHaldenDesk::Leave) Turn(FHaldenDesk::Title); else if (Button == FHaldenDesk::Quit) UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false); else { D.Press(Button); if (Button / 10 * 10 == FHaldenDesk::Lamps) Light(D.bBaked); }
 }
 
@@ -303,7 +303,8 @@ void AHaldenDirector::Lens(float Dt)
 	I.Bright = hw::damp(I.Bright, FMath::Max(I.LightAt(Eye), I.Player->torch.on ? 0.02 : 0.0), 3.0, Dt); L.Mains = FVector3f(float(FMath::Min(Beat / (1.0 + 20.0 * I.Bright), 0.05)), float(FMath::Frac(0.13 * I.Game.time)), 2.4f);
 	// A camera without an iris takes light by the length of the shutter: a thirtieth of a second in the dark corridor, a few hundredths of that by the windows.
 	FPostProcessSettings& P2 = Camera->PostProcessSettings; P2.bOverride_LumenDiffuseColorBoost = P2.bOverride_LumenSkylightLeaking = true; P2.LumenDiffuseColorBoost = FMath::Clamp(Bounce.GetValueOnGameThread(), 1.f, 4.f); P2.LumenSkylightLeaking = FMath::Clamp(Leak.GetValueOnGameThread(), 0.f, 1.f); const double Open = FMath::Clamp(0.0075 / FMath::Max(I.Bright, 0.001), 0.10, 1.0); P2.MotionBlurTargetFPS = Real > 0.f ? 30 : 60; P2.MotionBlurAmount = Real > 0.f ? float(FMath::Lerp(1.0, Open, double(Real))) : 1.f; P2.MotionBlurMax = Real > 0.f ? 8.f : 5.f;
-	I.Game.pipe.band = false; FHaldenLens::Set(L);
+	I.Game.pipe.band = false; static const bool bFits = HaldenLensBuilt() == HaldenLensShape();
+	if (bFits) FHaldenLens::Set(L); else if (GEngine) GEngine->AddOnScreenDebugMessage(7311, 2.f, FColor::Yellow, TEXT("The last build stopped halfway, so the body camera is off. Close the game and run SETUP.bat."));
 }
 
 // ------------------------------------------------------------------ a walk through the building that photographs itself, to be laid beside the same places in the web game (Reference/)

@@ -148,6 +148,8 @@ private:
 };
 
 static TSharedPtr<FHaldenLensExtension, ESPMode::ThreadSafe> GHaldenLens;
+uint32 HaldenLensBuilt() { return HaldenLensShape(); }
+
 void FHaldenLens::Set(const FHaldenLens& Now)
 {
 	check(IsInGameThread()); if (!GEngine) return; if (!GHaldenLens) { GHaldenLens = FSceneViewExtensions::NewExtension<FHaldenLensExtension>(); FCoreDelegates::OnEnginePreExit.AddLambda([] { GHaldenLens.Reset(); }); }

@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'; $Root = (Resolve-Path (Join-Path $PSScriptRoot 
 function Step($t) { Write-Host ''; Write-Host "== $t" -ForegroundColor Cyan }
 function Stop-Here($t) { Write-Host ''; Write-Host $t -ForegroundColor Yellow; exit 1 }
 
+if (Get-Process -Name 'UnrealEditor*' -ErrorAction SilentlyContinue) { Stop-Here 'Unreal is open. Save your work, close every Unreal window (other projects too) and run SETUP again: two at once can use up the memory, and the code cannot be built meanwhile.' }
+
 Step 'Looking for Unreal Engine 5'
 $Found = @()
 if ($Engine) { $Found += [pscustomobject]@{ Version = [version]'99.0'; Path = $Engine; Id = '' } }

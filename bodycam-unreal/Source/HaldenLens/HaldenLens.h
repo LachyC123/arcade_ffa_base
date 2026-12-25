@@ -1,6 +1,7 @@
 // What the game tells the body camera every frame. Picture coordinates run from the bottom left, 0 to 1, as in the web game.
 #pragma once
 #include "CoreMinimal.h"
+#include <cstddef>
 
 struct HALDENLENS_API FHaldenLens
 {
@@ -17,3 +18,14 @@ struct HALDENLENS_API FHaldenLens
 	/** Game thread. Counts from the next frame on. */
 	static void Set(const FHaldenLens& Now);
 };
+
+/** Game and camera are two libraries, built one after the other. When a build stops halfway they no longer agree on what lies where in the numbers above, and the picture comes out blurred.
+ *  So each works out this number for itself: only when both are the same does the game switch the camera on. */
+static constexpr uint32 HaldenLensShape()
+{
+	uint32 N = uint32(sizeof(FHaldenLens));
+	for (const size_t At : { offsetof(FHaldenLens, Time), offsetof(FHaldenLens, Smudge), offsetof(FHaldenLens, Rim), offsetof(FHaldenLens, Dark), offsetof(FHaldenLens, Real), offsetof(FHaldenLens, Every), offsetof(FHaldenLens, Mains), offsetof(FHaldenLens, bCompress),
+		offsetof(FHaldenLens, Height), offsetof(FHaldenLens, Cover), offsetof(FHaldenLens, Band), offsetof(FHaldenLens, Drops), offsetof(FHaldenLens, Faces), offsetof(FHaldenLens, FaceN) }) N = N * 31u + uint32(At);
+	return N;
+}
+HALDENLENS_API uint32 HaldenLensBuilt(); // the camera's
