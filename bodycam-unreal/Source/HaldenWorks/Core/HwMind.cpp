@@ -59,7 +59,7 @@ Mind::Mind(Soldier& s, const Nature& n, Match& match, const Fate* before) : me(s
 	if (before) { if (before->died) { if (n.k[TRIG] + n.k[PUSH] > 1.25) push = clamp(push + 0.2, 0, 1); else { care = clamp(care + 0.22, 0, 1); push = clamp(push - 0.18, 0, 1); } } else if (before->kills) push = clamp(push + 0.12, 0, 1); }
 	const Agreed& p = M.plan[M.side(me)]; plan = chance(0.78) ? p.k : (int)P_FREE;
 	if (plan == P_RUSH) { push = clamp(push + 0.4, 0, 1); care *= 0.5; first = p.at[0]; } else if (plan == P_SLOW) { care = clamp(care + 0.28, 0, 1); push *= 0.7; } else if (plan == P_SPLIT) first = p.at[(size_t)(me.id % 2)];
-	waitTo = plan == P_WAIT ? rand(12, 42) : 0; hunt = rand(34, 74) * (1.35 - push * 0.6); start = rand(0, 0.5); start += plan == P_RUSH ? 0 : rand(0, 2.6) * care; turn = rand(5, 14); dislikes();
+	waitTo = plan == P_BIDE ? rand(12, 42) : 0; hunt = rand(34, 74) * (1.35 - push * 0.6); start = rand(0, 0.5); start += plan == P_RUSH ? 0 : rand(0, 2.6) * care; turn = rand(5, 14); dislikes();
 }
 V3 Mind::base() const { return M.home(1 - M.side(me)); }
 /** A handful of places this one would rather not cross today. Different every round, so the same errand takes another way. */

@@ -26,7 +26,7 @@ std::optional<V3> around(const World& w, const V3& p, double near1, double far1,
 
 // ------------------------------------------------------------ who they are (mind.js)
 enum Trait { PUSH, CARE, SLY, PACK, TRIG, TRAITS };
-enum Plan { P_FREE, P_SPLIT, P_RUSH, P_SLOW, P_WAIT, PLANS };
+enum Plan { P_FREE, P_SPLIT, P_RUSH, P_SLOW, P_BIDE, PLANS };
 constexpr double PLAN0[PLANS] = {3, 1.6, 1.1, 1.4, 1};
 struct Nature { double k[TRAITS] = {}, hand = 0; Manner man; static Nature make(int known); };
 /** How the last round went for somebody. */
