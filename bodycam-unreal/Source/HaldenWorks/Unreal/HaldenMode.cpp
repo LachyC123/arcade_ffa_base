@@ -101,7 +101,7 @@ void AHaldenController::BeginPlay() { Super::BeginPlay(); bShowMouseCursor = fal
 void AHaldenController::HaldenPicture(int32 On) { if (AHaldenDirector* D = Director(this)) D->bPicture = On != 0; }
 void AHaldenController::HaldenReal(float Much) { if (AHaldenDirector* D = Director(this)) D->Real = FMath::Clamp(Much, 0.f, 1.f); }
 // The glass of the camera: how much of the room it takes in from top to bottom, and how much it bends straight lines doing so. The web game has 80 and 0.42.
-static TAutoConsoleVariable<float> LensHigh(TEXT("Halden.LensHigh"), 84.f, TEXT("Degrees the body camera sees from top to bottom")), LensBend(TEXT("Halden.LensBend"), 0.58f, TEXT("How much the glass of the body camera bends straight lines")), LensRim(TEXT("Halden.LensRim"), 1.f, TEXT("How much of the inside of the lens shows as a dark round edge: 0 nothing, 1 the corners, 2 a good deal more"));
+static TAutoConsoleVariable<float> LensHigh(TEXT("Halden.LensHigh"), 85.f, TEXT("Degrees the body camera sees from top to bottom")), LensBend(TEXT("Halden.LensBend"), 0.62f, TEXT("How much the glass of the body camera bends straight lines")), LensRim(TEXT("Halden.LensRim"), 1.3f, TEXT("How much of the inside of the lens shows as a dark round edge: 0 nothing, 1 the corners, 2 a good deal more"));
 void AHaldenController::HaldenFrames(float PerSecond) { if (AHaldenDirector* D = Director(this)) D->Frames = PerSecond < 5.f ? 0.f : FMath::Min(PerSecond, 120.f); }
 void AHaldenController::HaldenLight(int32 Baked) { if (AHaldenDirector* D = Director(this)) D->Light(Baked != 0); }
 void AHaldenController::HaldenAt(float X, float Y, float Facing) { if (AHaldenDirector* D = Director(this)) D->StandAt(X, Y, Facing); }

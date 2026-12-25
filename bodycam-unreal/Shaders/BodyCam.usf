@@ -136,7 +136,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	if (Cover.z > 0.001) { // face down on the floor: out of focus, and dark apart from the lifted edge
 		float open = smoothstep(0.12, 0.62, dot(c * float2(res.x / res.y, 1.0), Cover.xy)), shut = Cover.z * (1.0 - 0.72 * open); col = lerp(col, bloom, Cover.z * 0.9) * lerp(1.0, 0.02, shut);
 	}
-	float ev = Exposure.Load(int3(0, 0, 0)).r, exposure = 0.27 / exp2(ev * lerp(0.80, 0.92, smoothstep(-4.0, 1.0, ev))); // dark rooms stay dark
+	float ev = Exposure.Load(int3(0, 0, 0)).r, exposure = 0.27 / exp2(ev * lerp(lerp(0.80, 0.87, Real), 0.92, smoothstep(-4.0, 1.0, ev))); // dark rooms stay dark
 	float around = log2(max(dot(pic(Local, uvG).rgb, lw) / Around, 1e-4)); exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
 	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev), most = 9.0 * exp2(ev); g1 = max(g1 - lift, 0.0); g2 = max(g2 - lift, 0.0); g1 /= 1.0 + lumOf(g1) / most; g2 /= 1.0 + lumOf(g2) / most; // what the glass throws back of a bright window: a veil, never a coloured patch
 	col += g1 * float3(0.0030, 0.0035, 0.0034) + g2 * float3(0.0029, 0.0026, 0.0027); col *= exposure * exp2(-Dazed);
