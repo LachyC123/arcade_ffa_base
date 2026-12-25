@@ -7,7 +7,7 @@ public class HaldenWorks : ModuleRules
 		// Core/ is plain C++ that knows nothing about Unreal, so it is compiled without Unreal's shared headers and one file at a time.
 		PCHUsage = PCHUsageMode.NoPCHs; bUseUnity = false; CppStandard = CppStandardVersion.Cpp20;
 		PublicIncludePaths.Add(ModuleDirectory);
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AudioMixer" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "HaldenLens", "RenderCore", "RHI", "Slate", "SlateCore", "PhysicsCore" });
 		Quiet(this, "ShadowVariableWarningLevel"); Quiet(this, "UnsafeTypeCastWarningLevel");
 	}

@@ -104,8 +104,8 @@ HwLook hwBlood(FMaterialPixelParameters Parameters, float2 uv0, float now, HW_T 
 	HwLook o; HwStain B; B.kind = hwGiven(0); B.cell = float3(hwGiven(1), hwGiven(2), hwGiven(3)); B.seed = hwGiven(4); B.birth = hwGiven(5); B.rate = hwGiven(6); B.much = hwGiven(7); B.size = max(float2(hwGiven(8), hwGiven(9)), 0.001); B.now = now;
 	float2 q = float2(uv0.x * 2.0 - 1.0, 1.0 - uv0.y * 2.0), m = q * B.size * 0.5; B.foot = max(length(DDX(m)), length(DDY(m))); float h = hwFilm(q, B, T, S, G, Gs), dry = B.kind > 2.5 ? 0.86 : saturate((now - B.birth) / 110.0) * (B.kind > 0.5 && B.kind < 1.5 ? 0.25 : 1.0);
 	// Blood only lets deep red through. What shows is the ground seen through the film, plus the film itself.
-	float3 thr = exp(-lerp(float3(3.3, 13.0, 14.5), float3(4.1, 9.5, 10.0), dry) * h); float al = 1.0 - thr.g; float3 film = lerp(float3(0.050, 0.0022, 0.0019), float3(0.026, 0.0036, 0.0026), dry) * smoothstep(0.05, 0.7, h);
+	float3 thr = exp(-lerp(float3(3.3, 13.0, 14.5), float3(4.1, 9.5, 10.0), dry) * h); float al = 1.0 - thr.g; float3 film = lerp(float3(0.021, 0.0016, 0.0014), float3(0.014, 0.0032, 0.0024), dry) * smoothstep(0.05, 0.7, h);
 	float e = max(0.0013, B.foot), H = B.kind > 0.5 && B.kind < 1.5 ? 0.0052 : 0.0010; float2 dq = 2.0 * e / B.size, g = float2(hwFilm(q + float2(dq.x, 0.0), B, T, S, G, Gs), hwFilm(q + float2(0.0, dq.y), B, T, S, G, Gs)) - h; g *= H / e;
-	o.color = (film * smoothstep(0.02, 0.22, h) + float3(0.24 * saturate(thr.r - thr.g), 0.0, 0.0)) / max(al, 0.05); o.alpha = h < 0.012 ? 0.0 : saturate(al * 1.02); o.rough = lerp(lerp(0.24, 0.07, smoothstep(0.1, 0.6, h)), 0.52, dry * dry); o.metal = 0.0; o.spec = 0.5; o.shade = 1.0;
+	o.color = (film * smoothstep(0.02, 0.22, h) + float3(0.085 * saturate(thr.r - thr.g), 0.0, 0.0)) / max(al, 0.05); o.alpha = h < 0.012 ? 0.0 : saturate(al * 1.02); o.rough = lerp(lerp(0.24, 0.07, smoothstep(0.1, 0.6, h)), 0.52, dry * dry); o.metal = 0.0; o.spec = 0.5; o.shade = 1.0;
 	o.normal = normalize(normalize(Parameters.TangentToWorld[2]) - normalize(Parameters.TangentToWorld[0]) * g.x + normalize(Parameters.TangentToWorld[1]) * g.y); return o;
 }

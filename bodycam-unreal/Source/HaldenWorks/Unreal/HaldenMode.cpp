@@ -3,6 +3,7 @@
 #include "HaldenCrew.h"
 #include "HaldenHud.h"
 #include "HaldenLens.h"
+#include "HaldenSound.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -51,7 +52,7 @@ struct FHaldenHost : hw::Host
 };
 struct AHaldenDirector::FInside
 {
-	FHaldenHost Host; hw::Audio Audio; hw::Air Fx; hw::Rules Game{ Host, Audio, Fx }; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
+	FHaldenHost Host; TSharedRef<hw::Sound, ESPMode::ThreadSafe> Audio = MakeShared<hw::Sound, ESPMode::ThreadSafe>(48000.0); hw::Air Fx; hw::Rules Game{ Host, *Audio, Fx }; hw::Voices Mouths{ Game, *Audio }; std::vector<hw::V3> Hum; const hw::Zone* Zone = nullptr; double Cover = 0; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
 	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Flashes = 0, ShotAt = -1; // of the match that photographs itself
 	struct FDriver { size_t K = 0, At = 0; int32 Goal = -1, N = 0; hw::World::Path Way; } Driver; hw::Input Drive(); void Beside(); hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
@@ -118,7 +119,7 @@ void AHaldenDirector::BeginPlay()
 {
 	Super::BeginPlay(); In = MakeShared<FInside>(); In->Host.Me = this; hw::dice.s = FPlatformTime::Cycles();
 	TArray<uint8> Raw; if (!FFileHelper::LoadFileToArray(Raw, *DataFile(TEXT("data/people.hwb"))) || !In->Game.people.load(std::vector<uint8_t>(Raw.GetData(), Raw.GetData() + Raw.Num()))) { UE_LOG(LogHalden, Error, TEXT("Cannot read data/people.hwb")); return; }
-	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); { const hw::Json& P = Layout["probes"]; In->GX = P["x0"].n(); In->GY = P["y0"].n(); In->DX = P["dx"].n(1); In->DY = P["dy"].n(1); In->NX = int32(P["nx"].n()); In->NY = int32(P["ny"].n()); FFileHelper::LoadFileToArray(In->Grid, *DataFile(TEXT("data/probes.bin"))); for (const hw::Json& L : Layout["lamps"].list) In->Lamps.Add({ FVector(L["x"].n(), -L["y"].n(), L["z"].n()) * 100.0, L["on"].n() == 1 }); } In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
+	const hw::Json Layout = ReadJson(TEXT("data/layout.json")); { const hw::Json& P = Layout["probes"]; In->GX = P["x0"].n(); In->GY = P["y0"].n(); In->DX = P["dx"].n(1); In->DY = P["dy"].n(1); In->NX = int32(P["nx"].n()); In->NY = int32(P["ny"].n()); FFileHelper::LoadFileToArray(In->Grid, *DataFile(TEXT("data/probes.bin"))); for (const hw::Json& L : Layout["lamps"].list) { In->Lamps.Add({ FVector(L["x"].n(), -L["y"].n(), L["z"].n()) * 100.0, L["on"].n() == 1 }); if (L["on"].n() != 0) In->Hum.push_back(hw::V3(L["x"].n(), L["z"].n(), -L["y"].n())); } } In->Game.world.load(Layout); In->Doors = std::make_unique<hw::Doors>(In->Game, Layout); In->Game.doors = In->Doors.get();
 	const auto Body = In->Game.people.bodies.find("Arms"); if (Body == In->Game.people.bodies.end()) { UE_LOG(LogHalden, Error, TEXT("No arms in people.hwb")); return; }
 	hw::Rules& G = In->Game; G.you = std::make_unique<hw::Player>(G, Body->second); In->Player = G.me = G.you.get(); G.you->shell = std::make_unique<hw::Fallen>(G, "Officer", true);
 	G.kits[0] = { { "Officer", true, false, 0 }, { "Soldier3", true, true, 0 }, { "Soldier1", true, false, 0 }, { "Soldier2", true, false, 0 } }; G.kits[1] = { { "Soldier3", true, true, 1 }, { "Soldier1", true, false, 1 }, { "Soldier2", true, false, 1 }, { "Soldier3", true, true, 1 }, { "Soldier1", true, false, 1 } };
@@ -144,13 +145,18 @@ void AHaldenDirector::BeginPlay()
 		UDecalComponent* D = NewObject<UDecalComponent>(this); D->SetupAttachment(Root); D->DecalSize = FVector(12, 115, 115); D->SetDecalMaterial(M); D->SetFadeScreenSize(0.f); D->SetWorldLocationAndRotation(Halden::Spot(hw::SITES[i].p), FRotator(-90.0, FMath::RadiansToDegrees(i ? 1.45 : -0.12), 0.0)); D->RegisterComponent(); AddInstanceComponent(D); D->SetVisibility(false); Marks.Add(D);
 	}
 
+	{
+		hw::Bank Real, Made; Made.wide = true; auto Read = [](hw::Bank& B, const TCHAR* Name) { TArray<uint8> F; const bool bOk = FFileHelper::LoadFileToArray(F, *DataFile(Name)) && B.load(std::vector<uint8_t>(F.GetData(), F.GetData() + F.Num())); if (!bOk) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), Name); return bOk; }; const double T0 = FPlatformTime::Seconds();
+		if (Read(Real, TEXT("data/bank.bin")) && Read(Made, TEXT("data/made.bin"))) In->Audio->open(Real, Made); if (Read(In->Mouths.people, TEXT("data/voice.bin"))) G.talk = &In->Mouths; In->Audio->luck.s = FPlatformTime::Cycles(); In->Audio->world = &G.world; In->Audio->shotNear = [this](const hw::V3& P) { In->Mouths.shot(P); };
+		Speaker = NewObject<UHaldenSound>(this); Speaker->From = In->Audio; Speaker->SetupAttachment(Root); Speaker->RegisterComponent(); Speaker->Start(); UE_LOG(LogHalden, Display, TEXT("Sound: %d kinds, %d voices, unpacked in %.0f ms"), int32(Real.s.size() + Made.s.size()), int32(In->Mouths.people.v.size()), (FPlatformTime::Seconds() - T0) * 1000.0);
+	}
 	In->bReady = true; In->Desk.Load(); for (int32 i = 0; i < 5; i++) In->Desk.Unit += TEXT("0123456789ABCDEF")[FMath::RandRange(0, 15)]; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetViewTarget(this); AddTickPrerequisiteActor(PC); }
 	const TCHAR* Line = FCommandLine::Get(); const bool bTour = FParse::Param(Line, TEXT("HaldenTour")), bWatch = FParse::Param(Line, TEXT("HaldenWatch"));
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && !bTour) { SAssignNew(In->Sheet, SHaldenSheet); In->Sheet->Draw = [this](FHaldenPen& P) { if (!In || !In->bReady) return; if (const APlayerController* PC = GetWorld()->GetFirstPlayerController()) { float X = -1.f, Y = -1.f; if (In->Desk.Page != FHaldenDesk::Play && PC->GetMousePosition(X, Y)) { FVector2D S; GetWorld()->GetGameViewport()->GetViewportSize(S); In->Desk.Mouse = S.X > 1 ? FVector2f(X / float(S.X) * P.W, Y / float(S.Y) * P.H) : FVector2f(-1, -1); } } In->Desk.Paint(P, In->Game); In->Desk.Hot = P.Hot; }; V->AddViewportWidgetContent(In->Sheet.ToSharedRef(), 10); }
 	Turn(FHaldenDesk::Title); Light(FParse::Param(Line, TEXT("HaldenBaked")) || (In->Desk.bBaked && !bTour)); if (bTour) StartTour(true); else if (bWatch) StartWatch(true);
 	UE_LOG(LogHalden, Display, TEXT("Halden Works is running: %d doors, %d people in the file"), (int32)In->Doors->all.size(), (int32)In->Game.people.bodies.size());
 }
-void AHaldenDirector::EndPlay(const EEndPlayReason::Type Why) { FHaldenLens Off; Off.bOn = false; FHaldenLens::Set(Off); if (In && In->Sheet) { In->Sheet->Draw = nullptr; if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->RemoveViewportWidgetContent(In->Sheet.ToSharedRef()); } In.Reset(); Super::EndPlay(Why); }
+void AHaldenDirector::EndPlay(const EEndPlayReason::Type Why) { FHaldenLens Off; Off.bOn = false; FHaldenLens::Set(Off); if (Speaker) Speaker->Stop(); if (In && In->Sheet) { In->Sheet->Draw = nullptr; if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->RemoveViewportWidgetContent(In->Sheet.ToSharedRef()); } In.Reset(); Super::EndPlay(Why); }
 
 void AHaldenDirector::StandAt(double X, double Y, double FacingDeg, double PitchDeg)
 {
@@ -172,7 +178,7 @@ void AHaldenDirector::Turn(int32 Page)
 {
 	FHaldenDesk& D = In->Desk; D.Page = FHaldenDesk::EPage(Page); D.Hot = 0; D.Mouse = FVector2f(-1, -1);
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { const bool bPlay = Page == FHaldenDesk::Play; PC->SetShowMouseCursor(!bPlay); if (bPlay) PC->SetInputMode(FInputModeGameOnly()); else { FInputModeGameAndUI M; M.SetHideCursorDuringCapture(false); M.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); PC->SetInputMode(M); } PC->FlushPressedKeys(); }
-	if (Page == FHaldenDesk::Title) Scene();
+	if (Page == FHaldenDesk::Title) { In->Mouths.clear(); In->Audio->still(); Scene(); }
 }
 /** Three of them waiting in the hall behind the menu. */
 void AHaldenDirector::Scene()
@@ -212,10 +218,18 @@ void AHaldenDirector::Tick(float Dt)
 	else if (I.Stop >= 0 && I.Stop < I.Stops.Num()) K.aim = I.Stops[I.Stop].bAim;
 	else if (I.WatchAt > 0 && D.Page == FHaldenDesk::Play) K = I.Drive();
 	if (D.Page == FHaldenDesk::Pause || D.Page == FHaldenDesk::Report) Lens(0.f); // the last picture stays
-	else { if (D.Page == FHaldenDesk::Title) Title(Step); else I.Game.step(Step, K); I.Fx.update(Step); if (D.Page != FHaldenDesk::Title) I.Beside(); if (D.Page != FHaldenDesk::Report) Show(Step); Faces(); Lens(Step); }
+	else { if (D.Page == FHaldenDesk::Title) Title(Step); else I.Game.step(Step, K); I.Fx.update(Step); if (D.Page != FHaldenDesk::Title) I.Beside(); if (D.Page != FHaldenDesk::Report) Show(Step); Faces(); Lens(Step); } Listen(Step);
 	if (I.Stop >= 0) Tour(Dt); if (I.WatchAt >= 0) Watch(Dt);
 }
 
+/** What the microphone on the chest gets to hear. */
+void AHaldenDirector::Listen(float Dt)
+{
+	FInside& I = *In; hw::Rules& G = I.Game; hw::Sound& A = *I.Audio; const bool bPlay = I.Desk.Page == FHaldenDesk::Play; A.desk.paused = I.Desk.Page == FHaldenDesk::Pause; if (I.Desk.Page == FHaldenDesk::Pause) return; A.volume = I.Desk.Loud; I.Mouths.title = !bPlay;
+	I.Zone = G.world.zoneAt(G.cam.p, I.Zone); const hw::V3* Near = nullptr; double Best = 1e9; for (const hw::V3& L : I.Hum) if (const double D = L.dist2(G.cam.p); D < Best) { Best = D; Near = &L; }
+	const hw::Player& P = *G.me; const double Over = !bPlay ? 0.0 : P.dead ? 0.85 * (G.match && G.match->watch ? G.match->lens.cover : P.shell ? P.shell->cam.cover : 0.0) : P.onCase ? 0.7 : P.wiping > 0 ? 0.8 : 0.0;
+	I.Cover = hw::damp(I.Cover, Over, 16, Dt); A.update(Dt, G.cam, I.Zone->name, Near, I.Cover, bPlay && !P.dead ? P.armsBusy() : 0.0); I.Mouths.update(Dt);
+}
 void AHaldenDirector::Show(float Dt)
 {
 	FInside& I = *In; hw::Player& P = *I.Player; hw::Rules& G = I.Game; const bool bTitle = I.Desk.Page == FHaldenDesk::Title, bArms = P.showArms && !bTitle && !I.Close && !I.bMark; const FVector Eye = Halden::Spot(G.cam.p); Camera->SetWorldLocationAndRotation(Eye, Halden::View(G.cam.q));
@@ -288,7 +302,7 @@ void AHaldenDirector::Tour(float Dt)
 }
 
 // ------------------------------------------------------------------ a match that plays itself, for looking at the soldiers: you stand where you start and see it through, first your own camera, then theirs
-void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->bMark = false; In->Flashes = 0; In->ShotAt = -1; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; }
+void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->bMark = false; In->Flashes = 0; In->ShotAt = -1; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; In->Audio->desk.mute = true; In->Audio->desk.tape.reserve(48000 * 2 * 130); In->Audio->desk.taping = true; }
 /** Somebody at the controls while nobody is: walks from place to place, aims at who comes into view, fires, reloads. Only here; the others in the match think for themselves as always. */
 hw::Input AHaldenDirector::FInside::Drive()
 {
@@ -320,5 +334,5 @@ void AHaldenDirector::Watch(float Dt)
 	if (!bWas && I.WatchAt % 6 == 1) { double Most = 0; for (const hw::Air::Stain& X : I.Fx.stains) if (X.on && X.w * X.h > Most) { Most = X.w * X.h; I.MarkAt = X.p; I.MarkOut = X.z; I.bMark = true; } if (I.bMark) UE_LOG(LogHalden, Display, TEXT("Watch: the largest stain is %.2f m2, %d made so far"), Most, I.Fx.stainsN); }
 	if (!bWas && !I.bMark && (I.WatchAt % 6 == 3 || I.WatchAt % 6 == 1) && I.Fx.holesN > 0) { const hw::Air::Hole& X = I.Fx.holes[(I.Fx.holesN - 1) % hw::Air::HOLES]; if (X.on) { I.MarkAt = X.p; I.MarkOut = X.q * hw::V3(0, 0, 1); I.bMark = true; } }
 	if (!bWas && !I.bMark && I.WatchAt > 0 && I.Game.match) { std::vector<hw::Person*> L; for (hw::Person* X : I.Game.crowd) if (!X->retired && X->flesh() && X != I.Player) L.push_back(X); if (!L.empty()) { I.Close = L[size_t(I.WatchAt * 7 / 2) % L.size()]; I.Side = (I.WatchAt / 2) % 3 * 1.1 - 0.5; } } I.bCut = true;
-	if (++I.WatchAt > 44 || I.Desk.Page == FHaldenDesk::Report) { I.WatchAt = -1; I.Close = nullptr; I.bMark = false; I.Crew.Tell(); I.Air.Check(this); UE_LOG(LogHalden, Display, TEXT("Watch done: Saved/HaldenWatch")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }
+	if (++I.WatchAt > 44 || I.Desk.Page == FHaldenDesk::Report) { I.WatchAt = -1; I.Close = nullptr; I.bMark = false; I.Crew.Tell(); I.Air.Check(this); { hw::Desk& T = I.Audio->desk; T.taping = false; FPlatformProcess::Sleep(0.1f); TArray<float> X; X.Append(T.tape.data(), int32(T.tape.size())); T.tape.clear(); T.mute = false; UHaldenSound::Save(FPaths::ProjectSavedDir() / TEXT("HaldenWatch/sound.wav"), X, 48000); UE_LOG(LogHalden, Display, TEXT("Sound: %.0f s kept, never found: %s"), X.Num() / 96000.0, UTF8_TO_TCHAR(I.Audio->missing.c_str())); } UE_LOG(LogHalden, Display, TEXT("Watch done: Saved/HaldenWatch")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }
 }

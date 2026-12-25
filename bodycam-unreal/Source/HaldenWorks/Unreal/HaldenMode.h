@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HaldenMode.generated.h"
 
-class UCameraComponent; class UPoseableMeshComponent; class USpotLightComponent; class UMaterialInstanceDynamic; class UStaticMeshComponent; class UMaterialParameterCollection; class UDecalComponent;
+class UCameraComponent; class UPoseableMeshComponent; class USpotLightComponent; class UMaterialInstanceDynamic; class UStaticMeshComponent; class UMaterialParameterCollection; class UDecalComponent; class UHaldenSound;
 
 UCLASS()
 class AHaldenMode : public AGameModeBase
@@ -66,8 +66,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UObject>> Keep; // clothes, models and pictures that must be there the moment they are needed
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bomb; // box, what is wired to it, its lamp
 	UPROPERTY() TArray<TObjectPtr<UDecalComponent>> Marks; // A and B on the floor
+	UPROPERTY() TObjectPtr<UHaldenSound> Speaker;
 
 	UStaticMeshComponent* Piece(const TCHAR* Name, const TCHAR* Path, bool bShadow);
-	void Show(float Dt); void Lens(float Dt); void Tour(float Dt); void Watch(float Dt); void Faces();
+	void Show(float Dt); void Lens(float Dt); void Listen(float Dt); void Tour(float Dt); void Watch(float Dt); void Faces();
 	void Turn(int32 Page); void Press(int32 Button); void Scene(); void Title(float Dt);
 };

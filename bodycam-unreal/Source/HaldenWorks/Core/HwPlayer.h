@@ -42,6 +42,7 @@ public:
 
 	Player(Game& game, const BodyData& arms);
 	void reset(const V3& at = V3(0, 0, 6), double yaw0 = 0);
+	double armsBusy() const { return busyArms; }
 	void shock(double k) { stress = clamp(stress + k, 0, 1); sinceDanger = 0; }
 	V3 aimAt() const override { return {eye.x, eye.y - 0.10, eye.z}; } double crouching() const override { return crouch; } bool torchOn() const override { return torch.on; } double facing() const override { return yaw + PI; } void patted(Person&) override { tapped(); } Body* flesh() override { return shell ? shell->flesh() : nullptr; }
 	Struck hitTest(const V3& o, const V3& d, double reach) const;
