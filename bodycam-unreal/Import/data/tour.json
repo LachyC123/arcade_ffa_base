@@ -14,5 +14,8 @@
 {"name": "31_window_side", "x": -9.0, "y": 5.1, "facing": 45, "pitch": -12, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
 {"name": "32_glass_floor", "x": -8.6, "y": 6.4, "facing": 90, "pitch": -48, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
 {"name": "33_card", "x": 6.4, "y": 11.6, "facing": 0, "pitch": -58, "torch": 0, "aim": 0, "baked": 0, "shoot": 0},
-{"name": "34_bay_wall", "x": 18, "y": 40, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0}
+{"name": "34_bay_wall", "x": 18, "y": 40, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
+{"name": "35_corner", "x": 23.6, "y": 37.2, "facing": 218, "pitch": 22, "torch": 0, "aim": 0, "baked": 0},
+{"name": "36_wall_foot", "x": 23.2, "y": 36.6, "facing": 180, "pitch": -26, "torch": 0, "aim": 0, "baked": 0},
+{"name": "37_gate", "x": 15.2, "y": 4.0, "facing": 160, "pitch": 0, "torch": 0, "aim": 0, "baked": 0}
 ]}

@@ -404,6 +404,10 @@ def room_light(x, y):
     """x east, y north, metres: the light arriving from six sides, as the web game baked it."""
     p = L['probes']; fx, fy = min(max((x - p['x0']) / p['dx'], 0), p['nx'] - 1.001), min(max((y - p['y0']) / p['dy'], 0), p['ny'] - 1.001); i, j = int(fx), int(fy); a, b = fx - i, fy - j; o = [(j * p['nx'] + i) * 18, (j * p['nx'] + i + 1) * 18, ((j + 1) * p['nx'] + i) * 18, ((j + 1) * p['nx'] + i + 1) * 18]; w = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b]
     return [sum(PROBES[o[k] + s] * w[k] for k in range(4)) for s in range(18)]
+# The outer walls of the level stop where the room behind them stops, so the building was open at its corners, beside the big gate and under the edges of the roofs. The baked light of the web game never noticed; a real sun shines in.
+# Posts and bands that close it: from x, to x, from y, to y, from z, to z, in metres.
+CLOSED = ((26.02, 26.42, -.59, -.02, -.3, 8.3), (26.02, 26.42, 34.0, 34.49, -.3, 8.3), (26.02, 26.42, 44.02, 44.37, -.3, 5.3), (6.02, 6.37, -7.37, -7.02, -.3, 3.5), (-6.37, -6.02, -7.37, -7.02, -.3, 3.5), (-10.7, -10.02, -.42, -.02, -.3, 3.5), (-10.7, -10.02, 34.02, 34.62, -.3, 3.5),
+          (-3.12, -2.77, 42.02, 42.37, -.3, 3.5), (9.68, 10.23, 44.02, 44.42, -.3, 5.3), (13.6, 14.0, -.59, -.25, -.3, 4.2), (18.0, 18.4, -.59, -.25, -.3, 4.2), (14.0, 18.0, -.59, -.25, 3.8, 4.2), (26.02, 26.42, -.02, 34.0, 8.01, 8.3), (26.02, 26.42, 34.49, 44.02, 5.01, 5.3), (6.02, 6.37, -7.02, -.25, 3.21, 3.5), (-6.02, 6.02, -7.37, -7.02, 3.21, 3.5))
 def job_map():
     path = GAME + '/Maps/HaldenWorks'; lev = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); act = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); V, R = unreal.Vector, unreal.Rotator
     if load(path): lev.load_level(path); [act.destroy_actor(a) for a in act.get_all_level_actors() if a.actor_has_tag('Halden')]
@@ -424,6 +428,8 @@ def job_map():
         put(c, cast_shadow=not thin and m['mat'] != 'ground', cast_shadow_as_two_sided=True)
         if thin: c.set_collision_enabled(enum('CollisionEnabled', 'NO_COLLISION')); put(c, affect_distance_field_lighting=False)
         else: c.set_collision_profile_name('BlockAll')
+    for i, (x0, x1, y0, y1, z0, z1) in enumerate(CLOSED):
+        a, c = stand(load('/Engine/BasicShapes/Cube'), f'Closed_{i}', 'Building/outside', ['ext'], V((x0 + x1) * 50, -(y0 + y1) * 50, (z0 + z1) * 50)); a.set_actor_scale3d(V(x1 - x0, y1 - y0, z1 - z0)); c.set_material(0, load(GAME + '/Mat/MI_ext_room')); c.set_collision_profile_name('BlockAll')
     say('building stands')
     for i, p in enumerate(L['props']):
         mesh = load(f'{GAME}/Props/SM_{p["n"]}')
