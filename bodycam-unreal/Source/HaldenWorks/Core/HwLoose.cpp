@@ -163,7 +163,11 @@ void Panes::update(double dt) {
 	if (!live) return; bool any = false; for (Bit& o : bits) {
 		if (!o.on) continue; any = true; if (o.wait > 0) { o.wait -= dt; continue; } o.v.y -= 9.8 * dt; o.v.mul(std::exp(-dt * 0.35)); const double l = o.v.len() * dt; Hit H; if (l > 1e-4) H = g.host.ray(o.p, normV(o.v), l + 0.004); if (!H.yes && o.p.y + o.v.y * dt < 0.004) { H.yes = true; H.p = {o.p.x, 0.004, o.p.z}; H.n = {0, 1, 0}; }
 		if (H.yes) {
-			const V3 N = H.n; const double hard = -o.v.dot(N); o.p = H.p.with(N, 0.004); if (hard > 1.2 && rnd() < 0.3) g.audio.play("glass", {.gain = clamp(hard * 0.07, 0.05, 0.4), .pos = o.p, .wet = 0.8, .rate = rand(0.85, 1.3)}); o.v.addK(N, hard * 1.18).mul(0.45); o.w *= 0.4; o.n++;
+			const V3 N = H.n; const double hard = -o.v.dot(N); o.p = H.p.with(N, 0.004);
+			if (tips && N.y > 0.6 && o.p.y > 0.05) { // on a window bar or the edge of a table: with too little under it, it tips over the side
+				static const V3 WAY[4] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}}; bool bare[4]; int n = 0; for (int k = 0; k < 4; k++) n += bare[k] = !g.host.ray(o.p + WAY[k] * 0.055 + V3(0, 0.03, 0), {0, -1, 0}, 0.08).yes;
+				if (n >= 2) { int k = (int)(rnd() * 4) % 4; while (!bare[k]) k = (k + 1) % 4; const V3 d = WAY[k]; o.p.addK(d, 0.015); o.v = d * rand(0.4, 0.9) + V3(0, rand(0.1, 0.35), 0); o.ax = V3(0, 1, 0).cross(d); o.w = rand(4, 11); if (rnd() < 0.3) g.audio.play("glass", {.gain = 0.12, .pos = o.p, .wet = 0.8, .rate = rand(1.0, 1.4)}); continue; }
+			} if (hard > 1.2 && rnd() < 0.3) g.audio.play("glass", {.gain = clamp(hard * 0.07, 0.05, 0.4), .pos = o.p, .wet = 0.8, .rate = rand(0.85, 1.3)}); o.v.addK(N, hard * 1.18).mul(0.45); o.w *= 0.4; o.n++;
 			if (N.y > 0.6) { const V3 f = o.q * normV((o.t[1] - o.t[0]).cross(o.t[2] - o.t[0])); o.q = Q4::between(f, {0, f.y < 0 ? -1.0 : 1.0, 0}) * o.q; if (hard < 0.9 || o.n > 4) o.on = false; }
 		} else { o.p.addK(o.v, dt); o.q = Q4::axis(o.ax, o.w * dt) * o.q; }
 		if (o.p.y < -4) o.on = false;

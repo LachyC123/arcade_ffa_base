@@ -28,7 +28,7 @@ public:
 	struct Pane { std::vector<Tri> t; V3 lo, hi; bool alongX = false, whole = false, gone = false; double at = 0; int holes = 0, mark = -1; }; // alongX: it faces along x, and `at` is where on x
 	struct Bit { V3 p, v, ax; Q4 q; double w = 0, wait = 0; Tri t; int n = 0; bool on = false; };
 	struct Mark { V3 p; bool alongX = false, on = false; double roll = 0, s = 0; };
-	std::vector<Pane> list; std::vector<Bit> bits; std::vector<Tri> stay; Mark marks[MARKS]; int bi = 0, wi = 0; bool live = false; int changed = 1; // `changed` goes up when a pane is gone or back
+	std::vector<Pane> list; std::vector<Bit> bits; std::vector<Tri> stay; Mark marks[MARKS]; int bi = 0, wi = 0; bool live = false, tips = true; int changed = 1; // `changed` goes up when a pane is gone or back; tips: pieces do not come to rest on a window bar, as they do in the web game
 	Panes(Game& game, const Json& L); void reset(); void cross(const V3& o, const V3& dir, double far1); void hit(Pane& p, const V3& at, const V3& dir, bool force = false); void blast(const V3& p); void update(double dt);
 private:
 	Game& g; void send(const Tri& T, const V3& at, const V3& dir); void hang(const Tri& T) { if ((int)stay.size() < HANG) stay.push_back(T); }

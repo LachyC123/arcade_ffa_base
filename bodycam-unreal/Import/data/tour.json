@@ -1,4 +1,4 @@
-{"note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1.",
+{"note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1.",
 "stops": [
 {"name": "01_lobby", "x": 0.4, "y": -4.2, "facing": 0, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
 {"name": "02_corridor", "x": -1.5, "y": 2.0, "facing": 0, "pitch": -2, "torch": 0, "aim": 0, "baked": 0},
@@ -7,5 +7,11 @@
 {"name": "05_hall_aim", "x": 13.0, "y": 8.0, "facing": 10, "pitch": 0, "torch": 0, "aim": 1, "baked": 0},
 {"name": "06_hall_back", "x": 20.0, "y": 30.5, "facing": 150, "pitch": -3, "torch": 0, "aim": 0, "baked": 0},
 {"name": "07_washroom", "x": -0.5, "y": 36.5, "facing": -80, "pitch": -4, "torch": 1, "aim": 1, "baked": 0},
-{"name": "08_bay", "x": 23.0, "y": 36.5, "facing": 55, "pitch": -2, "torch": 0, "aim": 0, "baked": 0}, {"name": "20_heap", "x": 8.0, "y": 21.8, "facing": -37, "pitch": -12, "torch": 0, "aim": 0, "baked": 0}, {"name": "21_heap_close", "x": 9.2, "y": 23.9, "facing": -33, "pitch": -32, "torch": 1, "aim": 0, "baked": 0}
+{"name": "08_bay", "x": 23.0, "y": 36.5, "facing": 55, "pitch": -2, "torch": 0, "aim": 0, "baked": 0},
+{"name": "20_heap", "x": 8.0, "y": 21.8, "facing": -37, "pitch": -12, "torch": 0, "aim": 0, "baked": 0},
+{"name": "21_heap_close", "x": 9.2, "y": 23.9, "facing": -33, "pitch": -32, "torch": 1, "aim": 0, "baked": 0},
+{"name": "30_window", "x": -8.5, "y": 6.5, "facing": 90, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "shoot": 5},
+{"name": "31_window_side", "x": -9.0, "y": 5.1, "facing": 45, "pitch": -12, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
+{"name": "32_glass_floor", "x": -8.6, "y": 6.4, "facing": 90, "pitch": -48, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
+{"name": "33_card", "x": 6.4, "y": 11.6, "facing": 0, "pitch": -58, "torch": 0, "aim": 0, "baked": 0, "shoot": 0}
 ]}
