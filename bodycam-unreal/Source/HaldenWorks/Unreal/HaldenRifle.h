@@ -7,7 +7,7 @@ namespace Halden
 {
 	struct FRifle
 	{
-		enum EPart : int32 { Body, Wrap, Scope, Eye, Front, Bolt, Cock, Trigger, Mag, Round, Case, Light, PARTS, LYING = Round }; // Light: yours alone has one, taped on. LYING: as many as there are to see of one on the floor
+		enum EPart : int32 { Body, Wrap, Scope, Eye, Front, Bolt, Cock, Trigger, Mag, Round, Case, Light, PARTS, LYING = Round }; // Light: taped on. LYING: as many as there are to see of one on the floor
 		static const TCHAR* Name(int32 i) { static const TCHAR* const N[PARTS] = { TEXT("Body"), TEXT("Wrap"), TEXT("Scope"), TEXT("Eye"), TEXT("Front"), TEXT("Bolt"), TEXT("Cock"), TEXT("Trigger"), TEXT("Mag"), TEXT("Round"), TEXT("Case"), TEXT("Light") }; return N[i]; }
 		static FString Path(int32 i) { return FString::Printf(TEXT("/Game/Halden/Gun/SM_Rifle_%s.SM_Rifle_%s"), Name(i), Name(i)); }
 		static constexpr double GLASS = 0.01128; // half of the glass you look into, eye_r_cm in rifle.json

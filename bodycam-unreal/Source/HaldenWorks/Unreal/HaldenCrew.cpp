@@ -1,7 +1,9 @@
 #include "HaldenCrew.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureLightProfile.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -30,6 +32,18 @@ void FHaldenCrew::Open(AActor* InOwner, USceneComponent* InUnder, const hw::V3* 
 	}
 	for (int32 i = 0; i < 5; i++) { Parts[i] = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), PIECES[i], PIECES[i])); if (Parts[i]) Keep.Add(Parts[i]); }
 	for (int32 i = 0; i < Halden::FRifle::PARTS; i++) { LongParts[i] = LoadObject<UStaticMesh>(nullptr, *Halden::FRifle::Path(i)); if (LongParts[i]) Keep.Add(LongParts[i]); else { Missing++; UE_LOG(LogHaldenCrew, Error, TEXT("Missing %s: run the setup again, with pictures, materials and gun"), *Halden::FRifle::Path(i)); } }
+	LampMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight")); if (LampMesh) Keep.Add(LampMesh); UTextureLightProfile* Beam = LoadObject<UTextureLightProfile>(nullptr, TEXT("/Game/Halden/Light/Torch.Torch")); const bool bBeam = Beam && Beam->TextureMultiplier > 0.f;
+	for (int32 i = 0; i < 3; i++) // the lights under their guns: the nearest three shine, each stopped by walls and people like yours
+	{
+		USpotLightComponent* S = NewObject<USpotLightComponent>(Owner); S->SetMobility(EComponentMobility::Movable); S->SetupAttachment(Under); S->IntensityUnits = ELightUnits::Candelas; S->Intensity = 62.f; S->AttenuationRadius = 2600.f; S->OuterConeAngle = 26.36f; S->InnerConeAngle = 11.86f; S->SourceRadius = 0.9f; S->LightColor = FColor(0xf2, 0xf6, 0xff); S->bUseInverseSquaredFalloff = true; S->SetVisibility(false); S->RegisterComponent(); Owner->AddInstanceComponent(S);
+		if (bBeam) { S->SetIESTexture(Beam); S->SetIntensity(62.f / Beam->TextureMultiplier); } Beams.Add(S);
+	}
+}
+void FHaldenCrew::Shine(const TArray<FWho>& All)
+{
+	struct FLit { double D; hw::Body* B; }; TArray<FLit> Lit; for (const FWho& W : All) if (W.Body->torchOn() && W.Body->armed && !W.Body->down) if (const double D = FVector::Dist(Lens, Halden::Spot(W.Body->lampAt())); D < 4000.0) Lit.Add({ D, W.Body });
+	Lit.Sort([](const FLit& A, const FLit& B) { return A.D < B.D; });
+	for (int32 i = 0; i < Beams.Num(); i++) { const bool bOn = i < Lit.Num(); if (Beams[i]->IsVisible() != bOn) Beams[i]->SetVisibility(bOn); if (bOn) { const hw::V3 To = hw::Q4::rot(Lit[i].B->gunM) * hw::V3(1, 0, 0); Beams[i]->SetWorldLocationAndRotation(Halden::Spot(Lit[i].B->lampAt() + To * 0.012), FRotationMatrix::MakeFromX(Halden::Way(To)).ToQuat()); } }
 }
 
 void FHaldenCrew::Dress(FLook& L, bool bCamo)
@@ -51,20 +65,23 @@ UStaticMeshComponent* FHaldenCrew::Piece(UStaticMesh* Of)
 	UStaticMeshComponent* G = NewObject<UStaticMeshComponent>(Owner); G->SetMobility(EComponentMobility::Movable); G->SetupAttachment(Under); G->SetCollisionEnabled(ECollisionEnabled::NoCollision); G->SetStaticMesh(Of); G->SetBoundsScale(2.f); G->bAffectDynamicIndirectLighting = false; G->RegisterComponent(); Owner->AddInstanceComponent(G); return G;
 }
 
-void FHaldenCrew::Hide(FLook& L) { if (!L.bOn) return; L.bOn = false; L.Mesh->SetVisibility(false); for (UStaticMeshComponent* G : L.Gun) G->SetVisibility(false); for (UStaticMeshComponent* G : L.Rifle) G->SetVisibility(false); }
+void FHaldenCrew::Hide(FLook& L) { if (!L.bOn) return; L.bOn = false; L.Mesh->SetVisibility(false); for (UStaticMeshComponent* G : L.Gun) G->SetVisibility(false); for (UStaticMeshComponent* G : L.Rifle) G->SetVisibility(false); if (L.Lamp) L.Lamp->SetVisibility(false); }
 
 void FHaldenCrew::Place(FLook& L, hw::Body& B, bool bGun)
 {
 	const FVector At = Halden::Spot(B.pos); if (!L.bOn) { L.bOn = true; L.Mesh->SetVisibility(true); } L.Pose.Pose(B.rig, At); if (bMeasure) { FString Where; const double By = L.Pose.Stretch(Where); const int32 k = B.down ? 1 : 0; Seen[k]++; if (By > Worst[k]) { Worst[k] = By; Of[k] = L.Nick + TEXT(" ") + Where; } } if (Light) Light(L.Mesh, At + FVector(0, 0, 100));
-	if (!L.Gun.Num()) return; const bool bHeld = bGun && B.armed && B.gunSeen, bShown = bHeld && !B.arm, bLong = bHeld && B.arm; const hw::Pistol& W = B.gun; const hw::V3 Across(0, 0, 1);
+	if (!L.Gun.Num()) return; const bool bHeld = bGun && B.armed && B.gunSeen, bShown = bHeld && !B.arm, bBack = bGun && (B.slung || B.slingK > 0.0), bLong = (bHeld && B.arm) || bBack; const hw::Pistol& W = B.gun; const hw::V3 Across(0, 0, 1);
 	const hw::M4 Bits[5] = { hw::M4::comp(Home[0], hw::Q4()), hw::M4::comp(Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), hw::M4::comp(Home[2], hw::Q4::axis(Across, W.hammer())), hw::M4::comp(Home[3], hw::Q4::axis(Across, W.trigger())), hw::M4::comp(Home[4], hw::Q4()) };
 	for (int32 i = 0; i < L.Gun.Num(); i++) { const bool bSee = bShown && (i != 4 || W.mag); L.Gun[i]->SetVisibility(bSee); if (bSee) { L.Gun[i]->SetWorldTransform(Halden::Set(B.gunM * Bits[i])); if (Light) Light(L.Gun[i], At + FVector(0, 0, 120)); } }
-	if (bLong && !L.Rifle.Num()) for (UStaticMesh* P : LongParts) L.Rifle.Add(Piece(P)); // few ever carry one
-	for (int32 i = 0; i < L.Rifle.Num(); i++) { hw::M4 To; const bool bSee = Long->At(i, B.rfl, To) && bLong && i != Halden::FRifle::Light; L.Rifle[i]->SetVisibility(bSee); if (bSee) { L.Rifle[i]->SetWorldTransform(Halden::Set(B.gunM * To)); if (Light) Light(L.Rifle[i], At + FVector(0, 0, 120)); } }
+	const bool bThem = !B.own; if (bThem && bShown && !L.Lamp && LampMesh) { L.Lamp = Piece(LampMesh); L.Lamp->SetCastShadow(false); L.Glass[0] = L.Lamp->CreateDynamicMaterialInstance(1); } if (L.Lamp) { L.Lamp->SetVisibility(bShown); if (bShown) { L.Lamp->SetWorldTransform(Halden::Set(B.gunM)); if (Light) Light(L.Lamp, At + FVector(0, 0, 120)); } }
+	if (bLong && !L.Rifle.Num()) { for (UStaticMesh* P : LongParts) L.Rifle.Add(Piece(P)); L.Rifle[Halden::FRifle::Light]->SetCastShadow(false); L.Glass[1] = L.Rifle[Halden::FRifle::Light]->CreateDynamicMaterialInstance(1); } // few ever carry one
+	if (bThem && bHeld) { float Glow = 0.f; if (B.torchOn()) { const FVector To = Lens - Halden::Spot(B.lampAt()); const double Into = FVector::DotProduct(To.GetSafeNormal(), Halden::Way(hw::Q4::rot(B.gunM) * hw::V3(1, 0, 0))); Glow = float(1250.0 + 30000.0 * FMath::Pow(FMath::Max(Into, 0.0), 40.0)); } for (UMaterialInstanceDynamic* G : L.Glass) if (G) G->SetScalarParameterValue(TEXT("Glow"), Glow); } // whoever looks into one is dazzled
+	for (int32 i = 0; i < L.Rifle.Num(); i++) { hw::M4 To; const bool bSee = Long->At(i, B.rfl, To) && bLong && (bThem || i != Halden::FRifle::Light); L.Rifle[i]->SetVisibility(bSee); if (bSee) { L.Rifle[i]->SetWorldTransform(Halden::Set((bBack ? B.longM : B.gunM) * To)); if (Light) Light(L.Rifle[i], At + FVector(0, 0, 120)); } }
 }
 
-void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me)
+void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& Eye)
 {
+	Lens = Eye;
 	for (TUniquePtr<FLook>& L : Looks) L->bUsed = false; TArray<FLook*> Has; Has.SetNumZeroed(All.Num());
 	auto Start = [this](FLook& L, const FWho& W) { L.Who = W.Body; L.Id = W.Body->id; if (L.bCamo != W.bCamo) Dress(L, W.bCamo); for (int32 k = 0; k < 6; k++) { L.At[k] = NOWHERE; L.Runs[k] = DOWNWARD; for (UMaterialInstanceDynamic* S : L.Skins) { S->SetVectorParameterValue(WOUNDS[0][k], FLinearColor(NOWHERE)); S->SetVectorParameterValue(WOUNDS[1][k], FLinearColor(DOWNWARD)); } } };
 	// Whoever was there a moment ago keeps their clothes, with everything that has happened to them.
@@ -76,7 +93,7 @@ void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me)
 		if (!Has[i]) { TUniquePtr<FLook> New = Make(Nick, All[i].bCamo, All[i].Body->rig, true); if (!New) continue; Has[i] = New.Get(); Looks.Add(MoveTemp(New)); }
 		Has[i]->bUsed = true; Start(*Has[i], All[i]);
 	}
-	for (int32 i = 0; i < All.Num(); i++) if (Has[i]) Place(*Has[i], *All[i].Body, true); for (TUniquePtr<FLook>& L : Looks) if (!L->bUsed) { Hide(*L); L->Who = nullptr; }
+	for (int32 i = 0; i < All.Num(); i++) if (Has[i]) Place(*Has[i], *All[i].Body, true); for (TUniquePtr<FLook>& L : Looks) if (!L->bUsed) { Hide(*L); L->Who = nullptr; } Shine(All);
 
 	if (!Me) { if (Own) Hide(*Own); if (Shade) Hide(*Shade); return; }
 	if (!Own)
