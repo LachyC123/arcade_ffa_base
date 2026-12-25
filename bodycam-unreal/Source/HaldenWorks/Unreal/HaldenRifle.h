@@ -10,6 +10,7 @@ namespace Halden
 		enum EPart : int32 { Body, Wrap, Scope, Eye, Front, Bolt, Cock, Trigger, Mag, Round, Case, Light, PARTS, LYING = Round }; // Light: yours alone has one, taped on. LYING: as many as there are to see of one on the floor
 		static const TCHAR* Name(int32 i) { static const TCHAR* const N[PARTS] = { TEXT("Body"), TEXT("Wrap"), TEXT("Scope"), TEXT("Eye"), TEXT("Front"), TEXT("Bolt"), TEXT("Cock"), TEXT("Trigger"), TEXT("Mag"), TEXT("Round"), TEXT("Case"), TEXT("Light") }; return N[i]; }
 		static FString Path(int32 i) { return FString::Printf(TEXT("/Game/Halden/Gun/SM_Rifle_%s.SM_Rifle_%s"), Name(i), Name(i)); }
+		static constexpr double GLASS = 0.01128; // half of the glass you look into, eye_r_cm in rifle.json
 		hw::V3 Home[PARTS];
 		/** From Import/gun/rifle.json: where each part sits when the bolt is shut. */
 		void Read(const hw::Json& J) { for (int32 i = 0; i < PARTS; i++) { const hw::Json& H = J["parts"][TCHAR_TO_UTF8(Name(i))]["home_cm"]; Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; } }

@@ -29,12 +29,15 @@ float3 shade(float2 uv) {
 // The lens is fixed: sharp from about a metre on, softer the nearer something comes. For a 2.8 mm lens at f/2 on a third of an inch that is about fourteen
 // pixels at a hand's width from the glass and two at arm's length. `far` in centimetres, the answer is a radius in pixels.
 float softAt(float far) { return clamp(78.0 * (1.0 / max(far, 4.0) - 0.0105), 0.0, 11.0) * OutSize.y / 1080.0; }
+// Looking into a telescope is looking far away: its last glass sends the light on in parallel, so a lens set to the distance sees the picture in there sharp and only the rim around it soft.
+float4 Sight; float4 SightIn; // where that glass is in the picture and how much of it is lit, and as a matrix how far out a place is on it: 1 is its edge
+float softFor(float2 uv, float far) { float2 q = uv - Sight.xy; return softAt(far) * (1.0 - Sight.z * (1.0 - smoothstep(0.91, 0.99, length(float2(dot(q, SightIn.xy), dot(q, SightIn.zw)))))); }
 float3 closeUp(float2 uv, float2 raw, float far, float2 fc) {
-	float3 own = shade(uv); float mine = softAt(far), big = mine; const float2 q[4] = { float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7) };
-	for (int k = 0; k < 4; k++) big = max(big, softAt(ConvertFromDeviceZ(deviceZ(raw + q[k] * 8.0 * OutSize.y / 1080.0 * OutSize.zw)))); if (big < 0.7) return own;
+	float3 own = shade(uv); float mine = softFor(raw, far), big = mine; const float2 q[4] = { float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7) };
+	for (int k = 0; k < 4; k++) { float2 n = raw + q[k] * 8.0 * OutSize.y / 1080.0 * OutSize.zw; big = max(big, softFor(n, ConvertFromDeviceZ(deviceZ(n)))); } if (big < 0.7) return own;
 	float turn = ign(fc + 5.588238 * float(View.StateFrameIndexMod8)) * 6.2831853, all = 0.0, behind = 0.0; float3 sum = 0, back = 0;
 	for (int i = 0; i < 22; i++) {
-		float a = turn + 2.3999632 * i, d = big * sqrt((i + 0.5) / 22.0); float2 off = float2(cos(a), sin(a)) * d * OutSize.zw; float c = softAt(ConvertFromDeviceZ(deviceZ(raw + off)));
+		float a = turn + 2.3999632 * i, d = big * sqrt((i + 0.5) / 22.0); float2 off = float2(cos(a), sin(a)) * d * OutSize.zw; float c = softFor(raw + off, ConvertFromDeviceZ(deviceZ(raw + off)));
 		if (mine > c + 0.7) { back += min(shade(uv + off), 24.0); behind += 1.0; } if (c < max(d, 0.5)) continue; float w = big * big / (c * c) / 22.0; sum += min(shade(uv + off), 24.0) * w; all += w; // what is out of focus spreads over what is behind it, never the other way round
 	}
 	return sum / max(all, 1.0) + (behind > 0.5 ? back / max(behind, 1.0) : own) * (1.0 - min(all, 1.0)); // and its own edge lets some of that through

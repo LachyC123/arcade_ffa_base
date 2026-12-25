@@ -13,6 +13,7 @@ struct HALDENLENS_API FHaldenLens
 	bool bGauge = false;                // the light as numbers instead of a picture, see GaugePS
 	bool bCompress = true; int32 Height = 1080; // lines the camera records; a larger screen shows them scaled up
 	FVector3f Cover = FVector3f::ZeroVector, Band = FVector3f::ZeroVector;
+	FVector4f Sight = FVector4f(0, 0, 0, 0), SightIn = FVector4f(0, 0, 0, 0); // the glass of a telescope you look into: its middle, how much of it is lit, and the matrix from there to its edge
 	FVector4f Drops[12]; FVector4f Faces[11]; int32 FaceN = 0;
 
 	/** Game thread. Counts from the next frame on. */
@@ -25,7 +26,7 @@ static constexpr uint32 HaldenLensShape()
 {
 	uint32 N = uint32(sizeof(FHaldenLens));
 	for (const size_t At : { offsetof(FHaldenLens, Time), offsetof(FHaldenLens, Smudge), offsetof(FHaldenLens, Rim), offsetof(FHaldenLens, Dark), offsetof(FHaldenLens, Real), offsetof(FHaldenLens, Every), offsetof(FHaldenLens, Mains), offsetof(FHaldenLens, bCompress),
-		offsetof(FHaldenLens, Height), offsetof(FHaldenLens, Cover), offsetof(FHaldenLens, Band), offsetof(FHaldenLens, Drops), offsetof(FHaldenLens, Faces), offsetof(FHaldenLens, FaceN) }) N = N * 31u + uint32(At);
+		offsetof(FHaldenLens, Height), offsetof(FHaldenLens, Cover), offsetof(FHaldenLens, Band), offsetof(FHaldenLens, Sight), offsetof(FHaldenLens, Drops), offsetof(FHaldenLens, Faces), offsetof(FHaldenLens, FaceN) }) N = N * 31u + uint32(At);
 	return N;
 }
 HALDENLENS_API uint32 HaldenLensBuilt(); // the camera's

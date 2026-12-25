@@ -35,7 +35,7 @@ BEGIN_SHADER_PARAMETER_STRUCT(FHaldenPass, )
 	SHADER_PARAMETER(float, Real) SHADER_PARAMETER(FVector3f, Mains) SHADER_PARAMETER(float, Span)
 	SHADER_PARAMETER(float, Roll) SHADER_PARAMETER(FVector2f, SrcTexel) SHADER_PARAMETER(float, First) SHADER_PARAMETER(float, Dt) SHADER_PARAMETER(float, Fresh)
 	SHADER_PARAMETER(float, Fisheye) SHADER_PARAMETER(float, Rim) SHADER_PARAMETER(float, Dark) SHADER_PARAMETER(float, Time) SHADER_PARAMETER(float, Dazed) SHADER_PARAMETER(float, Glitch) SHADER_PARAMETER(float, Flash) SHADER_PARAMETER(float, Smudge)
-	SHADER_PARAMETER(float, Levels) SHADER_PARAMETER(float, Around) SHADER_PARAMETER(float, WetLens) SHADER_PARAMETER(FVector3f, Cover) SHADER_PARAMETER(FVector3f, Band) SHADER_PARAMETER(int32, FaceN)
+	SHADER_PARAMETER(float, Levels) SHADER_PARAMETER(float, Around) SHADER_PARAMETER(float, WetLens) SHADER_PARAMETER(FVector3f, Cover) SHADER_PARAMETER(FVector4f, Sight) SHADER_PARAMETER(FVector4f, SightIn) SHADER_PARAMETER(FVector3f, Band) SHADER_PARAMETER(int32, FaceN)
 	SHADER_PARAMETER_ARRAY(FVector4f, Drops, [12]) SHADER_PARAMETER_ARRAY(FVector4f, Faces, [11])
 	SHADER_PARAMETER(FVector2f, Dir) SHADER_PARAMETER(float, Stage) SHADER_PARAMETER(float, Key) SHADER_PARAMETER(float, Rounding)
 	RENDER_TARGET_BINDING_SLOTS()
@@ -113,7 +113,7 @@ private:
 			const FIntPoint E = Raw->Desc.Extent; P->SceneRect = FVector4f(float(RawRect.Width()) / E.X, float(RawRect.Height()) / E.Y, float(RawRect.Min.X) / E.X, float(RawRect.Min.Y) / E.Y); P->ShowRect = FVector4f(Out.ViewRect.Min.X, Out.ViewRect.Min.Y, 1.f / Full.X, 1.f / Full.Y);
 			P->Scene = Raw; P->Depth = In.SceneTextures.SceneTextures->GetParameters()->SceneDepthTexture; P->Src = P->LastExposure = P->Bloom = P->Local = P->Exposure = P->Prev = P->Last = P->Move = P->Kept = Black; P->Real = Now.Real; P->Mains = Now.Mains; P->Span = float(FMath::Clamp(Rendered, 1, 6));
 			const float Dt = FMath::Max(Now.Dt / FMath::Max(1, Rendered), 1.f / 240.f); P->Roll = Fresh ? 0.f : FMath::Min(2.2f, 0.021f / Dt); P->Dt = Now.Dt; P->Fresh = Fresh ? 1.f : 0.f; P->Fisheye = Now.Fisheye; P->Rim = Now.Rim; P->Dark = Now.Dark; P->Time = FMath::Fmod(Now.Time, 1000.f); P->Dazed = Now.Dazed; P->Glitch = Now.Glitch; P->Flash = Now.Flash; P->Smudge = Now.Smudge;
-			P->Levels = 6.f; P->Around = 3.f; P->Cover = Now.Cover; P->Band = Fresh ? FVector3f::ZeroVector : Now.Band; P->FaceN = Now.FaceN; P->WetLens = 0.f; for (int32 i = 0; i < 12; i++) { P->Drops[i] = Now.Drops[i]; if (Now.Drops[i].W > 0.02f) P->WetLens = 1.f; } for (int32 i = 0; i < 11; i++) P->Faces[i] = Now.Faces[i];
+			P->Levels = 6.f; P->Around = 3.f; P->Cover = Now.Cover; P->Sight = Now.Sight; P->SightIn = Now.SightIn; P->Band = Fresh ? FVector3f::ZeroVector : Now.Band; P->FaceN = Now.FaceN; P->WetLens = 0.f; for (int32 i = 0; i < 12; i++) { P->Drops[i] = Now.Drops[i]; if (Now.Drops[i].W > 0.02f) P->WetLens = 1.f; } for (int32 i = 0; i < 11; i++) P->Faces[i] = Now.Faces[i];
 			P->Rounding = Now.Rounding * (1.f + 0.4f * Now.Real * FMath::Exp(-0.1f * Sent)); }; // a full picture costs so many bits that it comes out coarse and sharpens over the next few
 		auto Draw = [&](auto Shader, const TCHAR* Name, FRDGTextureRef Dst, FIntPoint S, bool Add, TFunctionRef<void(FHaldenPass&)> Extra) {
 			FHaldenPass* P = Graph.AllocParameters<FHaldenPass>(); Fill(P, S); Extra(*P); P->RenderTargets[0] = FRenderTargetBinding(Dst, Add ? ERenderTargetLoadAction::ELoad : ERenderTargetLoadAction::ENoAction);

@@ -303,6 +303,7 @@ void AHaldenDirector::Lens(float Dt)
 	I.Bright = hw::damp(I.Bright, FMath::Max(I.LightAt(Eye), I.Player->torch.on ? 0.02 : 0.0), 3.0, Dt); L.Mains = FVector3f(float(FMath::Min(Beat / (1.0 + 20.0 * I.Bright), 0.05)), float(FMath::Frac(0.13 * I.Game.time)), 2.4f);
 	// A camera without an iris takes light by the length of the shutter: a thirtieth of a second in the dark corridor, a few hundredths of that by the windows.
 	FPostProcessSettings& P2 = Camera->PostProcessSettings; P2.bOverride_LumenDiffuseColorBoost = P2.bOverride_LumenSkylightLeaking = true; P2.LumenDiffuseColorBoost = FMath::Clamp(Bounce.GetValueOnGameThread(), 1.f, 4.f); P2.LumenSkylightLeaking = FMath::Clamp(Leak.GetValueOnGameThread(), 0.f, 1.f); const double Open = FMath::Clamp(0.0075 / FMath::Max(I.Bright, 0.001), 0.10, 1.0); P2.MotionBlurTargetFPS = Real > 0.f ? 30 : 60; P2.MotionBlurAmount = Real > 0.f ? float(FMath::Lerp(1.0, Open, double(Real))) : 1.f; P2.MotionBlurMax = Real > 0.f ? 8.f : 5.f;
+	if (Rifle.Num() && Rifle[Halden::FRifle::Eye]->IsVisible()) I.Scope.Seen(I.Player->gunM, I.Game.cam, I.Desk.Up, I.Desk.Aspect, L.Sight, L.SightIn);
 	I.Game.pipe.band = false; static const bool bFits = HaldenLensBuilt() == HaldenLensShape();
 	if (bFits) FHaldenLens::Set(L); else if (GEngine) GEngine->AddOnScreenDebugMessage(7311, 2.f, FColor::Yellow, TEXT("The last build stopped halfway, so the body camera is off. Close the game and run SETUP.bat."));
 }
@@ -332,10 +333,11 @@ void AHaldenDirector::Tour(float Dt)
 	{
 		const bool bLoad = S.Play == TEXT("reload"); const int32 Every = bLoad ? 20 : S.Play == TEXT("fire") ? 4 : 8, All = bLoad ? 300 : S.Play == TEXT("fire") ? 100 : 110; if (I.Seq % Every == 1) Shoot(*FString::Printf(TEXT("_s%03d.png"), I.Seq)); if (++I.Seq > All) I.Seq = -2; I.Wait -= Dt; return;
 	}
-	if (I.Shots == 5 && I.Seq == -1 && !S.Play.IsEmpty() && T > 3.1) { if (S.Play == TEXT("reload")) I.Player->ammo = 1; I.Seq = 1; I.Shots = 105; return; } if (I.Shots == 105) { I.Shots = 5; I.Wait = Settle + 3.2; }
+	if (I.Shots == 5 && I.Seq == -1 && !S.Play.IsEmpty() && !I.Tries.Num() && T > 3.1) { if (S.Play == TEXT("reload")) I.Player->ammo = 1; I.Seq = 1; I.Shots = 105; return; } if (I.Shots == 105) { I.Shots = 5; I.Wait = Settle + 3.2; }
 	if (Now(5, 3.2)) { if (bWeb) { Light(true); bGauge = true; } else I.Shots = 8; } if (Now(6, 4.2)) Shoot(TEXT("_web.png")); if (Now(7, 4.6)) bGauge = false;
 	if (I.Shots == 8) { if (I.Try >= I.Tries.Num()) { I.Try = 0; I.Stop++; I.Wait = -1; return; } Light(false); TArray<FString> Do; I.Tries[I.Try].ParseIntoArray(Do, TEXT(";")); for (const FString& C : Do) if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->ConsoleCommand(C.TrimStartAndEnd(), true); Real = 1.f; I.Shots = 9; I.Wait = Settle; I.Took = 0; I.Drawn = 0; return; }
-	if (Now(9, 2.6)) { UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second with %s"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), *I.Tries[I.Try]); Shoot(*FString::Printf(TEXT("_t%d.png"), I.Try)); } if (Now(10, 2.9)) bGauge = true; if (Now(11, 3.1)) Shoot(*FString::Printf(TEXT("_t%d_light.png"), I.Try)); if (Now(12, 3.4)) { bGauge = false; I.Try++; I.Shots = 8; }
+	if (I.Shots == 9 && T < 0.9) { I.Took = 0; I.Drawn = 0; } // the last picture is still being written
+	if (Now(9, 2.6)) { UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second (drawing orders %.1f ms, graphics card %.1f ms) with %s"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)), *I.Tries[I.Try]); Shoot(*FString::Printf(TEXT("_t%d.png"), I.Try)); } if (Now(10, 2.9)) bGauge = true; if (Now(11, 3.1)) Shoot(*FString::Printf(TEXT("_t%d_light.png"), I.Try)); if (Now(12, 3.4)) { bGauge = false; I.Try++; I.Shots = 8; }
 }
 
 // ------------------------------------------------------------------ a match that plays itself, for looking at the soldiers: you stand where you start and see it through, first your own camera, then theirs
