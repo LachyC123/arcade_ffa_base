@@ -54,6 +54,8 @@ struct Host {
 	// ---- what lies about: cans, chairs, boxes, panes of glass, dropped guns and magazines
 	virtual Hit things(const V3& o, const V3& d, double far_) { (void)o; (void)d; (void)far_; return Hit(); }
 	virtual void strike(const Hit& h, const V3& d) { (void)h; (void)d; }
+	/** A bullet has met the building itself, or something fixed to it. */
+	virtual void struck(const Hit& h, const V3& d) { (void)h; (void)d; }
 	virtual void panes(const V3& o, const V3& d, double far_) { (void)o; (void)d; (void)far_; }
 	/** Boots and shins against furniture. Returns how much it holds the walker up. */
 	virtual double walk(const V3& pos, const V3& vel, double dt) { (void)pos; (void)vel; (void)dt; return 0; }

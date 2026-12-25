@@ -40,7 +40,7 @@ LOOK = {  # how each kind of picture is kept: compression, sRGB, sampler, group
     'masks': ('TC_MASKS', False, 'SAMPLERTYPE_MASKS', 'TEXTUREGROUP_WORLD'), 'data': ('TC_BC7', False, 'SAMPLERTYPE_LINEAR_COLOR', 'TEXTUREGROUP_WORLD')}
 KIND = {}
 # Small things of a match (Tools/export/extras.py): colour, roughness, metal, light of its own
-LOOSE = {'dark': ((.0106, .0123, .0137), .6, 0, 0), 'blk': ((.014, .014, .014), .45, 0, 0), 'red': ((.266, .004, .006), .45, 0, 0), 'yel': ((.323, .231, .014), .45, 0, 0), 'tape': ((.030, .031, .032), .38, 0, 0), 'lamp': ((1, .04, .02), .4, 0, 60), 'brass': ((.578, .328, .068), .28, 1, 0), 'chip': ((.266, .238, .198), .95, 0, 0)}
+LOOSE = {'dark': ((.0106, .0123, .0137), .6, 0, 0), 'blk': ((.014, .014, .014), .45, 0, 0), 'red': ((.266, .004, .006), .45, 0, 0), 'yel': ((.323, .231, .014), .45, 0, 0), 'tape': ((.030, .031, .032), .38, 0, 0), 'lamp': ((1, .04, .02), .4, 0, 60), 'bulb': ((1, .62, .27), .4, 0, 260), 'brass': ((.578, .328, .068), .28, 1, 0), 'chip': ((.266, .238, .198), .95, 0, 0)}
 # Who is in the building, what they wear, and in which cloths it comes: black with blue tape, camouflage with red.
 WORN = [(n, p, [''] if p in ('head', 'opacity') else ['_black'] if n == 'Officer' else ['_black', '_camo']) for n, parts in (('Officer', 'body head helmet equipment pistol opacity'), ('Soldier1', 'body head helmet equipment combat_knife'), ('Soldier2', 'body head helmet equipment pistol'), ('Soldier3', 'body head helmet equipment')) for p in parts.split()]
 def pictures(jobs):
@@ -157,8 +157,8 @@ def make_prop(name, cut=False):
     def at(kx, ky, zx, zy):  # xy * k + z * k
         a, b, c, d, e = g.node('Multiply'), g.node('Multiply'), g.node('Add'), g.node('Constant2Vector', r=kx, g=ky), g.node('Constant2Vector', r=zx, g=zy); g.wire(g.part(m, 'rg'), a, 'A'); g.wire(d, a, 'B'); g.wire(g.part(m, 'b'), b, 'A'); g.wire(e, b, 'B'); g.wire(a, c, 'A'); g.wire(b, c, 'B'); return c
     d, n, r = g.sample('D', 'T_One', 'color'), g.sample('N', 'T_Flat', 'normal'), g.sample('ARM', 'T_OneData', 'masks'); n1, n2 = g.sample('Noise', 'T_Noise', 'data', at(.83, .83, .31, .31)), g.sample('Noise', 'T_Noise', 'data', at(4.7, 4.7, 2.3, 1.7))
-    pins = {'C': d, 'Ro': (r, 'G'), 'Me': (r, 'B'), 'D1': n1, 'D1w': (n1, 'A'), 'D2': n2, 'D2w': (n2, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dusty': g.scalar('Dusty', 1), 'Baked': g.shared('Baked'), **g.room()}
-    work = 'float rough = Ro, metal = Me; float3 c = hwProp(Parameters, C * Tint, rough, metal, Dusty, float4(D1, D1w), float4(D2, D2w)).rgb; '
+    pins = {'C': d, 'Ro': (r, 'G'), 'Me': (r, 'B'), 'D1': n1, 'D1w': (n1, 'A'), 'D2': n2, 'D2w': (n2, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dusty': g.scalar('Dusty', 1), 'Blunt': g.scalar('Blunt', 0), 'Baked': g.shared('Baked'), **g.room()}  # Blunt: takes the polish off, 1 leaves none
+    work = 'float rough = 1.0 - (1.0 - Ro) * (1.0 - Blunt), metal = Me; float3 c = hwProp(Parameters, C * Tint, rough, metal, Dusty, float4(D1, D1w), float4(D2, D2w)).rgb; '
     a = g.code(work + 'return float4(c, rough);', 'CMOT_FLOAT4', pins); b = g.code(work + 'return metal;', 'CMOT_FLOAT1', pins); e = g.code(work + f'return c * Baked * {ROOM.replace("hwKept.normal", "Parameters.WorldNormal")};', 'CMOT_FLOAT3', pins)
     g.out(n, 'MP_NORMAL'); g.out(g.part(a, 'rgb'), 'MP_BASE_COLOR'); g.out(g.part(a, 'a'), 'MP_ROUGHNESS'); g.out(b, 'MP_METALLIC'); g.out((r, 'R'), 'MP_AMBIENT_OCCLUSION'); g.out(e, 'MP_EMISSIVE_COLOR')
     if cut: g.out((g.sample('Alpha', 'T_OneData', 'masks'), 'R'), 'MP_OPACITY_MASK')
@@ -291,7 +291,7 @@ def job_materials():
         for m in v['mats']: prop_instance(prop, m)
     for n, part, cloths in WORN:
         for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', {'Navy': c == '_black' and part in ('body', 'helmet', 'equipment')}, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
-    instance('MI_Pistol', 'M_Prop', {'Dusty': 0}, {'Tint': (.7, .7, .7, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
+    instance('MI_Pistol', 'M_Prop', {'Dusty': 0, 'Blunt': .42}, {'Tint': (.46, .47, .50, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
     instance('MI_JobCard', 'M_ThingMoves', {'Rough': .93, 'Metal': 0, 'Bump': 0, 'Chips': 0, 'Dusty': 0}, None, {'D': 'T_JobCard'})
     for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})
     for n, (c, rough, metal, glow) in LOOSE.items(): instance('MI_X_' + n, 'M_Thing', {'Rough': rough, 'Metal': metal, 'Glow': glow}, {'Tint': (*c, 1)})
@@ -437,7 +437,7 @@ def job_map():
         mesh = load(f'{GAME}/Props/SM_{p["n"]}')
         if not mesh: continue
         h, t = math.radians(p['yaw']) / 2, math.radians(p['tilt']) / 2; q = (math.cos(h) * math.sin(t), math.sin(h) * math.cos(t), -math.sin(h) * math.sin(t), math.cos(h) * math.cos(t))  # turned about up, then tipped over, counted as on the web: x, y up, z
-        a, c = stand(mesh, f'{p["n"]}_{i}', 'Props/' + p['zone'], ['prop', p['n']] + (['loose'] if p['loose'] else []), V(p['p'][0] * 100, -p['p'][1] * 100, p['p'][2] * 100), unreal.Quat(-q[0], -q[2], -q[1], q[3]).rotator(), p['s'], moves=p['loose']); c.set_collision_profile_name('BlockAll')
+        a, c = stand(mesh, f'{p["n"]}_{i}', 'Props/' + p['zone'], ['prop', p['n']] + (['loose'] if p['loose'] else []), V(p['p'][0] * 100, -p['p'][1] * 100, p['p'][2] * 100), unreal.Quat(-q[0], -q[2], -q[1], q[3]).rotator(), p['s'], moves=p['loose'] or p['n'].startswith('hanging')); c.set_collision_profile_name('BlockAll')
     say('props stand')
     S = L['to_sun']; d = (-S[0], S[1], -S[2]); a = spawn(unreal.DirectionalLight, 'Sun', 'Light', V(800, -1700, 3000), R(roll=0, pitch=math.degrees(math.asin(d[2])), yaw=math.degrees(math.atan2(d[1], d[0])))); c = a.light_component
     put(c, mobility=enum('ComponentMobility', 'MOVABLE'), intensity=16.0, light_source_angle=.6, dynamic_shadow_distance_movable_light=12000.0, volumetric_scattering_intensity=2.2, atmosphere_sun_light=False); c.set_light_color(unreal.LinearColor(1, .92, .80, 1), True)

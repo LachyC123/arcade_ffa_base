@@ -22,5 +22,6 @@
 {"name": "41_hit_brick", "x": 23.2, "y": 35.15, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "42_hit_steel", "x": 16.2, "y": 0.9, "facing": 180, "pitch": 14, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "43_hit_column", "x": 8.5, "y": 6.8, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "45_lamp", "x": 9.6, "y": 23.4, "facing": -40, "pitch": 16, "torch": 0, "aim": 0, "baked": 0},
 {"name": "44_puddle", "x": 15.2, "y": 3.4, "facing": 180, "pitch": -32, "torch": 0, "aim": 0, "baked": 0}
 ]}

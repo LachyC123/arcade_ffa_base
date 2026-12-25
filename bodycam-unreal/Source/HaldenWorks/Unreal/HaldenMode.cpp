@@ -2,6 +2,7 @@
 #include "HaldenAir.h"
 #include "HaldenCrew.h"
 #include "HaldenHud.h"
+#include "HaldenLamps.h"
 #include "HaldenLens.h"
 #include "HaldenLoose.h"
 #include "HaldenSound.h"
@@ -43,18 +44,19 @@ static hw::Json ReadJson(const TCHAR* Name) { FString S; if (!FFileHelper::LoadF
 // ------------------------------------------------------------------ what the core asks of the engine
 struct FHaldenHost : hw::Host
 {
-	AActor* Me = nullptr; hw::Loose* Things = nullptr; hw::Papers* Papers = nullptr;
+	AActor* Me = nullptr; hw::Loose* Things = nullptr; hw::Papers* Papers = nullptr; FHaldenLamps* Lamps = nullptr; hw::Game* Game = nullptr;
 	virtual hw::Hit things(const hw::V3& O, const hw::V3& D, double Reach) override { return Things ? Things->shot(O, D, Reach) : hw::Hit(); }
 	virtual void strike(const hw::Hit& H, const hw::V3& D) override { if (Things) Things->strike(H, D); }
+	virtual void struck(const hw::Hit& H, const hw::V3& D) override { if (Lamps && Game) Lamps->Struck(H, D, *Game); }
 	virtual void panes(const hw::V3& O, const hw::V3& D, double Reach) override { if (Things) Things->panes.cross(O, D, Reach); }
 	virtual double walk(const hw::V3& P, const hw::V3& V, double Dt) override { return Things ? Things->walk(P, V, Dt) : 0.0; }
 	virtual void fall(hw::Ragdoll& R, double) override { if (Things) Things->fall(R); }
-	virtual void blast(const hw::V3& P) override { if (Things) Things->blast(P); }
+	virtual void blast(const hw::V3& P) override { if (Things) Things->blast(P); if (Lamps) Lamps->Hung.push(P, 26, 6); }
 	virtual int drop(const char* What, const hw::M4& At, const hw::V3& V) override { return Things ? Things->drop(At, V, What[0] == 'g').id : -1; }
 	virtual bool where(int Id, hw::M4& At) override { const hw::Thing* X = Things ? Things->find(Id) : nullptr; if (X) At = X->model(); return X != nullptr; }
 	virtual void gust(const hw::V3& P, double Reach, double Speed) override { if (Papers) Papers->push(P, Reach, Speed); }
 	virtual void sweep(hw::Leaf& L) override { if (Things) Things->sweep(L); }
-	virtual void tidy() override { if (Things) Things->reset(); }
+	virtual void tidy() override { if (Things) Things->reset(); if (Lamps) Lamps->Hung.reset(); }
 	virtual hw::Hit ray(const hw::V3& O, const hw::V3& D, double Reach) override
 	{
 		hw::Hit Out; FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(HaldenRay), true, Me); Q.bReturnPhysicalMaterial = false; const FVector A = Halden::Spot(O);
@@ -64,7 +66,7 @@ struct FHaldenHost : hw::Host
 };
 struct AHaldenDirector::FInside
 {
-	FHaldenHost Host; TSharedRef<hw::Sound, ESPMode::ThreadSafe> Audio = MakeShared<hw::Sound, ESPMode::ThreadSafe>(48000.0); hw::Air Fx; hw::Rules Game{ Host, *Audio, Fx }; hw::Voices Mouths{ Game, *Audio }; std::vector<hw::V3> Hum; const hw::Zone* Zone = nullptr; double Cover = 0; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenLoose Loose; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
+	FHaldenHost Host; TSharedRef<hw::Sound, ESPMode::ThreadSafe> Audio = MakeShared<hw::Sound, ESPMode::ThreadSafe>(48000.0); hw::Air Fx; hw::Rules Game{ Host, *Audio, Fx }; hw::Voices Mouths{ Game, *Audio }; std::vector<hw::V3> Hum; const hw::Zone* Zone = nullptr; double Cover = 0; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenLoose Loose; FHaldenLamps Lights; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
 	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Flashes = 0, ShotAt = -1; // of the match that photographs itself
 	struct FDriver { size_t K = 0, At = 0; int32 Goal = -1, N = 0; hw::World::Path Way; } Driver; hw::Input Drive(); void Beside(); hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
@@ -88,7 +90,7 @@ struct AHaldenDirector::FInside
 		const int32 O[4] = { (J * NX + I) * 18, (J * NX + I + 1) * 18, ((J + 1) * NX + I) * 18, ((J + 1) * NX + I + 1) * 18 }; const float W[4] = { (1 - A) * (1 - B), A * (1 - B), (1 - A) * B, A * B };
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
-	~FInside() { Host.Things = nullptr; Host.Papers = nullptr; }
+	~FInside() { Host.Things = nullptr; Host.Papers = nullptr; Host.Lamps = nullptr; }
 	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; int32 Shoot; bool bKeep; int32 Bullets; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
 };
 
@@ -101,7 +103,8 @@ void AHaldenController::BeginPlay() { Super::BeginPlay(); bShowMouseCursor = fal
 void AHaldenController::HaldenPicture(int32 On) { if (AHaldenDirector* D = Director(this)) D->bPicture = On != 0; }
 void AHaldenController::HaldenReal(float Much) { if (AHaldenDirector* D = Director(this)) D->Real = FMath::Clamp(Much, 0.f, 1.f); }
 // The glass of the camera: how much of the room it takes in from top to bottom, and how much it bends straight lines doing so. The web game has 80 and 0.42.
-static TAutoConsoleVariable<float> LensHigh(TEXT("Halden.LensHigh"), 85.f, TEXT("Degrees the body camera sees from top to bottom")), LensBend(TEXT("Halden.LensBend"), 0.62f, TEXT("How much the glass of the body camera bends straight lines")), LensRim(TEXT("Halden.LensRim"), 1.3f, TEXT("How much of the inside of the lens shows as a dark round edge: 0 nothing, 1 the corners, 2 a good deal more"));
+static TAutoConsoleVariable<float> LensHigh(TEXT("Halden.LensHigh"), 85.f, TEXT("Degrees the body camera sees from top to bottom")), LensBend(TEXT("Halden.LensBend"), 0.62f, TEXT("How much the glass of the body camera bends straight lines")), LensRim(TEXT("Halden.LensRim"), 1.3f, TEXT("How much of the inside of the lens shows as a dark round edge: 0 nothing, 1 the corners, 2 a good deal more")),
+	LensDark(TEXT("Halden.LensDark"), 0.94f, TEXT("How far the camera opens up in dark rooms: 1 makes every room equally bright, 0.8 leaves them as dark as in the web game")), Bounce(TEXT("Halden.Bounce"), 1.7f, TEXT("How much light the walls and floors give back, 1 to 4")), Leak(TEXT("Halden.Leak"), 0.02f, TEXT("Share of the sky that finds its way into closed rooms"));
 void AHaldenController::HaldenFrames(float PerSecond) { if (AHaldenDirector* D = Director(this)) D->Frames = PerSecond < 5.f ? 0.f : FMath::Min(PerSecond, 120.f); }
 void AHaldenController::HaldenLight(int32 Baked) { if (AHaldenDirector* D = Director(this)) D->Light(Baked != 0); }
 void AHaldenController::HaldenAt(float X, float Y, float Facing) { if (AHaldenDirector* D = Director(this)) D->StandAt(X, Y, Facing); }
@@ -155,6 +158,7 @@ void AHaldenDirector::BeginPlay()
 	const hw::Json& Up = Layout["to_sun"]; In->Air.Open(this, Root, Shared, FVector(Up[0].n(), -Up[1].n(), Up[2].n()), Keep); In->Air.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); };
 
 	In->Loose.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); }; In->Loose.Open(this, Root, G, ReadJson(TEXT("data/loose.json")), In->Home, Keep); In->Host.Things = In->Loose.Things.get(); In->Host.Papers = In->Loose.Papers.get();
+	In->Lights.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); }; In->Lights.Open(this, Root, Keep); In->Host.Lamps = &In->Lights; In->Host.Game = &G;
 
 	Bomb.Add(Piece(TEXT("Bomb"), TEXT("/Game/Halden/Props/SM_ammo_box.SM_ammo_box"), true)); Bomb.Add(Piece(TEXT("BombTop"), TEXT("/Game/Halden/Extras/SM_BombTop.SM_BombTop"), true)); Bomb.Add(Piece(TEXT("BombLamp"), TEXT("/Game/Halden/Extras/SM_BombLamp.SM_BombLamp"), false)); for (UStaticMeshComponent* C : Bomb) C->SetVisibility(false);
 	for (int32 i = 0; i < 2; i++) if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, i ? TEXT("/Game/Halden/Mat/MI_SiteB.MI_SiteB") : TEXT("/Game/Halden/Mat/MI_SiteA.MI_SiteA")))
@@ -262,7 +266,7 @@ void AHaldenDirector::Show(float Dt)
 	for (int32 i = 0; i < Leaves.Num(); i++) { const hw::Leaf& L = *I.Doors->all[(size_t)i]; Leaves[i]->SetWorldLocationAndRotation(FVector(L.x, -L.y, 0) * 100.0, FRotator(0.0, -FMath::RadiansToDegrees(L.angle()), 0.0)); I.Room(Leaves[i], FVector(L.x, -L.y, 1.0) * 100.0); }
 
 	TArray<FHaldenCrew::FWho> All; if (bTitle) for (auto& B : I.Waiting) All.Add({ B.get(), false }); else for (hw::Person* X : G.crowd) if (hw::Body* B = X->flesh(); B && !X->retired) All.Add({ B, X->team == "red" });
-	I.Air.Show(I.Fx, I.Doors.get(), G.cam, P); I.Loose.Show(P.lostGun); I.Crew.Show(All, bTitle || I.Close ? nullptr : static_cast<hw::Fallen*>(P.shell.get()));
+	I.Air.Show(I.Fx, I.Doors.get(), G.cam, P); I.Loose.Show(P.lostGun); I.Lights.Show(Dt, I.Fx, I.bBaked); I.Crew.Show(All, bTitle || I.Close ? nullptr : static_cast<hw::Fallen*>(P.shell.get()));
 
 	const hw::Match* M = bTitle ? nullptr : G.match.get(); const bool bBombs = M && M->o.bomb, bBox = bBombs && M->dev.seen; for (UDecalComponent* K : Marks) K->SetVisibility(bBombs);
 	for (int32 i = 0; i < Bomb.Num(); i++) { Bomb[i]->SetVisibility(bBox && (i != 2 || M->lampOn())); if (bBox) { Bomb[i]->SetWorldTransform(FTransform(Halden::Turn(hw::Q4::axis(hw::V3(0, 1, 0), M->dev.yaw)), Halden::Spot(M->dev.p), FVector(1.15))); I.Room(Bomb[i], Halden::Spot(M->dev.p) + FVector(0, 0, 40)); } }
@@ -288,10 +292,10 @@ void AHaldenDirector::Lens(float Dt)
 {
 	FInside& I = *In; const hw::Pipe& P = I.Game.pipe; FHaldenLens L; L.bOn = bPicture; L.bGauge = bGauge; L.bCut = I.bCut; I.bCut = false; L.Time = float(I.Game.time); L.Dt = Dt; L.Dazed = float(P.dazed); L.Glitch = float(P.glitch); L.Flash = float(P.flash); L.Smudge = float(P.smudge);
 	L.Cover = FVector3f(P.cover.x, P.cover.y, P.cover.z); L.Band = FVector3f(P.band0, P.band1, P.band ? 1 : 0); L.FaceN = FMath::Min(P.faceN, 11); auto Four = [](const hw::Pipe::V4& V) { return FVector4f(V.x, V.y, V.z, V.w); }; for (int32 i = 0; i < 12; i++) L.Drops[i] = Four(P.drops[i]); for (int32 i = 0; i < 11; i++) L.Faces[i] = Four(P.faces[i]);
-	L.Real = Real; L.Fisheye = FMath::Lerp(0.42f, LensBend.GetValueOnGameThread(), Real); L.Rim = LensRim.GetValueOnGameThread(); { const float Rate = Frames > 0.f ? Frames : I.Desk.bVideo ? 30.f : 0.f; L.Every = Rate > 0.f ? 1.f / Rate : 0.f; } const FVector Eye = Halden::Spot(I.Game.cam.p); double Beat = 0; for (const FInside::FLamp& Lamp : I.Lamps) Beat += (Lamp.bBright ? 0.05 : 0.02) / (1.0 + FVector::DistSquared(Lamp.At, Eye) / (300.0 * 300.0));
+	L.Real = Real; L.Fisheye = FMath::Lerp(0.42f, LensBend.GetValueOnGameThread(), Real); L.Rim = LensRim.GetValueOnGameThread(); L.Dark = LensDark.GetValueOnGameThread(); { const float Rate = Frames > 0.f ? Frames : I.Desk.bVideo ? 30.f : 0.f; L.Every = Rate > 0.f ? 1.f / Rate : 0.f; } const FVector Eye = Halden::Spot(I.Game.cam.p); double Beat = 0; for (const FInside::FLamp& Lamp : I.Lamps) Beat += (Lamp.bBright ? 0.05 : 0.02) / (1.0 + FVector::DistSquared(Lamp.At, Eye) / (300.0 * 300.0));
 	I.Bright = hw::damp(I.Bright, FMath::Max(I.LightAt(Eye), I.Player->torch.on ? 0.02 : 0.0), 3.0, Dt); L.Mains = FVector3f(float(FMath::Min(Beat / (1.0 + 20.0 * I.Bright), 0.05)), float(FMath::Frac(0.13 * I.Game.time)), 2.4f);
 	// A camera without an iris takes light by the length of the shutter: a thirtieth of a second in the dark corridor, a few hundredths of that by the windows.
-	FPostProcessSettings& P2 = Camera->PostProcessSettings; const double Open = FMath::Clamp(0.0075 / FMath::Max(I.Bright, 0.001), 0.10, 1.0); P2.MotionBlurTargetFPS = Real > 0.f ? 30 : 60; P2.MotionBlurAmount = Real > 0.f ? float(FMath::Lerp(1.0, Open, double(Real))) : 1.f; P2.MotionBlurMax = Real > 0.f ? 8.f : 5.f;
+	FPostProcessSettings& P2 = Camera->PostProcessSettings; P2.bOverride_LumenDiffuseColorBoost = P2.bOverride_LumenSkylightLeaking = true; P2.LumenDiffuseColorBoost = FMath::Clamp(Bounce.GetValueOnGameThread(), 1.f, 4.f); P2.LumenSkylightLeaking = FMath::Clamp(Leak.GetValueOnGameThread(), 0.f, 1.f); const double Open = FMath::Clamp(0.0075 / FMath::Max(I.Bright, 0.001), 0.10, 1.0); P2.MotionBlurTargetFPS = Real > 0.f ? 30 : 60; P2.MotionBlurAmount = Real > 0.f ? float(FMath::Lerp(1.0, Open, double(Real))) : 1.f; P2.MotionBlurMax = Real > 0.f ? 8.f : 5.f;
 	I.Game.pipe.band = false; FHaldenLens::Set(L);
 }
 

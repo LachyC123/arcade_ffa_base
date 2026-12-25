@@ -16,7 +16,7 @@ void Rules::bullet(const V3& o, const V3& d, Person& from) {
 	if (L.yes && L.t <= end + 0.01) { host.strike(L, d); Hit h = L; h.loose = true; fx.impact(h, d); } host.panes(o, d, end);
 	if (!who) if (W.yes || (L.yes && L.t <= end + 0.01)) { const V3 s = W.yes ? W.p : L.p; for (Person* h : crowd) if (h != &from && !h->down && std::find(near1.begin(), near1.end(), h) == near1.end()) { const double l = std::hypot(s.x - h->pos.x, s.y - 1.25, s.z - h->pos.z); if (l < 1.7) { Close c; c.p = s; c.from = from.pos; c.wall = true; soldier(h)->suppress(l, &from, &c); } } } // splinters and dust in the face
 	if (who == &P) { DamageO q; q.by = &from; q.head = best.head; q.part = part; P.damage(best.dmg, o, q); return; } if (pass < 1.7) { const V3 a = by.with(d, -1.6), b = by.with(d, 3.5); P.nearMiss(pass, &a, &b); }
-	if (who) { soldier(who)->hit(best, o, d, &from); return; } if (W.yes) { const double l = W.p.dist(cam.p); fx.impact(W, d, &cam.p); if (l < 1.8) pipe.smudge = std::min(1.0, pipe.smudge + 0.09); if (!mine && !P.dead && from.team != P.team) P.closeStrike(l); }
+	if (who) { soldier(who)->hit(best, o, d, &from); return; } if (W.yes) { const double l = W.p.dist(cam.p); host.struck(W, d); fx.impact(W, d, &cam.p); if (l < 1.8) pipe.smudge = std::min(1.0, pipe.smudge + 0.09); if (!mine && !P.dead && from.team != P.team) P.closeStrike(l); }
 }
 void Rules::shout() { if (!me->dead && shoutT <= time && match) callout(); }
 /** The voice key: call out what you are looking at, or bring the others up. */
