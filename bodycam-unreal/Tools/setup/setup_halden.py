@@ -235,11 +235,13 @@ def instance(name, parent, scalars=None, vectors=None, textures=None, two_sided=
     MEL.update_material_instance(mi); return mi
 
 def layer_instance(mat, lm):
-    # Walls and ceilings are single sheets. Their backs are drawn too, black: through the hair-thin gaps where two meet you would see daylight otherwise. The sides of windows and doorways (reveal) are laid the wrong way round in the level, so theirs are drawn like the front.
+    # Walls and ceilings are single sheets. Their backs are drawn too, black: through the hair-thin gaps where two meet you would see daylight otherwise. The same goes for the outer shell (ext with baked light; the rest of ext hangs in front of openings and must stay open from inside).
+    # The sides of windows and doorways (reveal), the cubicle walls and the brick edges of the holes are partly laid the wrong way round in the level, so their backs are drawn like the front.
+    wrong = mat in ('reveal', 'wall_tile', 'wall_brick', 'column')
     s = T['surfaces'][mat]; b, c = s.get('b') or s['a'], s.get('c') or s['a']; n = f'MI_{mat}_{lm or "room"}'
-    return instance(n, 'M_Layers', {'AntiTile': 0 if s.get('tile') else 1, 'Joints': 1 if s.get('joints') else 0, 'UseLM': 1 if lm else 0, 'Backs': 1 if mat == 'reveal' else 0},
+    return instance(n, 'M_Layers', {'AntiTile': 0 if s.get('tile') else 1, 'Joints': 1 if s.get('joints') else 0, 'UseLM': 1 if lm else 0, 'Backs': int(wrong)},
         {'Scale': (1 / s['sA'], 1 / s['sB'], 1 / s.get('sC', 1), s.get('n', 1)), 'TintA': s['tA'], 'TintB': s['tB'], 'TintC': s.get('tC') or s['tA'], 'Blend': s['blend'], 'Extra': (s.get('band', 0), s.get('puddle', 0), 1 if s.get('hazard') else 0, s.get('grime', .8)), 'Rect': L['mask']},
-        {'A': s['a'] + '_d', 'An': s['a'] + '_n', 'Ar': s['a'] + '_r', 'B': b + '_d', 'Bn': b + '_n', 'Br': b + '_r', 'C': c + '_d', **({'LM': 'T_LM_' + lm} if lm else {})}, mat.startswith(('wall', 'ceil')) or mat == 'reveal')
+        {'A': s['a'] + '_d', 'An': s['a'] + '_n', 'Ar': s['a'] + '_r', 'B': b + '_d', 'Bn': b + '_n', 'Br': b + '_r', 'C': c + '_d', **({'LM': 'T_LM_' + lm} if lm else {})}, wrong or mat.startswith(('wall', 'ceil')) or (mat == 'ext' and bool(lm)))
 def thing_instance(mat, moves=False):
     if mat == 'sill': return instance('MI_sill', 'M_Thing', {'Rough': .62, 'Metal': .35, 'Dusty': 1, 'Bump': 0}, None, {'D': 'T_Sill'})
     d = T['details'][mat]; c = d.get('chip'); parent = 'M_Stencil' if d.get('over') else 'M_Sign' if d.get('atlas') else 'M_ThingMoves' if moves else 'M_Thing'
