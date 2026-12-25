@@ -5,7 +5,7 @@ The goal, in the owner's words: as close to the web game as possible, or even mo
 
 ## Where it stands (25 December 2026)
 
-The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs at 54 to 95 pictures a second.
+The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs mostly at 55 to 95 pictures a second; the lowest moment seen was 45 (you being hit in the machine hall), cause not looked into yet.
 
 | Part | Checked how | State |
 |---|---|---|
