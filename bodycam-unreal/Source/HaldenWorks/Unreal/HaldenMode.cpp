@@ -298,6 +298,7 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 {
 	if (!In || !In->bReady) return; In->Game.match.reset(); In->Game.crowd.clear(); In->WatchAt = -1; const hw::Json J = ReadJson(TEXT("data/tour.json")); In->Stops.Reset();
 	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0, int32(S["shoot"].n()), S["keep"].n() > 0 });
+	if (FString Only; FParse::Value(FCommandLine::Get(), TEXT("HaldenStops="), Only, false)) { TArray<FString> Want; Only.ParseIntoArray(Want, TEXT(",")); In->Stops.RemoveAll([&](const FInside::FStop& S) { return !Want.ContainsByPredicate([&](const FString& W) { return S.Name.StartsWith(W); }); }); } // -HaldenStops=30,31: only these
 	In->Tries.Reset(); if (FParse::Param(FCommandLine::Get(), TEXT("HaldenTry"))) FFileHelper::LoadFileToStringArray(In->Tries, *(FPaths::ProjectSavedDir() / TEXT("try.txt"))); // one experiment a line, console commands split by ;
 	In->Stop = -1; In->bQuit = bQuitAfter; In->Wait = 0; if (In->Stops.Num()) { In->Stop = 0; In->Wait = -1; }
 }

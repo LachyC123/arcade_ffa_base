@@ -13,5 +13,6 @@
 {"name": "30_window", "x": -8.5, "y": 6.5, "facing": 90, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "shoot": 5},
 {"name": "31_window_side", "x": -9.0, "y": 5.1, "facing": 45, "pitch": -12, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
 {"name": "32_glass_floor", "x": -8.6, "y": 6.4, "facing": 90, "pitch": -48, "torch": 0, "aim": 0, "baked": 0, "shoot": 0, "keep": 1},
-{"name": "33_card", "x": 6.4, "y": 11.6, "facing": 0, "pitch": -58, "torch": 0, "aim": 0, "baked": 0, "shoot": 0}
+{"name": "33_card", "x": 6.4, "y": 11.6, "facing": 0, "pitch": -58, "torch": 0, "aim": 0, "baked": 0, "shoot": 0},
+{"name": "34_bay_wall", "x": 18, "y": 40, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0}
 ]}

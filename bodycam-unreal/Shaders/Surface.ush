@@ -64,7 +64,7 @@ HwLook hwLayers(FMaterialPixelParameters Q, float3 p, float2 uv0, float away, HW
 		n = normalize(n + float3(push.x, -push.y, 0) * gWet);
 	}
 	if (fine > 0.01) n = hwLift(p, n, gLift * (1.0 - gWet) * fine);
-	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
+	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); if (Q.TwoSidedSign < 0) { o.color = 0; o.rough = 1; o.spec = 0; } /* the inside of a wall, seen through a hair-thin gap between two of them: dark, not daylight */ o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
 }
 
 /** Years in an empty factory: paint has faded, and dust lies on everything that faces up or stands near the floor. z: height above the floor. d1, d2: the noise, read at xy * .83 + z * .31 and at xy * 4.7 + z * (2.3, 1.7), metres. */
@@ -141,7 +141,7 @@ float4 hwPane(float3 p, float3 view, float3 sun, HW_T Noise, HW_S Ns) {
 /** Broken glass: clear and grey-green, with the dirt of its window, brighter towards the rim of what you see of it. uv.x is 1 on the broken edge, where you look into the glass along its length. */
 float4 hwShard(FMaterialPixelParameters Q, float2 uv, HW_T Noise, HW_S Ns) {
 	float4 a = Texture2DSample(Noise, Ns, float2(uv.y * 7.0, uv.y * 3.0) + hwPlace(Q).xy * 0.05); float dirt = saturate(0.10 + a.r * 0.55), slant = pow(1.0 - saturate(abs(dot(Q.CameraVector, Q.WorldNormal))), 4.0);
-	return uv.x > 0.5 ? float4(0.20, 0.37, 0.30, 0.82) : float4(lerp(float3(0.20, 0.25, 0.23), float3(0.40, 0.36, 0.29), dirt), saturate(0.10 + dirt * 0.42 + slant * 0.5));
+	return uv.x > 0.5 ? float4(0.13, 0.25, 0.20, 0.80) : float4(lerp(float3(0.09, 0.115, 0.105), float3(0.40, 0.36, 0.29), dirt), saturate(0.10 + dirt * 0.42 + slant * 0.5));
 }
 /** The sky outside. d: the way you look. */
 float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); return pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; }

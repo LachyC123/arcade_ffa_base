@@ -123,7 +123,7 @@ def split(name, node): return {name: node, name + 'w': (node, 'A')}
 
 def make_layers():
     """Walls, floors and ceilings: two scanned surfaces with a worn border, paint, damp, dirt, cracks and water."""
-    g = Graph('M_Layers', tangent_space_normal=False); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Far': g.node('PixelDepth')}
+    g = Graph('M_Layers', tangent_space_normal=False, two_sided=True); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Far': g.node('PixelDepth')}
     for k, d, kind in (('A', 'T_One', 'color'), ('An', 'T_Flat', 'normal'), ('Ar', 'T_OneData', 'masks'), ('B', 'T_One', 'color'), ('Bn', 'T_Flat', 'normal'), ('Br', 'T_OneData', 'masks'), ('C', 'T_One', 'color'), ('Noise', 'T_Noise', 'data'), ('Mask', 'T_FloorMask', 'data'), ('Paint', 'T_FloorPaint', 'data')): pins[k] = g.picture(k, d, kind)
     for k, v in (('Scale', (1, 1, 1, 1)), ('TintA', (1, 1, 1, 1)), ('TintB', (1, 1, 1, 1)), ('TintC', (1, 1, 1, 1)), ('Blend', (.6, .05, .06, .8)), ('Extra', (0, 0, 0, .8)), ('Rect', L['mask'])): pins.update(split(k, g.vector(k, v)))
     pins['AntiTile'] = g.scalar('AntiTile', 1); pins['Joints'] = g.scalar('Joints', 0)
