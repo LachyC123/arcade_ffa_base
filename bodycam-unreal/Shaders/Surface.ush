@@ -153,4 +153,5 @@ float4 hwShard(FMaterialPixelParameters Q, float2 uv, HW_T Noise, HW_S Ns) {
 	return uv.x > 0.5 ? float4(0.022, 0.048, 0.038, 0.72) : float4(lerp(float3(0.010, 0.014, 0.012), float3(0.055, 0.050, 0.041), dirt), saturate(0.12 + dirt * 0.40 + slant * 0.5)); // hardly any light stays in it: what shows is the floor through it and its shine
 }
 /** The sky outside. d: the way you look. */
-float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); return pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; }
+/** The photographed sky under thin haze: without it every damp patch indoors mirrors a deep blue. */
+float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); float3 c = pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * float3(0.985, 1.0, 1.025), 0.62 * smoothstep(-0.01, 0.10, d.z)); }
