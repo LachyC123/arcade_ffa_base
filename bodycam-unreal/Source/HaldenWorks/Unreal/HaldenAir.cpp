@@ -10,6 +10,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "TextureResource.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHaldenAir, Log, All);
 
