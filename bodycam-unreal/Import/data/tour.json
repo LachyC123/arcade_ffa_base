@@ -21,6 +21,6 @@
 {"name": "40_hit_plaster", "x": 20.5, "y": 1.0, "facing": 180, "pitch": 2, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "41_hit_brick", "x": 23.2, "y": 35.15, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "42_hit_steel", "x": 16.2, "y": 0.9, "facing": 180, "pitch": 14, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
-{"name": "43_hit_column", "x": 9.0, "y": 6.6, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "43_hit_column", "x": 8.5, "y": 6.8, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "44_puddle", "x": 15.2, "y": 3.4, "facing": 180, "pitch": -32, "torch": 0, "aim": 0, "baked": 0}
 ]}
