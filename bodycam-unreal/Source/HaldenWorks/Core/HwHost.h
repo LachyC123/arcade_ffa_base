@@ -1,6 +1,6 @@
 // What the rules ask of the outside. Three doors out of the core, each doing nothing until somebody stands behind it:
 //   Audio   every sound of the game. HwMixer.h plays them; the comparison tests leave it silent
-//   Fx      smoke, dust, sparks, brass, blood. HwFx.h moves them; the engine only draws what is there
+//   Fx      smoke, dust, sparks, brass, blood. HwAir.h moves them; the engine only draws what is there
 //   Host    the engine: real surfaces under a ray, and the loose things that physics looks after
 #pragma once
 #include "HwMath.h"
@@ -27,7 +27,8 @@ struct Audio {
 struct Hit { bool yes = false; double t = 1e9; V3 p, n; std::string surface; int thing = -1; bool thin = false, loose = false; };
 /** How a puff of anything starts out. */
 struct PuffO { double size = 0.1, grow = 1, life = 1, a = 0.5; V3 c{0.6, 0.57, 0.52}; double drag = 3, lift = 0, glow = 0; };
-struct Puff { V3 p, v, c; double life = 0, max = 1, size = 0, grow = 0, a = 0, drag = 0, lift = 0, rot = 0, rv = 0, seed = 0; };
+/** c is what it looks like in the light that was there, tint what it is made of. `hot`: it glows by itself. */
+struct Puff { V3 p, v, c, tint; double life = 0, max = 1, size = 0, grow = 0, a = 0, drag = 0, lift = 0, rot = 0, rv = 0, seed = 0; bool hot = false; };
 struct Splat { bool head = false, limb = false, down = false, own = false; };
 struct Fx {
 	virtual ~Fx() {} Puff nobody;
@@ -39,6 +40,8 @@ struct Fx {
 	/** `cam` is given when it was meant for the wearer: what comes off the wall then reaches the lens. */
 	virtual void impact(const Hit& h, const V3& dir, const V3* cam = nullptr) { (void)h; (void)dir; (void)cam; }
 	virtual void scuff(const V3& p) { (void)p; } virtual void hitPuff(const V3& p, const V3& d) { (void)p; (void)d; } virtual void ripple(double x, double z, double k) { (void)x; (void)z; (void)k; } virtual void wisp(const V3& p, double k) { (void)p; (void)k; } virtual void blast(const V3& p) { (void)p; }
+	/** Between rounds. */
+	virtual void tidy() {}
 	/** A hole in a door: which one, and where on it. */
 	virtual void doorHole(int door, double u, double h, int side, double size, double roll) { (void)door; (void)u; (void)h; (void)side; (void)size; (void)roll; }
 	// ---- blood
