@@ -33,6 +33,14 @@ Step 'Fetching the free textures (about 1.4 GB the first time)'
 $Py = Join-Path $UE.Path 'Engine\Binaries\ThirdParty\Python3\Win64\python.exe'
 & $Py (Join-Path $PSScriptRoot 'fetch.py') --surfaces $Surfaces --props $Props; if ($LASTEXITCODE) { Stop-Here 'The download did not finish. Check the internet connection and run SETUP again; it carries on where it stopped.' }
 
+$Rubble = Join-Path $Root 'Import\level\Rubble.fbx'
+if ($Redo -or -not (Test-Path $Rubble)) { # the broken concrete and brick; without Blender the plain blocks of the web game stay
+	Step 'Breaking the debris in Blender (a few minutes, once)'
+	$Blender = @(Get-ChildItem -Path (Join-Path $env:ProgramFiles 'Blender Foundation\Blender *\blender.exe') -ErrorAction SilentlyContinue | Sort-Object { [version]($_.Directory.Name -replace '[^0-9.]', '') } -Descending)
+	if ($Blender.Count) { $ErrorActionPreference = 'Continue'; & $Blender[0].FullName -b --factory-startup -P (Join-Path $Root 'Tools\export\rubble.py') | Select-String -Pattern '^RUBBLE' | ForEach-Object { Write-Host $_.Line }; $ErrorActionPreference = 'Stop'; if (-not (Test-Path $Rubble)) { Write-Host 'That did not work; the plain debris stays.' -ForegroundColor Yellow } }
+	else { Write-Host 'Blender is not installed, so the plain debris stays. It is free at blender.org; run SETUP again afterwards.' -ForegroundColor Yellow }
+}
+
 Step 'Building the game code (a few minutes)'
 $BuildLog = Join-Path $Saved 'halden_build.txt'; $ErrorActionPreference = 'Continue' # the old PowerShell of Windows stops at the first warning a tool prints otherwise
 & (Join-Path $UE.Path 'Engine\Build\BatchFiles\Build.bat') HaldenWorksEditor Win64 Development "-Project=$Project" -WaitMutex 2>&1 | Tee-Object -FilePath $BuildLog
