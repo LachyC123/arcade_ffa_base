@@ -90,7 +90,7 @@ void Body::issue() { arm = 1; mag = rifle::MAG; rfl = {}; magHome = M4::comp(rif
 void Body::snipe(const V3* at) {
 	Person* P = foe(); const M4 M = gunM; const Q4 q = Q4::rot(M); const V3 o = M * rifle::MUZZLE; if (working() || dk > 0.3 || !world.clear({eye.x, eye.y - 0.06, eye.z}, o)) { shotT = 0.15; return; } // the barrel is on the wrong side of a corner
 	V3 t = at ? *at : P->aimAt(); t.y += rand(-0.12, 0.20); const double s = (0.024 / skill) * (1 + fear * 0.9) * (1 + std::max({hurts.aL, hurts.aR, hk}) * 0.8) * (speed > 0.6 ? 2.2 : 1) * (seenT < 1.0 ? 1.7 : 1) * (P && P->speed > 2 ? 1.6 : 1); V3 d = t.sub(o).norm(); d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.4; d.z += gauss() * s * 0.5; d.norm();
-	shotAt = g.time; fired++; rfl.trig = 1; rfl.cock = 0; rfl.brass = true; sp.g.kick(rand(6, 8)); sp.p.kick(-rand(2.4, 3.4)); sp.y.kick(-rand(0.7, 1.7)); sp.r.kick(rand(0.3, 1.2)); sp.gy.kick(rand(-0.6, 0.2));
+	shotAt = g.time; fired++; rfl.trig = 1; rfl.cock = 0; rfl.brass = true; sp.g.kick(rand(7.5, 10)); sp.p.kick(-rand(3.6, 5.2)); sp.y.kick(-rand(1.1, 2.5)); sp.r.kick(rand(0.5, 1.7)); sp.s.kick(rand(0.8, 1.6)); vel.addK({std::sin(aimYaw), 0, std::cos(aimYaw)}, -rand(0.12, 0.30) * (1 - low * 0.5)); sp.gy.kick(rand(-0.6, 0.2));
 	g.dazzle(o, g.fx.blaze(o, q, false)); g.audio.farRifle(o); g.noise(pos, 55, "shot", this); if (g.me) g.me->heardShot(this); boltLen = rand(0.98, 1.30) * (1 + std::max(hurts.aR, fear * 0.2)) / lerp(0.9, 1.1, skill); boltAt = -rand(0.24, 0.42); g.bullet(o, d, *this); rhythm(at); shotT = std::max(shotT, boltLen - boltAt + 0.08); if (--mag <= 0) reload();
 }
 /** The bolt, from shut to shut. The hand rides on its handle, the empty case comes out when it is all the way back. False when there is nothing to do. */

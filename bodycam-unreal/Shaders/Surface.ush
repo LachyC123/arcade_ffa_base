@@ -152,6 +152,13 @@ float4 hwShard(FMaterialPixelParameters Q, float2 uv, HW_T Noise, HW_S Ns) {
 	float4 a = Texture2DSample(Noise, Ns, float2(uv.y * 7.0, uv.y * 3.0) + hwPlace(Q).xy * 0.05); float dirt = saturate(0.10 + a.r * 0.55), slant = pow(1.0 - saturate(abs(dot(Q.CameraVector, Q.WorldNormal))), 4.0);
 	return uv.x > 0.5 ? float4(0.022, 0.048, 0.038, 0.72) : float4(lerp(float3(0.010, 0.014, 0.012), float3(0.055, 0.050, 0.041), dirt), saturate(0.12 + dirt * 0.40 + slant * 0.5)); // hardly any light stays in it: what shows is the floor through it and its shine
 }
+/** Pressed, ribbed lamp glass with a burnt grey film on it. The ribs bend the look into the lamp, so the bulb behind them breaks up into streaks that move as you walk past.
+ *  bulb: where the filament is, in metres, and how bright; 0 is a dead lamp, whose grey bulb still shows a little. Gives the light that comes out, and how much the glass covers. */
+float4 hwRibbed(FMaterialPixelParameters Q, float3 c, float rough, float4 bulb) {
+	float3 v = -Q.CameraVector, n = dot(Q.WorldNormal, v) > 0 ? -Q.WorldNormal : Q.WorldNormal, d = refract(v, n, 1.0 / 1.5), to = bulb.xyz - hwPlace(Q); float r = length(to - d * max(dot(to, d), 0.0)), dirt = saturate((rough - 0.35) * 1.6), slant = pow(1.0 - saturate(-dot(v, n)), 3.0);
+	float wire = exp(-r * r / 0.00016), round = exp(-r * r / 0.0016), all = exp(-r / 0.07); float3 warm = float3(1.0, 0.56, 0.22);
+	return float4((warm * (wire * 26.0 + round * 5.0) + float3(1.0, 0.44, 0.13) * all * 0.9) * bulb.w * lerp(1.0, 0.45, dirt), saturate(0.50 + dirt * 0.38 + slant * 0.30 + round * 0.10));
+}
 /** The sky outside. d: the way you look. */
 /** The photographed sky under thin haze: without it every damp patch indoors mirrors a deep blue. */
 float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); float3 c = pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * float3(0.985, 1.0, 1.025), 0.62 * smoothstep(-0.01, 0.10, d.z)); }

@@ -196,6 +196,8 @@ void AHaldenDirector::Light(bool bBaked)
 	auto Set = [](const TCHAR* Name, int32 V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name)) C->Set(V, ECVF_SetByGameOverride); };
 	Set(TEXT("r.Shadow.Virtual.AllowScreenOverflowMessages"), 0); // a yellow line across the picture is not for the player
 	if (!FParse::Param(FCommandLine::Get(), TEXT("HaldenEpic"))) { Set(TEXT("sg.GlobalIlluminationQuality"), 2); Set(TEXT("sg.ReflectionQuality"), 2); } // one step below the top: half as fast again, and next to no difference in the picture
+	// The scans are four thousand pixels wide. With the gigabyte Unreal keeps for pictures by itself, the walls beside you are shown at half or a quarter of that.
+	FTextureMemoryStats Room; RHIGetTextureMemoryStats(Room); const int32 Have = int32(FMath::Max(Room.TotalGraphicsMemory, int64(Room.DedicatedVideoMemory) * 3 / 4) >> 20); if (Have > 3500) Set(TEXT("r.Streaming.PoolSize"), FMath::Clamp(Have * 37 / 100, 1000, 3400)); Set(TEXT("r.MaxAnisotropy"), 16);
 	if (In) In->bBaked = bBaked; Set(TEXT("r.DynamicGlobalIlluminationMethod"), bBaked ? 0 : 1); Set(TEXT("r.ReflectionMethod"), bBaked ? 2 : 1); if (Shared) UKismetMaterialLibrary::SetScalarParameterValue(this, Shared, TEXT("Baked"), bBaked ? 1.f : 0.f);
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It) { if (USkyLightComponent* S = It->FindComponentByClass<USkyLightComponent>()) { S->SetVisibility(!bBaked); if (!bBaked) S->RecaptureSky(); } if (It->ActorHasTag(TEXT("LampLight"))) It->SetActorHiddenInGame(bBaked); }
 }

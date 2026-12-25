@@ -44,12 +44,23 @@ LOOSE = {'dark': ((.0106, .0123, .0137), .6, 0, 0), 'blk': ((.014, .014, .014), 
 RIFLE = 'bolt_action_rifle_7_62'  # its pictures: the rifle itself, and what is strapped to it (their spelling)
 # Who is in the building, what they wear, and in which cloths it comes: black with blue tape, camouflage with red.
 WORN = [(n, p, [''] if p in ('head', 'opacity') else ['_black'] if n == 'Officer' else ['_black', '_camo']) for n, parts in (('Officer', 'body head helmet equipment pistol opacity'), ('Soldier1', 'body head helmet equipment combat_knife'), ('Soldier2', 'body head helmet equipment pistol'), ('Soldier3', 'body head helmet equipment')) for p in parts.split()]
+def wide(path):
+    """How many pixels a JPEG is across, read from its head; 0 for anything else."""
+    if not path.endswith('.jpg') or not os.path.exists(path): return 0
+    with open(path, 'rb') as f:
+        f.read(2)
+        while True:
+            h = f.read(4)
+            if len(h) < 4 or h[0] != 0xFF: return 0
+            if 0xC0 <= h[1] <= 0xCF and h[1] not in (0xC4, 0xC8, 0xCC): b = f.read(5); return b[3] * 256 + b[4]
+            f.seek(h[2] * 256 + h[3] - 2, 1)
 def pictures(jobs):
-    """jobs: [(path, name, kind, green the other way)]"""
+    """jobs: [(path, name, kind, green the other way)]. What is there already stays, unless the file has become a bigger picture since."""
     todo = []
     for path, name, kind, flip in jobs:
         KIND[name] = kind
-        if REDO or not load(f'{GAME}/Tex/{name}'): todo.append((path, name, kind, flip))
+        t = None if REDO else load(f'{GAME}/Tex/{name}')
+        if not t or wide(path) > t.blueprint_get_size_x(): todo.append((path, name, kind, flip))
     for i in range(0, len(todo), 24):
         part = todo[i:i + 24]; bring([(p, n) for p, n, _, _ in part], GAME + '/Tex')
         for path, name, kind, flip in part:
@@ -186,6 +197,9 @@ def make_rest():
     g = Graph('M_PropGlass', translucency_lighting_mode=enum('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING'), **clear)
     for v, p in ((.12, 'MP_ROUGHNESS'), (.28, 'MP_OPACITY'), (0, 'MP_METALLIC')): g.out(g.node('Constant', r=v), p)
     g.out(g.node('Constant3Vector', constant=unreal.LinearColor(.275, .296, .262, 1)), 'MP_BASE_COLOR'); g.done()
+    g = Graph('M_RibGlass', translucency_lighting_mode=enum('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING'), **clear); d, n, r = g.sample('D', 'T_One', 'color'), g.sample('N', 'T_Flat', 'normal'), g.sample('ARM', 'T_OneData', 'masks'); b = g.vector('Bulb', (0, 0, 0, 0))  # the wall lamps: HaldenLamps.cpp says where the bulb is and whether it burns
+    a = g.code('return hwRibbed(Parameters, C, Ro, float4(Bulb, Bulbw));', 'CMOT_FLOAT4', {'C': d, 'Ro': (r, 'G'), 'Bulb': b, 'Bulbw': (b, 'A')}); g.out(n, 'MP_NORMAL'); g.out(g.code('return C * 0.62;', 'CMOT_FLOAT3', {'C': d}), 'MP_BASE_COLOR'); g.out(g.code('return 0.10 + Ro * 0.45;', 'CMOT_FLOAT1', {'Ro': (r, 'G')}), 'MP_ROUGHNESS')
+    g.out(g.node('Constant', r=0), 'MP_METALLIC'); g.out(g.part(a, 'rgb'), 'MP_EMISSIVE_COLOR'); g.out(g.part(a, 'a'), 'MP_OPACITY'); g.done()
     g = Graph('M_Sky', shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), two_sided=True, is_sky=True); g.out(g.code('return hwSky(-Parameters.CameraVector, Sky, SkySampler);', 'CMOT_FLOAT3', {'Sky': g.picture('Sky', 'T_Sky', 'data')}), 'MP_EMISSIVE_COLOR'); g.done()
     g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Creases': g.picture('Creases', 'T_Creases_N', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
     g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Texture2DSample(Creases, CreasesSampler, UV0 / 0.32).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
@@ -256,9 +270,12 @@ def thing_instance(mat, moves=False):
     return instance(f'MI_{mat}' + ('_moves' if moves else ''), parent, {'Tile': 1 / d['s'] if d.get('t') else 1, 'Sat': d.get('sat', 1), 'Rough': d.get('r', 1), 'Metal': d.get('m', 0), 'Bump': (d.get('n') or .8) if d.get('t') else 0, 'Chips': 1 if c is not None else 0, 'Dusty': 1 if c is not None or d.get('atlas') else 0, **({} if d.get('over') else {'Glow': d.get('e', 0)})},
         {'Tint': (*d['c'], 1), **({'Chip': (c.get('k', .42), c.get('r', .55), c.get('m', .6), 1 if c.get('stripes') else 0), 'Bare': c.get('bare', (.10, .088, .078))} if c is not None else {})},
         {'D': d['t'] + '_d', 'N': d['t'] + '_n', 'R': d['t'] + '_r'} if d.get('t') else {'D': 'T_Paper'} if d.get('paper') else {'D': 'T_Signs'} if d.get('atlas') else {}, True if d.get('paper') else None)
+def ribbed(m): return m['name'] == 'industrial_wall_lamp_glass'  # the one glass with a shape of its own; all the others are plain panes and dials
 def prop_instance(prop, m):
+    f = lambda k: m[k].replace('_{res}.jpg', '') if m[k] else None
+    if ribbed(m): return instance('MI_P_' + m['name'], 'M_RibGlass', None, None, {'D': f('d'), 'N': f('n'), 'ARM': f('arm')})
     if m['glass']: return load(GAME + '/Mat/M_PropGlass')
-    f = lambda k: m[k].replace('_{res}.jpg', '') if m[k] else None; t = {k: v for k, v in (('D', f('d')), ('N', f('n')), ('ARM', f('arm'))) if v}; cut = '_opacity' in (t.get('D') or '')
+    t = {k: v for k, v in (('D', f('d')), ('N', f('n')), ('ARM', f('arm'))) if v}; cut = '_opacity' in (t.get('D') or '')
     if cut: t['Alpha'] = t['D'] + '_mask'; t['D'] = 'exterior_aircon_unit_rusted_02_diff' if 'rusted' in t['D'] else 'exterior_aircon_unit_02_diff'  # the grille of the air conditioners is cut out of a plate
     if m['alpha'] == 'MASK': cut = True; t['Alpha'] = prop + '_alpha'
     return instance('MI_P_' + m['name'], 'M_PropCut' if cut else 'M_Prop', None, {'Tint': m['col']}, t)
@@ -272,7 +289,7 @@ def job_pictures():
     for prop, v in P.items():
         for m in v['mats']:
             for k, kind in (('d', 'color'), ('n', 'normal'), ('arm', 'masks')):
-                if not m[k] or m['glass']: continue
+                if not m[k] or m['glass'] and not ribbed(m): continue
                 n = m[k].replace('_{res}.jpg', '')
                 if n in seen: continue
                 seen.add(n)
@@ -326,6 +343,8 @@ def job_level():
     dest = LEVEL; want = {m['mesh']: m for m in L['meshes']}; note = os.path.join(ROOT, 'Saved', 'halden_level.txt'); now = hashlib.sha1(open(f'{IMP}/level/Level.fbx', 'rb').read()).hexdigest(); was = open(note).read() if os.path.exists(note) else ''
     if REDO or was != now or not all(piece(n) for n in want):  # new, changed, or stopped halfway
         got = meshes([(f'{IMP}/level/Level.fbx', '')], dest, split=True); say(f'building: {len(got)} pieces came in of {len(want)}')
+    more, seen = f'{IMP}/level/Frames.fbx', os.path.join(ROOT, 'Saved', 'halden_frames.txt'); had = open(seen).read() if os.path.exists(seen) else ''; new = hashlib.sha1(open(more, 'rb').read()).hexdigest() if os.path.exists(more) else ''
+    if new and (REDO or was != now or had != new): got = meshes([(more, '')], dest, split=True); say(f'windows: {len(got)} pieces came in'); open(seen, 'w').write(new)  # the steel windows on their own (Tools/export/windows.py)
     sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); k = 0
     for n, m in want.items():
         a = piece(n) and load(piece(n)); k += 1
@@ -359,7 +378,7 @@ def job_props():
     for n, v in P.items():
         a = load(f'{dest}/SM_{n}')
         if not a: bad('prop is missing: ' + n); continue
-        by = {m['name']: m for m in v['mats']}; dress(a, lambda s: load(GAME + '/Mat/M_PropGlass') if by.get(s[3:], {}).get('glass') else load(f'{GAME}/Mat/MI_P_{s[3:]}')); solid(a); size(a, [(v['max'][i] - v['min'][i]) * 100 for i in range(3)])
+        by = {m['name']: m for m in v['mats']}; dress(a, lambda s: load(GAME + '/Mat/M_PropGlass') if by.get(s[3:], {}).get('glass') and not ribbed(by[s[3:]]) else load(f'{GAME}/Mat/MI_P_{s[3:]}')); solid(a); size(a, [(v['max'][i] - v['min'][i]) * 100 for i in range(3)])
     EAL.save_directory(dest, only_if_is_dirty=True); say('props done')
 def size(mesh, want):
     b = mesh.get_bounding_box(); have = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z]

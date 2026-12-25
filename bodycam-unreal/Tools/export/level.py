@@ -79,15 +79,6 @@ for d in T['doors']:
 walls = []; info = []
 def put(nm, z, mt, kind, lm, geo):
     o = add(nm, [(mt, *geo)]); walls.append(o); info.append({'mesh': o.name, 'zone': z, 'mat': mt, 'kind': kind, 'lm': lm, 'tris': len(o.data.polygons)})
-for key, (m, g) in G.items():
-    p, n, uv, u2, ix, wr = g
-    if not len(ix): continue
-    z, mt = key.split('/'); nm = f'SM_{z}_{mt}'.replace('#', '_'); mt = mt.split('#')[0]
-    if m['k'] == 'lm':
-        for (i, j), c in cut(p, n, uv, u2, ix): put(f'{nm}_{i}_{j}'.replace('-', 'm'), z, mt, m['k'], m.get('lm'), (*c, np.zeros(len(c[0]))))
-    else:  # dressing: whole pieces, sorted by where they stand
-        mid = np.floor(p[ix].mean(1)[:, :2] / 8).astype(int); cells = np.unique(mid, axis=0) if m['k'] != 'ext' and np.ptp(p[ix][:, :, :2], axis=(0, 1)).max() > 12 else None
-        for c in ([None] if cells is None else cells): put(nm if c is None else f'{nm}_{c[0]}_{c[1]}'.replace('-', 'm'), z, mt, m['k'], None, (p, n, uv, None, ix if c is None else ix[(mid == c).all(1)], wr))
 def boxes_of(bars, place):
     """Plain bars given as (u0, u1, h0, h1, v0, v1), set down by place(u, v, h)."""
     P, N, U, I = [], [], [], []
@@ -101,6 +92,18 @@ def boxes_of(bars, place):
                 for v in q: P.append(place(*v)); N.append(np.subtract(place(*(v + nr)), place(*v))); U.append((v[b if ax == 0 else 0] / 1.2, v[b if ax == 0 else (2 if ax == 1 else 1)] / 1.2))
                 I += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
     return np.array(P), np.array(N), np.array(U), None, np.array(I), np.full(len(P), 0.40)
+import sys; sys.path.insert(0, H); import windows
+for key, (m, g) in G.items():  # windows.py: rolled steel instead of plain sticks
+    if key.split('/')[1].split('#')[0] == 'frame': new, k = windows.better(g, L['rooms'], boxes_of); G[key] = (m, new); print(key, k, 'windows,', len(g[4]), '->', len(new[4]), 'triangles')
+for key, (m, g) in G.items():
+    p, n, uv, u2, ix, wr = g
+    if not len(ix): continue
+    z, mt = key.split('/'); nm = f'SM_{z}_{mt}'.replace('#', '_'); mt = mt.split('#')[0]
+    if m['k'] == 'lm':
+        for (i, j), c in cut(p, n, uv, u2, ix): put(f'{nm}_{i}_{j}'.replace('-', 'm'), z, mt, m['k'], m.get('lm'), (*c, np.zeros(len(c[0]))))
+    else:  # dressing: whole pieces, sorted by where they stand
+        mid = np.floor(p[ix].mean(1)[:, :2] / 8).astype(int); cells = np.unique(mid, axis=0) if m['k'] != 'ext' and np.ptp(p[ix][:, :, :2], axis=(0, 1)).max() > 12 else None
+        for c in ([None] if cells is None else cells): put(nm if c is None else f'{nm}_{c[0]}_{c[1]}'.replace('-', 'm'), z, mt, m['k'], None, (p, n, uv, None, ix if c is None else ix[(mid == c).all(1)], wr))
 for d in doors:  # doors.js, frame(): the steel round two of the doors
     if not d['frame']: continue
     lo, hi, top = d['frame']; C = math.radians(d['shut_deg']); S_ = math.copysign(1, d['open_deg']); H_ = d['h'] + 0.008; W_ = d['w']; bars = [(lo - 0.02, -0.004, 0, H_ + 0.055, -0.115, 0.014), (W_ + 0.004, hi + 0.02, 0, H_ + 0.055, -0.115, 0.014), (-0.004, W_ + 0.004, H_, H_ + 0.055, -0.115, 0.014)] + ([(lo - 0.02, hi + 0.02, H_ + 0.05, top + 0.02, -0.075, -0.045)] if top - H_ > 0.06 else [])
@@ -117,7 +120,7 @@ except ImportError: Image = None; print('no Pillow in this Python: the pictures 
 if Image:
   for a, b in (('lm_hall', 'T_LM_hall'), ('lm_rest', 'T_LM_rest'), ('sky', 'T_Sky')): Image.open(WEB + a + '.webp').convert('RGB').save(OUT + f'level/{b}.jpg', quality=96, subsampling=0)
   for a, b in (('floormask', 'T_FloorMask'), ('floorpaint', 'T_FloorPaint'), ('signs', 'T_Signs')): Image.open(WEB + a + '.webp').save(OUT + f'level/{b}.png', optimize=True)
-save(OUT + 'level/Level.fbx', walls)
+save(OUT + 'level/Level.fbx', walls); save(OUT + 'level/Frames.fbx', [o for o, i in zip(walls, info) if i['mat'] == 'frame'])  # the second one on its own, so that new windows do not need the whole building brought in again
 # Layout: Blender metres (x, y, z up). Unreal: (x, -y, z) * 100, yaw turns the other way.
 nav = L['nav']; props = [{'n': p['n'], 'p': [p['p'][0], -p['p'][2], p['p'][1]], 'yaw': p['r'], 'tilt': p['t'], 's': p['s'], 'zone': p['zone'], 'loose': p['n'] in T['loose']} for p in L['props']]
 boxes = [({'c': [(c[0] + c[3]) / 2, (c[1] + c[4]) / 2], 'h': [(c[3] - c[0]) / 2, (c[4] - c[1]) / 2], 'a': 0, 'z': [c[2], c[5]]} if c[-1] == 0 and len(c) == 7 else {'c': c[:2], 'h': c[2:4], 'a': math.degrees(c[4]), 'z': c[5:7]}) for c in L['colliders']]

@@ -21,7 +21,7 @@ void Player::reset(const V3& at, double yaw0) {
 	sp = {{260, 15}, {300, 16}, {300, 20}, {420, 19}, {420, 21}, {300, 16}}; // camera shake
 	gs = {{170, 17}, {170, 17}, {330, 19}, {230, 15}, {210, 17}, {190, 15}}; // gun on the arms
 	// Recoil gets its own, much stiffer set: peak muzzle rise at ~50 ms, home by ~220 ms with a small dip below the target.
-	rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}}; knocks.clear(); shk.p = {2600, 42}; shk.r = {2200, 38}; shk.z = {1500, 40}; heat = 0;
+	rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}}; knocks.clear(); blows.clear(); shk.p = {2600, 42}; shk.r = {2200, 38}; shk.z = {1500, 40}; heat = 0;
 	std::fill(trk, trk + 6, 0.f); std::fill(camOff, camOff + 6, 0.f); habitT = rand(0.5, 1.1); habitDone = false; std::fill(bod, bod + 3, 0.f); bal = {}; bal.t = 9; gun.locked = gun.jammed = jam = brass = false; gun.held = gun.slide = 0; gun.mag = true; held = false; showArms = true; setTorch(false, true);
 	arm = 0; wish = -1; kept = Kept(); rfl = rifle::Rifle(); opened = bLoad = false; boltT = still = 0; inHands = 0; hasMag = false; if (both && pick) rearm(1);
 }
@@ -135,6 +135,11 @@ void Player::recoil(double dt) {
 	int n = std::max(1, (int)std::ceil(dt / 0.003)); double h = dt / n;
 	for (int i = 0; i < n; i++) { for (int j = (int)knocks.size() - 1; j >= 0; j--) { auto& K = knocks[(size_t)j]; if ((K[0] -= h) <= 0) { rc.p.kick(K[1]); rc.z.kick(K[2]); rc.y.kick(K[3]); rc.yw.kick(K[4]); rc.r.kick(K[5]); rc.push.kick(K[6]); knocks.erase(knocks.begin() + j); } } for (Spring* s : {&rc.p, &rc.z, &rc.y, &rc.yw, &rc.r, &rc.push}) s->step(h); }
 }
+/** The blows that reach the camera through the chest, each in its own time: {when, sp.p, sp.yw, sp.r, sp.z, sp.y, shk.p, shk.r, shk.z}. Only the rifle needs them; a pistol's are too short to tell apart. */
+void Player::thump(double dt) {
+	Spring* const S[8] = {&sp.p, &sp.yw, &sp.r, &sp.z, &sp.y, &shk.p, &shk.r, &shk.z};
+	for (size_t j = 0; j < blows.size();) { auto& B = blows[j]; if ((B[0] -= dt) > 0) { j++; continue; } for (size_t i = 0; i < 8; i++) S[i]->kick(B[i + 1]); blows.erase(blows.begin() + (std::ptrdiff_t)j); }
+}
 void Player::fire() {
 	if (dead) return;
 	if (act) { if (act->reload && magIn && actT > act->dur - 0.32) return; if (act->name == "cuff" || act->to >= 0 || working() || (act->name == "draw" && actT < act->dur * 0.7)) return; if (act->reload && chambered && !(arm ? opened : gun.locked)) abort(); else if (act->reload) return; else if (act->name != "regrip") abort(); }
@@ -162,7 +167,7 @@ void Player::fire() {
 void Player::rearm(int to) {
 	if (to != arm) { std::swap(ammo, kept.ammo); std::swap(mags, kept.mags); std::swap(chambered, kept.chambered); std::swap(magIn, kept.magIn); } arm = inHands = to; pick = to; if (wish == to) wish = -1; hasMag = held = gripped = false; cool = dry = 0; boltT = 0.15; still = 0;
 	// A long gun with the butt in the shoulder comes back slower and carries the whole upper body with it.
-	if (arm) rc = {{150, 13}, {430, 29}, {260, 20}, {170, 15}, {190, 15}, {95, 13}}; else rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}};
+	if (arm) rc = {{112, 14.5}, {900, 48}, {260, 20}, {150, 14}, {170, 14}, {80, 12}}; else rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}};
 }
 void Player::change(int to) { if (!both || dead || (to != 0 && to != 1)) return; wish = to == arm && !(act && act->to >= 0) ? -1 : to; bLoad = false; if (wish >= 0 && act && act->to < 0 && !working() && act->name != "cuff" && act->name != "draw" && act->name != "regrip") abort(); }
 void Player::bolt(int kind) { const double calm = lerp(1.12, 0.80, clamp(stress * 1.2, 0, 1)), T = (kind == rifle::OPEN ? 0.72 : kind == rifle::SHUT ? 0.74 : kind == rifle::PEEK ? 1.55 : 1) * calm * (1 + numb * 0.35) * rand(0.93, 1.09); begin(workBolt(kind, T, ads)); }
@@ -176,11 +181,14 @@ void Player::shoot() {
 	chambered = false; rfl.brass = true; rfl.cock = 0; rfl.trig = 1; cool = 0.35; trig = 1; sinceShot = 0; string++; g.shots++; shock(0.07); contact = true; boltT = rand(0.30, 0.46) * lerp(1.1, 0.72, stress);
 	const Q4 q = Q4::rot(gunM); const V3 o = gunM * rifle::MUZZLE; V3 d = normV(q * V3(1, 0, 0)); { const double a = rand(-0.0009, 0.0009), b = rand(-0.0009, 0.0009), c = rand(-0.0009, 0.0009); d = normV(d + V3(a, b, c)); }
 	const double lit = g.fx.blaze(o, q, true); const bool big = zone && (zone->name == "hall" || zone->name == "bay"); u.ownRifle(big ? 1 : 0); u.ring(0.16); g.pipe.burn(lit, g.around(eye));
-	// Four kilos against the shoulder: straight back first, then the barrel climbs over the butt while the whole trunk is still rocking.
-	const double F = (1 + numb * 0.4) * (1 + stress * 0.25) * lerp(1.12, 0.94, ads) * lerp(1, 0.86, crouch) * lerp(1, 1.5, one) * rand(0.92, 1.10), side = rand(-0.35, 1); // it always goes a little to the right, away from the cheek
-	knocks.push_back({0, 0.55 * F, 1.55 * F, 0.10 * F, 0, 0, 0.34 * F}); knocks.push_back({0.016, 1.55 * F, 0.35 * F, 0.36 * F, -side * 0.42 * F, side * 0.65 * F, 0.30 * F}); knocks.push_back({0.15, -0.35 * F, -0.30 * F, -0.10 * F, side * 0.15 * F, -side * 0.3 * F, 0});
-	{ const double r = rand(0.7, 1), s1 = chance(0.5) ? -1 : 1; shk.p.kick(r * s1 * 3.6 * F); } { const double r = rand(0.5, 1), s1 = chance(0.5) ? -1 : 1; shk.r.kick(r * s1 * 3.4 * F); } shk.z.kick(1.7 * F); sp.p.kick(1.75 * F); sp.r.kick((0.5 + rand(-0.9, 0.9)) * F); sp.yw.kick((-0.7 + rand(-0.5, 0.5)) * F); sp.y.kick(-0.24 * F); sp.z.kick(0.95 * F); clipP.kick(1.15 * F * pose0.loose); clipR.kick((side > 0 ? 0.8 : -0.8) * F * pose0.loose);
-	bal.vz += 0.16 * F; bal.t = std::min(bal.t, 0.05); climb += 0.040 * F; aimPitch += 0.040 * F; aimYaw -= side * 0.012 * F; heat = std::min(1.0, heat + 0.30); g.bullet(o, d, *this);
+	// Four kilos come back at close to three metres a second, eighteen joules of it. First the butt drives into the shoulder and nothing else moves. Then the shoulder gives: it goes back, the trunk
+	// turns after it, and the barrel climbs over the place it is held at. The camera hangs from that chest, so it gets the blow a moment later than the gun. Nobody holds this one still; it is brought back down.
+	const double F = (1 + numb * 0.4) * (1 + stress * 0.22) * lerp(1.20, 0.96, ads) * lerp(1, 0.85, crouch) * lerp(1, 1.5, one) * rand(0.92, 1.10), side = rand(-0.35, 1); // it always goes a little to the right, away from the cheek
+	knocks.push_back({0, 0.45 * F, lerp(3.7, 2.7, ads) * F, 0.05 * F, 0, side * 0.3 * F, 0.55 * F}); knocks.push_back({0.018, 2.50 * F, lerp(1.1, 0.7, ads) * F, 0.50 * F, -(0.30 + side * 0.65) * F, (0.5 + side * 0.8) * F, 0.50 * F}); knocks.push_back({0.17, -0.40 * F, -0.45 * F, -0.12 * F, side * 0.2 * F, -side * 0.4 * F, -0.20 * F});
+	{ const double r = rand(0.75, 1), s1 = chance(0.5) ? -1 : 1, r2 = rand(0.6, 1), s2 = chance(0.5) ? -1 : 1; blows.push_back({0.010, 0.4 * F, 0, 0, 0, 0, r * s1 * 4.4 * F, r2 * s2 * 4.6 * F, 0.55 * F}); }
+	blows.push_back({0.026, 2.0 * F, (-1.7 + rand(-0.4, 0.4)) * F, (0.9 + rand(-0.8, 0.8)) * F, 0.75 * F, -0.42 * F, rand(-1.8, 1.8) * F, rand(-1.8, 1.8) * F, 0.35 * F}); blows.push_back({0.21, -0.75 * F, 0.55 * F, -0.35 * F, -0.35 * F, 0.12 * F, 0, 0, 0});
+	clipP.kick(1.7 * F * pose0.loose); clipR.kick((side > 0 ? 1.2 : -1.2) * F * pose0.loose);
+	bal.vz += 0.30 * F; bal.vx += 0.07 * F; bal.t = std::min(bal.t, 0.04); climb += 0.052 * F; aimPitch += 0.052 * F; aimYaw -= side * 0.016 * F; heat = std::min(1.0, heat + 0.30); g.bullet(o, d, *this);
 }
 /** What the rifle's own movements do. False when it was not one of them. */
 bool Player::boltEvent(const std::string& n) {
@@ -272,7 +280,7 @@ void Player::update(double dt, const Input& in) {
 		if (bal.n > 0 && bal.t > 0.16 + bal.last && hypot2(bal.x, bal.z) > 0.05) { bal.n--; bal.last = bal.t + rand(0.02, 0.10); vel.addK(right, bal.x * 5.5).addK(fwd, -bal.z * 5.5); sp.y.kick(-0.55); sp.p.kick(rand(-0.7, 0.2)); sp.r.kick(rand(-0.9, 0.9)); gs.y.kick(-0.5); a.play("step", {.gain = 0.9, .wet = 0.3, .rate = rand(0.8, 1)}); a.jolt(0.9, 0.6); a.play("gear", {.gain = 0.6, .wet = 0.1}); } if (bal.t > 1.6) bal.last = 0; }
 	actions(dt, in, load); { bool calm = sinceDanger > 6 && sinceShot > 4 && !in.aim && !in.fire && !pull && !(act && act->reload) && fright < 0.05; rest = damp(rest, calm ? 1 : 0, calm ? 1.5 : 15, dt); }
 	// --- camera frame, before and after mount shake
-	const double T = g.time; for (Spring* s : {&sp.x, &sp.y, &sp.z, &sp.p, &sp.yw, &sp.r, &shk.p, &shk.r, &shk.z}) s->step(dt); recoil(dt); sway = lerp(1, 0.55, ads);
+	const double T = g.time; for (Spring* s : {&sp.x, &sp.y, &sp.z, &sp.p, &sp.yw, &sp.r, &shk.p, &shk.r, &shk.z}) s->step(dt); recoil(dt); if (!blows.empty()) thump(dt); sway = lerp(1, 0.55, ads);
 	const double height = lerp(1.47, 0.90, crouch) - std::abs(lean) * 0.06 - sprint * 0.04; std::fill(ch, ch + 6, 0.f); std::fill(cg, cg + 6, 0.f);
 	{ // the chest of a real walker, measured; the gun is held by arms and follows a moment later
 		const double v = speed, A = clamp((v - 0.15) / 0.7, 0, 1) * lerp(1, 0.6, ads) * lerp(1, 0.75, crouch), t = stride / 2 * (back ? -1 : 1), f = clamp((v - 1) / 0.5, 0, 1), r = clamp((v - 2.1) / 1.5, 0, 1), c8 = 1 - across * 0.9, lo = crouch * A;
@@ -327,6 +335,8 @@ void Player::habit(bool first) {
 /** A short answer on the radio when a team-mate has said something and there is time for it. */
 void Player::copy() { if (act || dead || sinceDanger < 2 || ads > 0.1 || sprint > 0.1) return; begin(radioCall(0.7)); g.later(0.45, [this] { if (!dead) g.say(this, "copy"); }); }
 
+/** How far the stock can come back: the shoulder gives easily at first and then not at all. In the aim there are five centimetres between the eyepiece and the lens, and it must never use them up. */
+static double shove(double z, double a) { const double most = lerp(0.105, 0.036, a), free = most * 0.55; return z <= free ? z : free + (most - free) * (1 - std::exp(-(z - free) / (most - free))); }
 void Player::poseGun(double dt, double T, double load, double breathe, double ph) {
 	const double a = ads, s = sprint; Pose0 held0 = pose0; if (arm) { held0.hip = carry.hip; held0.ads = carry.ads; held0.chest = carry.chest; held0.elbow = carry.elbow; } const Pose0& P0 = held0; const double near0[3] = {arm ? carry.feel[0] : 0.72, arm ? carry.feel[1] : 0.55, arm ? carry.feel[2] : 0.38};
 	// Wall proximity pulls the gun into a compressed ready.
@@ -345,13 +355,15 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	x = lerp(x, -0.02, s); y = lerp(y, -0.215 - P0.lens.y * 0.6, s); z = lerp(z, -0.30, s); pi = lerp(pi, -0.62, s); yw = lerp(yw, 0.62, s); ro = lerp(ro, 0.22, s); }
 	{ double r = arm ? 0 : smooth(clamp((rest - 0.15) / 0.85, 0, 1)); x += 0.002 * r; y -= 0.022 * r; z += 0.018 * r; pi -= 0.13 * r; yw += 0.08 * r; ro += 0.06 * r; double h = hu.x; y -= 0.020 * h; z += 0.038 * h; pi -= 0.05 * h; double nb = smooth(clamp(numb * 1.25 - 0.25, 0, 1)); y -= 0.045 * nb; pi -= 0.16 * nb; ro += 0.16 * nb; } // tired arms let it hang; a fright pulls it in
 	if (arm) { double* o[6] = {&x, &y, &z, &pi, &yw, &ro}; const double c = smooth(ready); for (int i = 0; i < 6; i++) *o[i] = lerp(*o[i], carry.wall[i] - (i == 1 ? P0.lens.y * 0.6 : 0), c); } else { double c = smooth(ready); x = lerp(x, 0.03, c); y = lerp(y, -0.20 - P0.lens.y * 0.6, c); z = lerp(z, -0.235, c); pi = lerp(pi, 0.86, c); yw = lerp(yw, 0.12, c); ro = lerp(ro, 0.1, c); }
-	x += gs.x.x + R[0] + (cg[0] * 0.75 - ch[0] + noise1(T * 0.7, 11) * 0.0035 * sw) * lerp(1, 0.55, a) + std::sin(ph) * 0.02 * s; y += gs.y.x * 0.6 + rc.y.x + R[1] + (cg[1] * 0.75 - ch[1] + breathe * 0.0022) * lerp(1, 0.55, a) + std::abs(std::sin(ph)) * 0.03 * s; z += gs.z.x + rc.z.x + R[2] - nod * 0.3;
+	x += gs.x.x + R[0] + (cg[0] * 0.75 - ch[0] + noise1(T * 0.7, 11) * 0.0035 * sw) * lerp(1, 0.55, a) + std::sin(ph) * 0.02 * s; y += gs.y.x * 0.6 + rc.y.x + R[1] + (cg[1] * 0.75 - ch[1] + breathe * 0.0022) * lerp(1, 0.55, a) + std::abs(std::sin(ph)) * 0.03 * s; z += gs.z.x + (arm ? shove(rc.z.x, a) : rc.z.x) + R[2] - nod * 0.3;
 	{ double l = lerp(1, 0.6, a), S8 = side8, R8 = rear8; x -= S8 * 0.011 * l; ro += -S8 * 0.045 * l; yw += S8 * 0.014 * l + std::sin(ph) * 0.007 * S8 * sw; z += R8 * 0.010 * l; pi += R8 * 0.012 * l + std::cos(ph * 2) * 0.004 * R8 * sw; y -= crouch * w * 0.006; } // carried along: it trails a step to the side and is pulled in going back
 	const double slow = T * 0.62, fig = 0.0102 * sw; // a lazy, never-repeating figure of eight
 	x -= bal.x * 0.35; z -= bal.z * 0.20; ro += bal.x * 1.1; pi += bal.z * 0.5; yw += bal.x * 0.5; // the arms lag behind a body that is going over
 	pi += gs.p.x + rc.p.x + R[3] + (std::sin(slow * 2.1 + noise1(T * 0.21, 17) * 2) * 0.6 + noise1(T * 0.83, 12)) * fig + breathe * 0.0036 * sw + beat + noise1(T * 10.5, 13) * trem + noise1(T * 17, 18) * trem * 0.5 + std::cos(ph * 2) * 0.007 * w * sw;
 	yw += gs.yw.x + rc.yw.x + R[4] + (std::sin(slow * 1.05 + noise1(T * 0.17, 19) * 2) * 0.8 + noise1(T * 0.71, 14)) * fig + noise1(T * 9.3, 15) * trem + std::sin(ph) * 0.009 * w * sw;
 	ro += gs.r.x + rc.r.x + R[5] + noise1(T * 0.45, 16) * 0.014 * sw + std::sin(ph) * 0.016 * w;
+	// A muzzle that jumps tips the scope back towards the face. The head goes with the blow, so the eyepiece may come close but never reaches the lens.
+	if (arm && a > 0.4 && sinceShot < 0.4) { const double ez = z - rifle::EYE.x * std::cos(pi) + rifle::EYE.y * std::sin(pi), over = ez + 0.033; if (over > 0) z -= (over - 0.011 * (1 - std::exp(-over / 0.011))) * clamp((0.4 - sinceShot) / 0.12, 0, 1); }
 	// The gun swings about the shoulders with the free aim, a little less than it rotates. The bore converges on what the eye is looking at, then the disturbance is added.
 	const double fY = angDiff(aimYaw, yaw), fP = aimPitch - pitch, sg = lerp(0.72, 1, a); const V3 at = lensM * (Q4::yxz(fP * sg, fY * sg, 0) * V3(x, y, z)), dir = normV(lensP.with(aimDir, 14) - at);
 	gunQ = Q4::yxz(std::asin(clamp(dir.y, -1, 1)), std::atan2(-dir.x, -dir.z), -lean * 0.13) * Q4::yxz(pi, yw, -ro) * Q4::axis(UP, PI / 2); gunM = M4::comp(at, gunQ); trig = std::max(0.0, trig - dt * 8); if (arm) feed(dt); else { gun.update(dt); gun.round = brass; } gun.w = rfl.w = gunM;
