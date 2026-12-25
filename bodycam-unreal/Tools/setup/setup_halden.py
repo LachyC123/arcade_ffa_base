@@ -90,7 +90,7 @@ class Graph:
         return n
     def shared(s, name): return s.node('CollectionParameter', collection=MPC, parameter_name=name)
     def code(s, text, kind, pins):
-        n = s.node('Custom', code=text, output_type=enum('CustomMaterialOutputType', kind), include_file_paths=['/Halden/Surface.ush'], description=s.name)
+        n = s.node('Custom', code=text, output_type=enum('CustomMaterialOutputType', kind), include_file_paths=[getattr(s, 'book', '/Halden/Surface.ush')], description=s.name)
         put(n, inputs=[put(unreal.CustomInput(), input_name=k) for k in pins])
         for k, a in pins.items(): s.wire(a, n, k)
         return n
@@ -116,8 +116,9 @@ ROOM = 'hwRoom(hwKept.normal, float4(K0, K0w), float4(K1, K1w), float4(K2, K2w),
 def make_collection():
     global MPC
     path = GAME + '/Mat/MPC_Halden'; MPC = load(path) or TOOLS.create_asset('MPC_Halden', GAME + '/Mat', unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    if not MPC.get_editor_property('scalar_parameters'):
-        put(MPC, scalar_parameters=[put(unreal.CollectionScalarParameter(), parameter_name='Baked', default_value=0.0)], vector_parameters=[put(unreal.CollectionVectorParameter(), parameter_name=f'Ring{i}', default_value=unreal.LinearColor(0, 0, 0, 0)) for i in range(8)])
+    for prop, cls, want in (('scalar_parameters', unreal.CollectionScalarParameter, ('Baked', 'Now')), ('vector_parameters', unreal.CollectionVectorParameter, tuple(f'Ring{i}' for i in range(8)) + ('Torch', 'Way', 'Burst', 'SunX', 'SunY', 'SunZ', 'Eye', 'Look') + tuple(f'{n}{i}' for n in ('Blast', 'Jet') for i in range(4)))):
+        have = list(MPC.get_editor_property(prop)); names = {str(p.get_editor_property('parameter_name')) for p in have}; more = [put(cls(), parameter_name=n, default_value=0.0 if prop[0] == 's' else unreal.LinearColor(0, 0, 0, 99 if n.startswith('Blast') else 0)) for n in want if n not in names]
+        if more: put(MPC, **{prop: have + more})
 def split(name, node): return {name: node, name + 'w': (node, 'A')}
 
 def make_layers():
@@ -146,7 +147,7 @@ def make_thing(name, moves=False, **kw):
         a = g.code('hwKnown = 0; ' + work + ' return float4(hwKept.color, hwKept.rough);', 'CMOT_FLOAT4', pins); g.out(g.part(a, 'rgb'), 'MP_BASE_COLOR'); g.out(g.part(a, 'a'), 'MP_ROUGHNESS'); g.out(g.part(g.code('return hwPic(D, DSampler, float2(UV0.x, 1.0 - UV0.y) * Tile);', 'CMOT_FLOAT4', {k: pins[k] for k in ('UV0', 'D', 'Tile')}), 'a'), 'MP_OPACITY'); g.done(); return
     g.look(work, pins, f'hwKept.color * Baked * {ROOM} + Tint * Glow', extra={'Glow': g.scalar('Glow', 0), **g.room()})
     if 'blend_mode' in kw: g.out(g.part(g.code('return hwPic(D, DSampler, float2(UV0.x, 1.0 - UV0.y) * Tile);', 'CMOT_FLOAT4', {k: pins[k] for k in ('UV0', 'D', 'Tile')}), 'a'), 'MP_OPACITY_MASK')
-    g.done('used_with_skeletal_mesh')
+    g.done('used_with_skeletal_mesh', 'used_with_instanced_static_meshes')
 
 def make_prop(name, cut=False):
     """Scanned props. The pictures are read by ordinary nodes, so that Nanite can sharpen them the right way."""
@@ -174,6 +175,26 @@ def make_rest():
 def make_marks():
     """What is painted on the floor for the bomb: a letter, worn by boots."""
     g = Graph('M_SiteMark', material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'), blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT')); d = g.sample('D', 'T_SiteA', 'cutout'); g.out((d, 'RGB'), 'MP_BASE_COLOR'); g.out((d, 'A'), 'MP_OPACITY'); g.out(g.scalar('Rough', .75), 'MP_ROUGHNESS'); g.done()
+
+def make_air():
+    """Smoke, sparks, drops, muzzle flash, dust in the light, bullet holes and blood. One mesh each, many times over; every one brings its own numbers (Source/HaldenWorks/Unreal/HaldenAir.cpp)."""
+    S = L['to_sun']; sun = f'float3({S[0]:.5f}, {-S[1]:.5f}, {S[2]:.5f})'; lit = 'HwLit L; L.torch = Torch; L.way = Way; L.burst = Burst; L.sx = SunX; L.sy = SunY; L.sz = SunZ; L.sun = ' + sun + '; '
+    def start(name, *pictures, **kw):
+        g = Graph(name, **kw); g.book = '/Halden/Air.ush'; pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'One': g.node('PerInstanceCustomData', data_index=0)}  # the node only tells Unreal that there are numbers; the shader reads them itself
+        for k, d, kind in pictures: pins[k] = g.picture(k, d, kind)
+        return g, pins
+    noise, seen = ('Noise', 'T_Noise', 'data'), ('Sun', 'T_One', 'data'); lights = lambda g: {k: g.shared(k) for k in ('Torch', 'Way', 'Burst', 'SunX', 'SunY', 'SunZ')}
+    thin = dict(blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), two_sided=True, translucency_pass=enum('MaterialTranslucencyPass', 'MTP_BEFORE_DOF')); glow = {**thin, 'blend_mode': enum('BlendMode', 'BLEND_ADDITIVE')}; mark = dict(material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'), blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), tangent_space_normal=False)
+    g, pins = start('M_Puff', noise, seen, **thin); pins.update(lights(g), Deep=g.node('SceneDepth'), Far=g.node('PixelDepth')); a = g.code(lit + 'return hwPuff(Parameters, UV0, Deep - Far, Noise, NoiseSampler, Sun, SunSampler, L);', 'CMOT_FLOAT4', pins); g.out(g.part(a, 'rgb'), 'MP_EMISSIVE_COLOR'); g.out(g.part(a, 'a'), 'MP_OPACITY'); g.done('used_with_instanced_static_meshes')
+    g, pins = start('M_Flash', noise, **glow); g.out(g.code('return hwFlash(Parameters, UV0, Noise, NoiseSampler);', 'CMOT_FLOAT3', pins), 'MP_EMISSIVE_COLOR'); g.done('used_with_instanced_static_meshes')
+    g, pins = start('M_Mote', seen, enable_responsive_aa=True, **glow); own = {k: pins[k] for k in ('UV0', 'One')}; own.update(Now=g.shared('Now'), Eye=g.shared('Eye'), Look=g.shared('Look'), **{f'{n}{i}': g.shared(f'{n}{i}') for n in ('Blast', 'Jet') for i in range(4)})
+    where = 'float4 blast[4] = { Blast0, Blast1, Blast2, Blast3 }, jet[4] = { Jet0, Jet1, Jet2, Jet3 }; HwMote m = hwMote(float3(hwGiven(0), hwGiven(1), hwGiven(2)), hwGiven(3), hwGiven(4), Now, Eye.xyz, Look.xyz, blast, jet); '
+    g.out(g.code(where + 'return hwMoteAt(LWCToFloat(GetWorldPosition(Parameters)), UV0, m, Look.xyz);', 'CMOT_FLOAT3', own), 'MP_WORLD_POSITION_OFFSET'); g.out(g.code(lit + where + 'return hwMoteLight(hwPlace(Parameters), UV0, hwGiven(3), Now, Eye.xyz, m, Sun, SunSampler, L);', 'CMOT_FLOAT3', {**pins, **own, **lights(g)}), 'MP_EMISSIVE_COLOR'); g.done('used_with_instanced_static_meshes')
+    for name, call, shots in (('M_Hole', 'hwHole(Parameters, UV0, Holes, HolesSampler, Noise, NoiseSampler)', (('Holes', 'T_Holes', 'color'), noise)), ('M_Blood', 'hwBlood(Parameters, UV0, Now, Blood, BloodSampler, Noise, NoiseSampler)', (('Blood', 'T_Blood', 'data'), noise))):
+        g, pins = start(name, *shots, **mark); pins['Now'] = g.shared('Now'); head = f'if (!hwKnown) {{ hwKept = {call}; hwKnown = 1; }} '
+        a, b, c = (g.code(head + t, 'CMOT_FLOAT4', pins) for t in ('return float4(hwKept.color, hwKept.alpha);', 'return float4(hwKept.normal, hwKept.rough);', 'return float4(hwKept.metal, hwKept.spec, 0, 0);'))
+        for n, w, to in ((a, 'rgb', 'BASE_COLOR'), (a, 'a', 'OPACITY'), (b, 'rgb', 'NORMAL'), (b, 'a', 'ROUGHNESS'), (c, 'r', 'METALLIC'), (c, 'g', 'SPECULAR')): g.out(g.part(n, w), 'MP_' + to)
+        g.done('used_with_instanced_static_meshes')
 
 def make_kit(name, cut=False):
     """What soldiers wear. Wounds are places on the body at rest, so blood stays where it soaked in however they move."""
@@ -239,7 +260,7 @@ def job_pictures():
     pictures(j)
 def job_materials():
     make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
-    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_marks(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
+    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)

@@ -59,7 +59,7 @@ void Air::casing(const V3& p, const V3& dir, const V3& vel) { V3 v = dir * rand(
 
 void Air::impact(const Hit& hit, const V3& dir, const V3* cam) {
 	const V3 n = hit.n, p = hit.p; const std::string& kind = hit.surface; const bool soft1 = hit.loose && any(kind, {"card", "plastic", "rubber"}), metal = any(kind, {"metal", "steel", "pipe", "rust", "beam", "iron", "cable", "prop"});
-	if (kind != "prop" && !hit.loose) { Hole& H = holes[holesN++ % HOLES]; H.on = true; H.q = Q4::between(ZZ, n) * Q4::axis(ZZ, rand(6.28)); H.p = p.with(n, 0.002); H.s = rand(0.09, 0.15); }
+	if (kind != "prop" && !hit.loose) { Hole& H = holes[holesN++ % HOLES]; H.on = true; H.q = Q4::between(ZZ, n) * Q4::axis(ZZ, rand(6.28)); H.p = p.with(n, 0.002); H.s = rand(0.09, 0.15); H.in = metal ? 1 : any(kind, {"wood", "skirt"}) ? 2 : 0; }
 	const bool red = !metal && any(kind, {"brick"}), wood = any(kind, {"wood", "skirt"}); const V3 c = metal ? V3(0.5, 0.46, 0.42) : soft1 ? (any(kind, {"card"}) ? V3(0.60, 0.50, 0.38) : V3(0.62, 0.62, 0.62)) : wood ? V3(0.62, 0.50, 0.36) : red ? V3(0.74, 0.56, 0.47) : V3(0.72, 0.68, 0.61);
 	if (metal) for (int i = whole(rand(5, 15)); i > 0; i--) { const double s = rand(1.5, 8); V3 v = (n * (s * 0.7)).addK(dir, -s * 0.15); v.add(jitter(-0.6, 0.6, -0.3, 0.8, -0.6, 0.6).mul(s)); Puff& o = puff({p.with(n, 0.01), v, {.size = rand(0.004, 0.008), .grow = 0, .life = rand(0.06, 0.34), .a = 0.9, .drag = 1.2, .lift = -9.8}}); o.c = {11, 5.2, 1.5}; o.hot = true; }
 	if (soft1) {
@@ -77,7 +77,7 @@ void Air::impact(const Hit& hit, const V3& dir, const V3* cam) {
 	for (int i = 0; i < 3 + close * 9; i++) { V3 v = to * rand(1.5, 6); v.add(jitter(-1.4, 1.4, -0.2, 2.2, -1.4, 1.4)); bit({p.with(n, 0.03), v, 26, rand(0.3, 1.3)}); }
 	if (!metal) A.play("chips", {.gain = 0.35 + close * 0.5, .pos = p, .wet = 0.5, .delay = 0.05});
 }
-void Air::doorHole(int door, double u, double h, int side, double size, double roll) { Hole& H = indoor[indoorN++ % INDOOR]; H.on = true; H.door = door; H.p = {u, h, (double)side}; H.q = Q4::between(ZZ, {0, 0, (double)-side}) * Q4::axis(ZZ, roll); H.s = size; }
+void Air::doorHole(int door, double u, double h, int side, double size, double roll) { Hole& H = indoor[indoorN++ % INDOOR]; H.on = true; H.door = door; H.in = 1; H.p = {u, h, (double)side}; H.q = Q4::between(ZZ, {0, 0, (double)-side}) * Q4::axis(ZZ, roll); H.s = size; }
 
 /** A ring runs out over standing water. The oldest of eight makes room for it. */
 void Air::ripple(double x, double z, double k) { Ring* o = &rings[0]; for (Ring& r : rings) { if (r.t < 0) { o = &r; break; } if (r.t * 4 - r.k > o->t * 4 - o->k) o = &r; } *o = {x, -z, 0, k}; }
