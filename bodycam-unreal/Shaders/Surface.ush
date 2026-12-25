@@ -90,6 +90,15 @@ HwLook hwThing(FMaterialPixelParameters Q, float3 p, float3 pn /* its own normal
 	o.color = saturate(c); o.rough = rough; o.metal = metal; o.spec = 0.5; o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
 }
 
+/** The slats of a roller shutter, eleven centimetres each, the lowest edge of them all .55 m up: rounded, dirt under every joint, paint worn off the lips, a dent here and there. p: the place, metres. */
+HwLook hwSlats(HwLook o, float3 p, HW_T Noise, HW_S Ns)
+{
+	float s = (p.z - 0.55) / 0.11, k = floor(s), f = s - k, own = frac(sin(k * 12.9898) * 43758.5453); float4 a = Texture2DSample(Noise, Ns, float2(p.x * 1.9 + own * 7.0, k * 0.37 + f * 0.22)), b = Texture2DSample(Noise, Ns, float2(p.x * 0.8, p.z * 1.1));
+	float worn = smoothstep(0.50, 0.66, a.r * 0.62 + smoothstep(0.20, 0.04, f) * 0.30) * 0.8;
+	o.color *= lerp(0.86, 1.08, own) * lerp(0.66, 1.0, smoothstep(0.0, 0.26, f)) * lerp(0.80, 1.0, smoothstep(0.93, 0.74, f)); o.color = lerp(o.color, float3(0.165, 0.155, 0.145) * (0.55 + 0.9 * a.g), worn); o.rough = lerp(o.rough, 0.42, worn); o.metal = lerp(o.metal, 0.7, worn);
+	o.normal = normalize(o.normal + float3((b.r - 0.5) * 0.12, 0, (f - 0.46) * 0.95 + (b.g - 0.5) * 0.10)); return o;
+}
+
 /** Uniforms: worn, washed, walked through all of that dust, and soaked where they were hit. b: the place on the body at rest, metres. */
 HwLook hwKit(FMaterialPixelParameters Q, float3 b, float2 uv0, float height, float cavity, float3 c, float rough, float metal, float3 t, HW_T Weave, HW_S Ws, HW_T Noise, HW_S Ns, float4 wound[6], float4 fall[6])
 {

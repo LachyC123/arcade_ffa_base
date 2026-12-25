@@ -132,7 +132,7 @@ def make_layers():
     work = 'float4 rings[8] = { ' + ', '.join(f'R{i}' for i in range(8)) + ' }; ' + f'hwKept = hwLayers(Parameters, hwPlace(Parameters), UV0, Far * 0.01, {tx}, float4(Scale, Scalew), TintA, TintB, TintC, float4(Blend, Blendw), float4(Extra, Extraw), AntiTile, Joints, float4(Rect, Rectw), rings);' + ' if (Parameters.TwoSidedSign < 0 && Backs < 0.5) { hwKept.color = 0; hwKept.rough = 1; hwKept.spec = 0; }'
     g.look(work, pins, f'hwKept.color * Baked * lerp({ROOM}, hwBaked(Texture2DSample(LM, LMSampler, UV1).rgb), UseLM)', shade=False, extra={'UV1': g.node('TextureCoordinate', coordinate_index=1), 'LM': g.picture('LM', 'T_LM_hall', 'data'), 'UseLM': g.scalar('UseLM', 0), **g.room()}); g.done()
 
-def make_thing(name, moves=False, **kw):
+def make_thing(name, moves=False, slats=False, **kw):
     """Painted metal, pipes, doors, wood, rubble: one picture or none, with paint that chips off the edges, dust and fading."""
     g = Graph(name, tangent_space_normal=False, **kw); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Far': g.node('PixelDepth'), 'Wear': (vc, 'R')}
     for k, d, kind in (('D', 'T_One', 'color'), ('N', 'T_Flat', 'normal'), ('R', 'T_OneData', 'masks'), ('Noise', 'T_Noise', 'data')): pins[k] = g.picture(k, d, kind)
@@ -143,6 +143,8 @@ def make_thing(name, moves=False, **kw):
         w = g.node('WorldPosition'); a = g.node('TransformPosition', transform_source_type=enum('MaterialPositionTransformSource', 'TRANSFORMPOSSOURCE_WORLD'), transform_type=enum('MaterialPositionTransformSource', 'TRANSFORMPOSSOURCE_LOCAL')); g.wire(w, a)
         n = g.node('VertexNormalWS'); b = g.node('Transform', transform_source_type=enum('MaterialVectorCoordTransformSource', 'TRANSFORMSOURCE_WORLD'), transform_type=enum('MaterialVectorCoordTransform', 'TRANSFORM_LOCAL')); g.wire(n, b); pins.update(Own=a, OwnN=b); where, own = 'Own * 0.01', 'OwnN'
     work = f'float2 uv = float2(UV0.x, 1.0 - UV0.y) * Tile; float3 t = UnpackNormalMap(hwPic(N, NSampler, uv)).xyz; t.xy *= Bump; hwKept = hwThing(Parameters, {where}, {own}, hwPlace(Parameters).z, Wear, hwPic(D, DSampler, uv).rgb * Tint, Sat, hwPic(R, RSampler, uv).g * Rough, Metal, t, float4(Chip, Chipw), Bare, Chips, Dusty, Noise, NoiseSampler, Far * 0.01);'
+    if slats:  # one picture down the whole shutter, so that its rust runs from slat to slat
+        work = work.replace('float2 uv = float2(UV0.x, 1.0 - UV0.y) * Tile;', 'float3 P = hwPlace(Parameters); float2 uv = float2(P.x / 2.4, (3.75 - P.z) / 3.4) + UV0 * Tile * 0;').replace('t.xy *= Bump;', 't.xy *= Bump * .2;') + ' hwKept = hwSlats(hwKept, P, Noise, NoiseSampler);'; assert 'P.x' in work and '* .2' in work
     if kw.get('material_domain') == enum('MaterialDomain', 'MD_DEFERRED_DECAL'):  # markings sprayed on walls
         a = g.code('hwKnown = 0; ' + work + ' return float4(hwKept.color, hwKept.rough);', 'CMOT_FLOAT4', pins); g.out(g.part(a, 'rgb'), 'MP_BASE_COLOR'); g.out(g.part(a, 'a'), 'MP_ROUGHNESS'); g.out(g.part(g.code('return hwPic(D, DSampler, float2(UV0.x, 1.0 - UV0.y) * Tile);', 'CMOT_FLOAT4', {k: pins[k] for k in ('UV0', 'D', 'Tile')}), 'a'), 'MP_OPACITY'); g.done(); return
     g.look(work, pins, f'hwKept.color * Baked * {ROOM} + Tint * Glow', extra={'Glow': g.scalar('Glow', 0), **g.room()})
@@ -244,7 +246,7 @@ def layer_instance(mat, lm):
         {'A': s['a'] + '_d', 'An': s['a'] + '_n', 'Ar': s['a'] + '_r', 'B': b + '_d', 'Bn': b + '_n', 'Br': b + '_r', 'C': c + '_d', **({'LM': 'T_LM_' + lm} if lm else {})}, wrong or mat.startswith(('wall', 'ceil')) or (mat == 'ext' and bool(lm)))
 def thing_instance(mat, moves=False):
     if mat == 'sill': return instance('MI_sill', 'M_Thing', {'Rough': .62, 'Metal': .35, 'Dusty': 1, 'Bump': 0}, None, {'D': 'T_Sill'})
-    d = T['details'][mat]; c = d.get('chip'); parent = 'M_Stencil' if d.get('over') else 'M_Sign' if d.get('atlas') else 'M_ThingMoves' if moves else 'M_Thing'
+    d = T['details'][mat]; c = d.get('chip'); parent = 'M_Slats' if mat == 'shutter' else 'M_Stencil' if d.get('over') else 'M_Sign' if d.get('atlas') else 'M_ThingMoves' if moves else 'M_Thing'
     return instance(f'MI_{mat}' + ('_moves' if moves else ''), parent, {'Tile': 1 / d['s'] if d.get('t') else 1, 'Sat': d.get('sat', 1), 'Rough': d.get('r', 1), 'Metal': d.get('m', 0), 'Bump': (d.get('n') or .8) if d.get('t') else 0, 'Chips': 1 if c is not None else 0, 'Dusty': 1 if c is not None or d.get('atlas') else 0, **({} if d.get('over') else {'Glow': d.get('e', 0)})},
         {'Tint': (*d['c'], 1), **({'Chip': (c.get('k', .42), c.get('r', .55), c.get('m', .6), 1 if c.get('stripes') else 0), 'Bare': c.get('bare', (.10, .088, .078))} if c is not None else {})},
         {'D': d['t'] + '_d', 'N': d['t'] + '_n', 'R': d['t'] + '_r'} if d.get('t') else {'D': 'T_Paper'} if d.get('paper') else {'D': 'T_Signs'} if d.get('atlas') else {}, True if d.get('paper') else None)
@@ -277,7 +279,7 @@ def job_pictures():
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)
 def job_materials():
-    make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
+    make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Slats', slats=True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
     make_prop('M_Prop'); make_prop('M_PropCut', True); make_broken(); make_rest(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
