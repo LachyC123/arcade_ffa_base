@@ -5,7 +5,7 @@ The goal, in the owner's words: as close to the web game as possible, or even mo
 
 ## Where it stands (25 December 2026)
 
-The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs mostly at 55 to 95 pictures a second; the lowest moment seen was 45 (you being hit in the machine hall), cause not looked into yet.
+The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, rifle, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs mostly at 70 to 95 pictures a second, 50 to 60 while you look through the telescope. (`HaldenWatch` shows less in the seconds in which it writes its series of a shot to disk; that is the writing, not the game.)
 
 | Part | Checked how | State |
 |---|---|---|
@@ -34,17 +34,19 @@ Known faults of the exported building and how they are handled, so nobody hunts 
 - Window and door reveals, tiled and brick walls and columns are partly wound the wrong way. Their materials draw the backs like fronts (`Backs` in `layer_instance`).
 - The outer shell has real gaps at its corners, beside the gate and between hall and bay; the sun came through as rows of dots. Sixteen posts close them (`CLOSED` in `setup_halden.py`).
 
-Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, wall lamps have flat glass. Written but not yet seen on the laptop: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), hanging lamps that swing and one that still burns (`Halden.Bulb`).
+Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, wall lamps have flat glass. Seen and good: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), the hanging lamp that still burns (`Halden.Bulb`). Only seen in single pictures so far: how the lamps swing.
+
+The lines in the code are long, so a `//` put into the middle of one switches off what follows, and the compiler says nothing. That happened three times. `python3 -I Tools/test/hidden_code.py` finds it; run it before every build.
 
 **When the picture is blurred or the camera is off:** the game is two libraries (`HaldenWorks`, `HaldenLens`) built one after the other. After a build that failed halfway they do not fit together. The game now notices (`HaldenLensShape`), leaves the camera off and says so in yellow; a build that runs to its end cures it. Close every other Unreal project before building or setting up: 16 GB is not enough for two.
 
 ## The rifle
 
-A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in the web game, so everything about it sits behind switches the comparison tests leave off (`Player::both`, `Body::arm`, `Match::Setup::rifles`). Written and tested in the core; not yet built or seen on the laptop.
+A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in the web game, so everything about it sits behind switches the comparison tests leave off (`Player::both`, `Body::arm`, `Match::Setup::rifles`). Tested in the core, built, and seen in matches on the laptop: in your hands, on the soldiers and on the floor.
 
 - Keys 1 and 2, the wheel or X change the gun. After each shot the bolt has to be worked: up, back, the case jumps out, forward, down. R loads. One calm soldier on each side carries one too.
 - `Core/HwRifle.h` holds the numbers: where the hands go, the strokes of the bolt, recoil, magazine. `Unreal/HaldenRifle.h` says where its twelve parts are, for your hands, the soldiers and the floor alike.
-- The telescope is a second camera behind its front glass (`Unreal/HaldenScope`, `Shaders/Scope.ush`): the eye has to be behind it, or the picture goes black from the side as in a real one. It costs a second, small picture while the rifle is in hand: every fifth of a second at the hip, every picture when aimed. `Halden.ScopeSize` sets how large.
+- The telescope is a second camera behind its front glass (`Unreal/HaldenScope`, `Shaders/Scope.ush`): the eye has to be behind it, or the picture goes black from the side as in a real one. It costs a second, small picture while the rifle is in hand: every fifth of a second at the hip, every picture when aimed, every second one when the computer cannot keep up. `Halden.ScopeSize` sets how large, `Halden.ScopeSave` what it does without (to measure, see `-HaldenTry`). The body camera sees it sharp and gives it its own brightness (`Sight` in `BodyCam.usf`).
 - Made by `Tools/export/rifle.py` (parts), `rifle_light.py` (the light taped to the fore-end), `rifle_shape.py` (how it lies on the floor), `rifle_sound.py`. `Tools/test/rifle.cpp` with `rifle.py` beside it draws any moment of it in Blender without Unreal.
 - To look at it: `HaldenTour` stops `50_rifle` to `54_scope_dark`, which photograph shot, loading and change of gun step by step.
 
