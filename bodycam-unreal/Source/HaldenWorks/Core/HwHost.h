@@ -13,6 +13,8 @@ struct Audio {
 	virtual void play(const std::string& name, const Snd& s = {}) { (void)name; (void)s; }
 	virtual void ownShot(double room) { (void)room; }
 	virtual void farShot(const V3& p) { (void)p; }
+	/** The big one: a rifle, inside a building. Your own, or somebody else's. */
+	virtual void ownRifle(double room) { ownShot(room); } virtual void farRifle(const V3& p) { farShot(p); }
 	virtual void whiz(const V3& from, const V3& to, double close) { (void)from; (void)to; (void)close; }
 	virtual void bang(const V3& p, double d) { (void)p; (void)d; }
 	virtual void duck(double k, double wait) { (void)k; (void)wait; }
@@ -37,6 +39,8 @@ struct Fx {
 	virtual Puff& puff(const V3& p, const V3& v, const PuffO& o) { (void)p; (void)v; (void)o; return nobody; }
 	virtual void bit(const V3& p, const V3& v, double spin, double s) { (void)p; (void)v; (void)spin; (void)s; }
 	virtual void casing(const V3& p, const V3& dir, const V3& vel) { (void)p; (void)dir; (void)vel; }
+	/** The same two for the rifle: far more powder, and a case as long as a finger. */
+	virtual double blaze(const V3& p, const Q4& q, bool own) { return muzzle(p, q, own); } virtual void shell(const V3& p, const V3& dir, const V3& vel, const Q4& q) { (void)q; casing(p, dir, vel); }
 	/** `cam` is given when it was meant for the wearer: what comes off the wall then reaches the lens. */
 	virtual void impact(const Hit& h, const V3& dir, const V3* cam = nullptr) { (void)h; (void)dir; (void)cam; }
 	virtual void scuff(const V3& p) { (void)p; } virtual void hitPuff(const V3& p, const V3& d) { (void)p; (void)d; } virtual void ripple(double x, double z, double k) { (void)x; (void)z; (void)k; } virtual void wisp(const V3& p, double k) { (void)p; (void)k; } virtual void blast(const V3& p) { (void)p; }

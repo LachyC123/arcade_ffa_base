@@ -31,7 +31,7 @@ struct Person {
 };
 /** How a line is said. rank and radio at -1: as it usually is. */
 struct SayO { int rank = -1, radio = -1, sub = -1; double loud = 1, delay = 0; };
-struct Input { double moveX = 0, moveY = 0, lean = 0, lookX = 0, lookY = 0; bool sprint = false, walk = false, fire = false, aim = false, reload = false, check_ = false, torch = false, crouch = false, shout = false, use = false, board = false, next = false; };
+struct Input { double moveX = 0, moveY = 0, lean = 0, lookX = 0, lookY = 0; bool sprint = false, walk = false, fire = false, aim = false, reload = false, check_ = false, torch = false, crouch = false, shout = false, use = false, board = false, next = false, other = false; int arm = -1; }; // arm: this gun, please; other: the one you are not holding
 class Game {
 public:
 	Host& host; Audio& audio; Fx& fx; World world; People people; Pipe pipe; Cam cam; double time = 0, distance = 0; int shots = 0; Player* me = nullptr; Doors* doors = nullptr; std::vector<Person*> crowd; // everybody but you
