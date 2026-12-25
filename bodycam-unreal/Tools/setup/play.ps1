@@ -2,5 +2,5 @@
 param([switch]$Tour, [switch]$Baked, [int]$Width = 1920, [int]$Height = 1080, [switch]$Window)
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path; $Project = Join-Path $Root 'HaldenWorks.uproject'; $Path = ''; $Note = Join-Path $Root 'Saved\engine.txt'; if (Test-Path $Note) { $Path = (Get-Content $Note -Raw).Trim() }
 if (-not $Path) { Write-Host 'Run SETUP.bat first.'; exit 1 }
-$A = @("`"$Project`"", '-game', "-ResX=$Width", "-ResY=$Height", '-log'); if ($Window -or $Tour) { $A += '-windowed' } else { $A += '-fullscreen' }; if ($Tour) { $A += '-HaldenTour','-ForceRes' }; if ($Baked) { $A += '-HaldenBaked' }
+$A = @("`"$Project`"", '-game', "-ResX=$Width", "-ResY=$Height"); if ($Window -or $Tour) { $A += '-windowed' } else { $A += '-fullscreen' }; if ($Tour) { $A += '-HaldenTour','-ForceRes' }; if ($Baked) { $A += '-HaldenBaked' }
 Start-Process (Join-Path $Path 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList $A

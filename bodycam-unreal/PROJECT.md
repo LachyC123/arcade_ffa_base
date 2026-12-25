@@ -43,6 +43,8 @@ Needs Windows, Unreal Engine 5.4 or newer (names were checked against 5.6, the c
 1. Double-click `SETUP.bat`. It finds Unreal and Visual Studio, downloads 1.4 GB of free textures (Poly Haven, CC0), builds the code, fills the project and opens it. It can be run again at any time and carries on where it stopped.
 2. Press Play in the editor, or double-click `PLAY.bat` for the game alone.
 
+Never start the game with `-log`: it opens a black text window, and one click in it freezes the game until a key is pressed there. The log file is written without it.
+
 If something fails, the reasons are in `Saved/halden_build.txt`, `Saved/halden_setup.txt` and `Saved/Logs/HaldenWorks.log`.
 
 Weak graphics card: `PLAY.bat -Baked` uses the light that was baked for the web game instead of live light.
