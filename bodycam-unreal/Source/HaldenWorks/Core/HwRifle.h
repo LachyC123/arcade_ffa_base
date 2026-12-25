@@ -5,7 +5,7 @@
 #include <cstring>
 namespace hw { namespace rifle {
 inline constexpr V3 MUZZLE{0.931, 0.0887, 0}, PORT{0.132, 0.094, 0.013}, AXIS{0.0979, 0.0887, 0}, KNOB{0.012, -0.0292, 0.0337}, MAG_AT{0.1343, 0.023, 0}, TOP{0.1343, 0.0665, 0}, BUTT{-0.300, -0.015, 0}; // KNOB: the ball on the handle, seen from the axis, shut. TOP: the next round in the magazine
-inline constexpr V3 EYE{0.0603, 0.12736, 0}, FRONT{0.1958, 0.12736, 0}, LAMP{0.560, 0.046, -0.041}; // the glass you look into, the glass at the far end, and the lamp taped to the fore-end
+inline constexpr V3 EYE{0.0603, 0.12736, 0}, FRONT{0.1958, 0.12736, 0}, LAMP{0.826, 0.0835, -0.0316}; // the glass you look into, the glass at the far end, and the lamp taped to the left of the fore-end, where the wood stops (Tools/export/rifle_light.py)
 constexpr double TRAVEL = 0.081, COCK = 0.010; constexpr int MAG = 5, MAGS = 4; constexpr double PUNCH = 2.15; // what a body takes from one of these, next to a pistol's
 /** Right hand round the thin part of the stock with the thumb over the top, left hand under the fore-end just ahead of the magazine. First the soldiers' hands, then your own: those were closed on the real shape of the rifle, finger by finger, until each one touched it. */
 inline constexpr Hold GRIP[2] = {{{0.1884, -0.0072, -0.0606}, {0.394, 0.269, 0.879}, {0.917, -0.171, -0.359}}, {{-0.095, 0.0541, 0.0529}, {0.93, -0.239, -0.279}, {0.296, 0.938, 0.18}}}, OWN[2] = {{{0.1924, -0.0032, -0.0646}, {0.394, 0.269, 0.879}, {0.917, -0.171, -0.359}}, {{-0.1024, 0.0469, 0.0586}, {0.93, -0.239, -0.279}, {0.296, 0.938, 0.18}}};

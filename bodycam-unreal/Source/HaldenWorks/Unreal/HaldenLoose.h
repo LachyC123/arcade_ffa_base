@@ -19,6 +19,6 @@ private:
 	struct FProp { hw::Thing* Of = nullptr; UStaticMeshComponent* C = nullptr; hw::V3 P; hw::Q4 Q; FVector Scale = FVector::OneVector; bool bMoved = false; }; TArray<FProp> Props;
 	enum EKind : int32 { Pistol, PistolMag, Rifle, RifleMag }; struct FGun { int32 Id = -1; EKind Kind = Pistol; TArray<UStaticMeshComponent*> Bits; hw::V3 P; hw::Q4 Q; bool bUsed = false; }; TArray<FGun> Guns;
 	UDynamicMeshComponent* Mesh(const TCHAR* Name, const TCHAR* Material, int32 Order); void Windows(); void Shards(); void Place(FGun& G, const hw::Thing& X);
-	AActor* Owner = nullptr; USceneComponent* Under = nullptr; const hw::V3* Home = nullptr; const Halden::FRifle* Long = nullptr; UStaticMesh* Parts[6] = {}; UStaticMesh* Bits[Halden::FRifle::LYING] = {}; UDynamicMeshComponent* Panes = nullptr; UDynamicMeshComponent* Rims = nullptr; UDynamicMeshComponent* Flying = nullptr; TArray<UDynamicMeshComponent*> Cards; UInstancedStaticMeshComponent* Webs = nullptr;
+	AActor* Owner = nullptr; USceneComponent* Under = nullptr; const hw::V3* Home = nullptr; const Halden::FRifle* Long = nullptr; UStaticMesh* Parts[6] = {}; UStaticMesh* Bits[Halden::FRifle::LYING] = {}; UStaticMesh* Taped = nullptr; UDynamicMeshComponent* Panes = nullptr; UDynamicMeshComponent* Rims = nullptr; UDynamicMeshComponent* Flying = nullptr; TArray<UDynamicMeshComponent*> Cards; UInstancedStaticMeshComponent* Webs = nullptr;
 	TArray<FVector> Was; int32 Changed = -1, Stay = -1; uint32 Marked = 0; bool bFlew = false; int32 Broken = 0, Dropped = 0, Woken = 0;
 };

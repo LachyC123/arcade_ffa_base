@@ -15,5 +15,5 @@ def shape(P, more=()):
         size = [max(1e-6, h - l) for l, h in zip(lo, hi)]; k = [w[i] / size[i] for i in range(3)]; p = max(P, key=lambda q: sum(q[i] * k[i] for i in range(3))); p = [round(p[i] - mid[i], 5) for i in range(3)]
         if all(math.dist(p, q) > .012 for q in seen): seen.append(p)
     return {'mid': [round(c, 5) for c in mid], 'pts': seen, 'h': [round((b - a) / 2, 5) for a, b in zip(lo, hi)], 'rad': round(max(math.hypot(*p) for p in seen), 5)}
-path = f'{IMP}/data/loose.json'; L = json.load(open(path)); L['rifle'] = shape(points([n for n in parts if n not in ('Round', 'Case')], True), [(.4, 1, 0), (-.4, 1, 0), (0, 1, .4), (.35, -1, 0), (-.35, -1, 0), (.1, 0, 1)]); L['box'] = shape(points(['Mag'], False))
+path = f'{IMP}/data/loose.json'; L = json.load(open(path)); L['rifle'] = shape(points([n for n in parts if n not in ('Round', 'Case', 'Light')], True), [(.4, 1, 0), (-.4, 1, 0), (0, 1, .4), (.35, -1, 0), (-.35, -1, 0), (.1, 0, 1)]); L['box'] = shape(points(['Mag'], False))
 json.dump(L, open(path, 'w'), separators=(',', ':')); print({k: (len(L[k]['pts']), L[k]['mid'], L[k]['h'], L[k]['rad']) for k in ('gun', 'mag', 'rifle', 'box')})

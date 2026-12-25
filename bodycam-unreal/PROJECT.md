@@ -34,7 +34,17 @@ Known faults of the exported building and how they are handled, so nobody hunts 
 - Window and door reveals, tiled and brick walls and columns are partly wound the wrong way. Their materials draw the backs like fronts (`Backs` in `layer_instance`).
 - The outer shell has real gaps at its corners, beside the gate and between hall and bay; the sun came through as rows of dots. Sixteen posts close them (`CLOSED` in `setup_halden.py`).
 
-Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, corridor and office a little dark, the back of the pistol is quite shiny, wall lamps have flat glass, hanging lamps do not swing yet.
+Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, wall lamps have flat glass. Written but not yet seen on the laptop: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), hanging lamps that swing and one that still burns (`Halden.Bulb`).
+
+## The rifle
+
+A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in the web game, so everything about it sits behind switches the comparison tests leave off (`Player::both`, `Body::arm`, `Match::Setup::rifles`). Written and tested in the core; not yet built or seen on the laptop.
+
+- Keys 1 and 2, the wheel or X change the gun. After each shot the bolt has to be worked: up, back, the case jumps out, forward, down. R loads. One calm soldier on each side carries one too.
+- `Core/HwRifle.h` holds the numbers: where the hands go, the strokes of the bolt, recoil, magazine. `Unreal/HaldenRifle.h` says where its twelve parts are, for your hands, the soldiers and the floor alike.
+- The telescope is a second camera behind its front glass (`Unreal/HaldenScope`, `Shaders/Scope.ush`): the eye has to be behind it, or the picture goes black from the side as in a real one. It costs a second, small picture while the rifle is in hand: every fifth of a second at the hip, every picture when aimed. `Halden.ScopeSize` sets how large.
+- Made by `Tools/export/rifle.py` (parts), `rifle_light.py` (the light taped to the fore-end), `rifle_shape.py` (how it lies on the floor), `rifle_sound.py`. `Tools/test/rifle.cpp` with `rifle.py` beside it draws any moment of it in Blender without Unreal.
+- To look at it: `HaldenTour` stops `50_rifle` to `54_scope_dark`, which photograph shot, loading and change of gun step by step.
 
 ## First run
 

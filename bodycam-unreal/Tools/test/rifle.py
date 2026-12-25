@@ -7,7 +7,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; C = Ma
 def m4(a): return Matrix([[a[c * 4 + r] for c in range(4)] for r in range(4)])
 def plain(name, col, rough, metal=0.0):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; return m
-MAT = {'M_Rifle': None, 'M_RifleKit': None, 'M_ScopeEye': plain('eye', (.02, .02, .03), .1), 'M_ScopeGlass': plain('glass', (.03, .02, .05), .05)}
+MAT = {'M_Rifle': None, 'M_RifleKit': None, 'M_ScopeEye': plain('eye', (.02, .02, .03), .1), 'M_LightBody': plain('lb', (.012, .012, .014), .42, .75), 'M_LightLens': plain('ll', (.02, .02, .03), .15), 'M_RifleTape': plain('tp', (.014, .014, .015), .85), 'M_ScopeGlass': plain('glass', (.03, .02, .05), .05)}
 PICS = os.environ.get('RIFLE_PICS')
 def dressed(name, base):
     m = plain(name, (.08, .08, .08), .4, 1 if name == 'M_Rifle' else 0)
@@ -55,6 +55,6 @@ for i, line in enumerate(l[1:] for l in open(src) if l.startswith('@')):
     if VIEW == 'cam': cam.matrix_world = C @ c @ Matrix()
     else:
         # seen from beside the gun, in its own space: what to look at, and from where
-        p, off = {'side': ((.05, .02, 0), (0, .25, .85)), 'left': ((.05, .02, 0), (0, .2, -.85)), 'rr': ((-.03, .01, 0), (-.05, .10, .34)), 'rl': ((-.03, .01, 0), (-.05, .10, -.34)), 'rt': ((-.03, .01, 0), (-.20, .32, .02)), 'rb': ((-.02, .0, 0), (.05, -.34, .08)), 'll': ((.20, .01, 0), (.05, .12, -.34)), 'lr': ((.20, .01, 0), (.05, .08, .34)), 'lb': ((.18, .0, 0), (.10, -.34, -.06)), 'lt': ((.20, .01, 0), (-.05, .34, -.06)), 'bolt': ((.05, .07, 0), (-.13, .20, .28))}[VIEW]
+        p, off = {'side': ((.05, .02, 0), (0, .25, .85)), 'left': ((.05, .02, 0), (0, .2, -.85)), 'rr': ((-.03, .01, 0), (-.05, .10, .34)), 'rl': ((-.03, .01, 0), (-.05, .10, -.34)), 'rt': ((-.03, .01, 0), (-.20, .32, .02)), 'rb': ((-.02, .0, 0), (.05, -.34, .08)), 'll': ((.20, .01, 0), (.05, .12, -.34)), 'lr': ((.20, .01, 0), (.05, .08, .34)), 'lb': ((.18, .0, 0), (.10, -.34, -.06)), 'lt': ((.20, .01, 0), (-.05, .34, -.06)), 'bolt': ((.05, .07, 0), (-.13, .20, .28)), 'fl': ((.78, .08, -.01), (.02, .06, -.24)), 'ft': ((.78, .08, -.01), (-.05, .24, -.05)), 'ff': ((.78, .08, -.01), (.24, .07, -.10)), 'fb': ((.78, .08, -.01), (.0, -.22, -.08))}[VIEW]
         a3 = C @ (g @ Vector(p)); e3 = C @ (g @ (Vector(p) + Vector(off))); cam.matrix_world = Matrix.Translation(e3) @ (a3 - e3).to_track_quat('-Z', 'Y').to_matrix().to_4x4(); cam.data.angle = math.radians(44)
     sc.render.filepath = os.path.join(out, '%02d_%s_%s.png' % (i, f['name'], VIEW)); bpy.ops.render.render(write_still=True); print('DREW', sc.render.filepath, round(f['t'], 2), f['act'], f['ammo'], f['in'])

@@ -64,6 +64,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leaves; // one for each door
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> Shared;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glass; // of the weapon light
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RifleGlass; // of the one taped to the rifle
 	UPROPERTY() TArray<TObjectPtr<UObject>> Keep; // clothes, models and pictures that must be there the moment they are needed
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bomb; // box, what is wired to it, its lamp
 	UPROPERTY() TArray<TObjectPtr<UDecalComponent>> Marks; // A and B on the floor

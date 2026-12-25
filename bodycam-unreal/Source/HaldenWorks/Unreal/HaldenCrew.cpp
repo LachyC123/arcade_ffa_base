@@ -60,7 +60,7 @@ void FHaldenCrew::Place(FLook& L, hw::Body& B, bool bGun)
 	const hw::M4 Bits[5] = { hw::M4::comp(Home[0], hw::Q4()), hw::M4::comp(Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), hw::M4::comp(Home[2], hw::Q4::axis(Across, W.hammer())), hw::M4::comp(Home[3], hw::Q4::axis(Across, W.trigger())), hw::M4::comp(Home[4], hw::Q4()) };
 	for (int32 i = 0; i < L.Gun.Num(); i++) { const bool bSee = bShown && (i != 4 || W.mag); L.Gun[i]->SetVisibility(bSee); if (bSee) { L.Gun[i]->SetWorldTransform(Halden::Set(B.gunM * Bits[i])); if (Light) Light(L.Gun[i], At + FVector(0, 0, 120)); } }
 	if (bLong && !L.Rifle.Num()) for (UStaticMesh* P : LongParts) L.Rifle.Add(Piece(P)); // few ever carry one
-	for (int32 i = 0; i < L.Rifle.Num(); i++) { hw::M4 To; const bool bSee = Long->At(i, B.rfl, To) && bLong; L.Rifle[i]->SetVisibility(bSee); if (bSee) { L.Rifle[i]->SetWorldTransform(Halden::Set(B.gunM * To)); if (Light) Light(L.Rifle[i], At + FVector(0, 0, 120)); } }
+	for (int32 i = 0; i < L.Rifle.Num(); i++) { hw::M4 To; const bool bSee = Long->At(i, B.rfl, To) && bLong && i != Halden::FRifle::Light; L.Rifle[i]->SetVisibility(bSee); if (bSee) { L.Rifle[i]->SetWorldTransform(Halden::Set(B.gunM * To)); if (Light) Light(L.Rifle[i], At + FVector(0, 0, 120)); } }
 }
 
 void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me)
