@@ -17,5 +17,10 @@
 {"name": "34_bay_wall", "x": 18, "y": 40, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
 {"name": "35_corner", "x": 23.6, "y": 37.2, "facing": 218, "pitch": 22, "torch": 0, "aim": 0, "baked": 0},
 {"name": "36_wall_foot", "x": 23.2, "y": 36.6, "facing": 180, "pitch": -26, "torch": 0, "aim": 0, "baked": 0},
-{"name": "37_gate", "x": 15.2, "y": 4.0, "facing": 160, "pitch": 0, "torch": 0, "aim": 0, "baked": 0}
+{"name": "37_gate", "x": 15.2, "y": 4.0, "facing": 160, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
+{"name": "40_hit_plaster", "x": 20.5, "y": 1.0, "facing": 180, "pitch": 2, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "41_hit_brick", "x": 23.2, "y": 35.15, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "42_hit_steel", "x": 16.2, "y": 0.9, "facing": 180, "pitch": 14, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "43_hit_column", "x": 9.0, "y": 6.6, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
+{"name": "44_puddle", "x": 15.2, "y": 3.4, "facing": 180, "pitch": -32, "torch": 0, "aim": 0, "baked": 0}
 ]}

@@ -58,8 +58,8 @@ void Air::wisp(const V3& p, double k) { const V3 v = jitter(-0.03, 0.03, 0.10, 0
 void Air::casing(const V3& p, const V3& dir, const V3& vel) { V3 v = dir * rand(1.7, 2.7); v.y += rand(0.9, 1.7); v.add(vel); spawn(shells, SHELLS, si, p, v, 34, 1).shell = true; }
 
 void Air::impact(const Hit& hit, const V3& dir, const V3* cam) {
-	const V3 n = hit.n, p = hit.p; const std::string& kind = hit.surface; const bool soft1 = hit.loose && any(kind, {"card", "plastic", "rubber"}), metal = any(kind, {"metal", "steel", "pipe", "rust", "beam", "iron", "cable", "prop"});
-	if (kind != "prop" && !hit.loose) { Hole& H = holes[holesN++ % HOLES]; H.on = true; H.q = Q4::between(ZZ, n) * Q4::axis(ZZ, rand(6.28)); H.p = p.with(n, 0.002); H.s = rand(0.09, 0.15); H.in = metal ? 1 : any(kind, {"wood", "skirt"}) ? 2 : 0; }
+	const V3 n = hit.n, p = hit.p; const std::string& kind = hit.surface; const bool soft1 = hit.loose && any(kind, {"card", "plastic", "rubber"}), metal = any(kind, {"metal", "steel", "pipe", "rust", "beam", "iron", "cable", "prop", "shutter", "mach", "cab", "radi", "sheet", "plate", "frame", "fixture"}); // from "shutter" on the web game takes them for concrete
+	if (kind != "prop" && !hit.loose) { Hole& H = holes[holesN++ % HOLES]; H.on = true; H.q = Q4::between(ZZ, n) * Q4::axis(ZZ, rand(6.28)); H.p = p.with(n, 0.002); H.s = rand(0.09, 0.15); H.in = metal ? 1 : any(kind, {"wood", "skirt"}) ? 2 : any(kind, {"brick"}) ? 3 : 0; }
 	const bool red = !metal && any(kind, {"brick"}), wood = any(kind, {"wood", "skirt"}); const V3 c = metal ? V3(0.5, 0.46, 0.42) : soft1 ? (any(kind, {"card"}) ? V3(0.60, 0.50, 0.38) : V3(0.62, 0.62, 0.62)) : wood ? V3(0.62, 0.50, 0.36) : red ? V3(0.74, 0.56, 0.47) : V3(0.72, 0.68, 0.61);
 	if (metal) for (int i = whole(rand(5, 15)); i > 0; i--) { const double s = rand(1.5, 8); V3 v = (n * (s * 0.7)).addK(dir, -s * 0.15); v.add(jitter(-0.6, 0.6, -0.3, 0.8, -0.6, 0.6).mul(s)); Puff& o = puff({p.with(n, 0.01), v, {.size = rand(0.004, 0.008), .grow = 0, .life = rand(0.06, 0.34), .a = 0.9, .drag = 1.2, .lift = -9.8}}); o.c = {11, 5.2, 1.5}; o.hot = true; }
 	if (soft1) {

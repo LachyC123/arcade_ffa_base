@@ -207,7 +207,7 @@ def make_air():
     g, pins = start('M_Mote', seen, enable_responsive_aa=True, **glow); own = {k: pins[k] for k in ('UV0', 'One')}; own.update(Now=g.shared('Now'), Eye=g.shared('Eye'), Look=g.shared('Look'), **{f'{n}{i}': g.shared(f'{n}{i}') for n in ('Blast', 'Jet') for i in range(4)})
     where = 'float4 blast[4] = { Blast0, Blast1, Blast2, Blast3 }, jet[4] = { Jet0, Jet1, Jet2, Jet3 }; HwMote m = hwMote(float3(hwGiven(0), hwGiven(1), hwGiven(2)), hwGiven(3), hwGiven(4), Now, Eye.xyz, Look.xyz, blast, jet); '
     g.out(g.code(where + 'return hwMoteAt(LWCToFloat(GetWorldPosition(Parameters)), UV0, m, Look.xyz);', 'CMOT_FLOAT3', own), 'MP_WORLD_POSITION_OFFSET'); g.out(g.code(lit + where + 'return hwMoteLight(hwPlace(Parameters), UV0, hwGiven(3), Now, Eye.xyz, m, Sun, SunSampler, L);', 'CMOT_FLOAT3', {**pins, **own, **lights(g)}), 'MP_EMISSIVE_COLOR'); g.done('used_with_instanced_static_meshes')
-    for name, call, shots in (('M_Hole', 'hwHole(Parameters, UV0, Holes, HolesSampler, Noise, NoiseSampler)', (('Holes', 'T_Holes', 'color'), noise)), ('M_Blood', 'hwBlood(Parameters, UV0, Now, Blood, BloodSampler, Noise, NoiseSampler)', (('Blood', 'T_Blood', 'data'), noise))):
+    for name, call, shots in (('M_Hole', 'hwHole(Parameters, UV0, Holes, HolesSampler, Noise, NoiseSampler)', (('Holes', 'T_Marks', 'data'), noise)), ('M_Blood', 'hwBlood(Parameters, UV0, Now, Blood, BloodSampler, Noise, NoiseSampler)', (('Blood', 'T_Blood', 'data'), noise))):
         g, pins = start(name, *shots, **mark); pins['Now'] = g.shared('Now'); head = f'if (!hwKnown) {{ hwKept = {call}; hwKnown = 1; }} '
         a, b, c = (g.code(head + t, 'CMOT_FLOAT4', pins) for t in ('return float4(hwKept.color, hwKept.alpha);', 'return float4(hwKept.normal, hwKept.rough);', 'return float4(hwKept.metal, hwKept.spec, 0, 0);'))
         for n, w, to in ((a, 'rgb', 'BASE_COLOR'), (a, 'a', 'OPACITY'), (b, 'rgb', 'NORMAL'), (b, 'a', 'ROUGHNESS'), (c, 'r', 'METALLIC'), (c, 'g', 'SPECULAR')): g.out(g.part(n, w), 'MP_' + to)
@@ -274,7 +274,7 @@ def job_pictures():
                 else: j.append((f'{PH}/{n}.jpg', n, kind, kind == 'normal'))
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
-    j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Holes', 'color'), ('T_Blood', 'data'), ('T_Cracks', 'cutout'), ('T_JobCard', 'color'))]
+    j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Marks', 'data'), ('T_Blood', 'data'), ('T_Cracks', 'cutout'), ('T_JobCard', 'color'))]
     for n, part, cloths in WORN:
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)

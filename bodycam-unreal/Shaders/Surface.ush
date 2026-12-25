@@ -57,7 +57,7 @@ HwLook hwLayers(FMaterialPixelParameters Q, float3 p, float2 uv0, float away, HW
 	}
 	col = lerp(hwGrey(col).xxx, col, blend.w);
 	if (onFloor && extra.y > 0.0) { float w = fm.g * extra.y + (n2.r - 0.5) * 0.25 - hgt * 0.25 + smoothstep(0.7, 1.0, fp.b) * 0.10; gWet = smoothstep(0.28, 0.5, w) * (1.0 - kB * 0.75); col *= 1.0 - 0.55 * smoothstep(0.02, 0.4, w); }
-	float rough = lerp(lerp(hwPic(Ar, Ars, uvA).g, hwPic(Ar, Ars, uvA2).g, tm), hwPic(Br, Brs, uvB).g, kB); rough = lerp(rough, 0.46, max(gPaint, smoothstep(0.15, 0.9, gOil) * 0.8)); rough = lerp(rough, 0.045, gWet);
+	float rough = lerp(lerp(hwPic(Ar, Ars, uvA).g, hwPic(Ar, Ars, uvA2).g, tm), hwPic(Br, Brs, uvB).g, kB); rough = lerp(rough, 0.46, max(gPaint, smoothstep(0.15, 0.9, gOil) * 0.8)); float silt = smoothstep(0.36, 0.66, n4.r * 0.45 + n2.b * 0.55); rough = lerp(rough, lerp(0.055, 0.30, silt), gWet); col = lerp(col, float3(0.085, 0.078, 0.066), silt * gWet * 0.45); // dust lies on standing water: it mirrors in some places and is dull in others
 	float3 t = lerp(UnpackNormalMap(hwPic(An, Ans, uvA)).xyz, UnpackNormalMap(hwPic(Bn, Bns, uvB)).xyz, kB); t.xy *= scale.w * (1.0 - tm * 0.6) * (1.0 - gWet * 0.985); float3 n = normalize(mul(normalize(t), Q.TangentToWorld));
 	if (gWet > 0.05) { // rings on the water: x, north, age, strength
 		float2 at = float2(p.x, -p.y), push = 0; for (int i = 0; i < 8; i++) { float4 q = rings[i]; if (q.w <= 0.0) continue; float2 d = at - q.xy; float l = length(d), front = q.z * 0.62; if (l > front + 0.12) continue; push += d / max(l, 0.01) * sin((l - front) * 62.0) * exp(-abs(l - front) * 11.0) * q.w * exp(-q.z * 1.15) / (1.0 + l * 2.6); }

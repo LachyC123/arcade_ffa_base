@@ -107,7 +107,9 @@ void FHaldenAir::Show(const hw::Air& A, const hw::Doors* Doors, const hw::Cam& C
 	}
 	Flash.Send();
 
-	Holes.Clear(); auto Hole = [&](int32 i, const hw::Air::Hole& H, const hw::V3& P, const hw::Q4& Q) { Holes.Put(i, Halden::Way(Q * hw::V3(1, 0, 0)) * H.s, Halden::Way(Q * hw::V3(0, -1, 0)) * H.s, Halden::Way(Q * hw::V3(0, 0, 1)), Halden::Spot(P)); float* D = Holes.Own(i); D[0] = float(i % 4); D[1] = float(H.in); D[2] = float(H.s); };
+	Holes.Clear(); auto Hole = [&](int32 i, const hw::Air::Hole& H, const hw::V3& P, const hw::Q4& Q) {
+		hw::V3 N = Q * hw::V3(0, 0, 1), U = Q * hw::V3(0, 1, 0), R = Q * hw::V3(1, 0, 0); if (H.in == 2 && std::abs(N.y) < 0.7) { U = hw::normV(hw::V3(0, 1, 0) - N * N.y); R = U.cross(N); } // wood splits along its grain
+		Holes.Put(i, Halden::Way(R) * H.s, Halden::Way(U * -1.0) * H.s, Halden::Way(N), Halden::Spot(P)); float* D = Holes.Own(i); D[0] = float(i % 4); D[1] = float(H.in); D[2] = float(H.s); };
 	for (int32 i = 0; i < hw::Air::HOLES; i++) if (A.holes[i].on) Hole(i, A.holes[i], A.holes[i].p, A.holes[i].q);
 	if (Doors) for (int32 i = 0; i < hw::Air::INDOOR; i++) { const hw::Air::Hole& H = A.indoor[i]; if (!H.on || H.door < 0 || H.door >= int32(Doors->all.size())) continue; const hw::Leaf& L = *Doors->all[size_t(H.door)]; const hw::Q4 Q = hw::Q4::axis(hw::V3(0, 1, 0), L.angle()); Hole(hw::Air::HOLES + i, H, hw::V3(L.x, 0, -L.y) + Q * hw::V3(H.p.x, H.p.y, -(L.vc + H.p.z * (hw::Doors::T + 0.0012))), Q * H.q); }
 	Holes.Send();

@@ -89,7 +89,7 @@ struct AHaldenDirector::FInside
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
 	~FInside() { Host.Things = nullptr; Host.Papers = nullptr; }
-	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; int32 Shoot; bool bKeep; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
+	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; int32 Shoot; bool bKeep; int32 Bullets; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
 };
 
 // ------------------------------------------------------------------ mode and keyboard
@@ -297,7 +297,7 @@ void AHaldenDirector::Lens(float Dt)
 void AHaldenDirector::StartTour(bool bQuitAfter)
 {
 	if (!In || !In->bReady) return; In->Game.match.reset(); In->Game.crowd.clear(); In->WatchAt = -1; const hw::Json J = ReadJson(TEXT("data/tour.json")); In->Stops.Reset();
-	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0, int32(S["shoot"].n()), S["keep"].n() > 0 });
+	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0, int32(S["shoot"].n()), S["keep"].n() > 0, int32(S["bullets"].n()) });
 	if (FString Only; FParse::Value(FCommandLine::Get(), TEXT("HaldenStops="), Only, false)) { TArray<FString> Want; Only.ParseIntoArray(Want, TEXT(",")); In->Stops.RemoveAll([&](const FInside::FStop& S) { return !Want.ContainsByPredicate([&](const FString& W) { return S.Name.StartsWith(W); }); }); } // -HaldenStops=30,31: only these
 	In->Tries.Reset(); if (FParse::Param(FCommandLine::Get(), TEXT("HaldenTry"))) FFileHelper::LoadFileToStringArray(In->Tries, *(FPaths::ProjectSavedDir() / TEXT("try.txt"))); // one experiment a line, console commands split by ;
 	In->Stop = -1; In->bQuit = bQuitAfter; In->Wait = 0; if (In->Stops.Num()) { In->Stop = 0; In->Wait = -1; }
@@ -305,7 +305,9 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 void AHaldenDirector::Tour(float Dt)
 {
 	FInside& I = *In; if (I.Stop >= I.Stops.Num()) { I.Stop = -1; Light(false); UE_LOG(LogHalden, Display, TEXT("Tour done: Saved/HaldenTour")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); return; }
-	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); if (I.Loose.Things && !S.bKeep) { I.Loose.Things->reset(); for (int32 K = 0; K < S.Shoot; K++) { const double A = FMath::DegreesToRadians(S.Facing + 13.0 * (K % 3 - 1)), P = FMath::DegreesToRadians(S.Pitch + 11.0 * (K / 3 % 3 - 1)); I.Loose.Things->panes.cross(I.Player->pos + hw::V3(0, 1.5, 0), hw::V3(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)), 12.0); } } I.Wait = 0; I.Shots = 0; Real = 0.f; return; }
+	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); if (I.Loose.Things && !S.bKeep) { I.Loose.Things->reset(); for (int32 K = 0; K < S.Shoot; K++) { const double A = FMath::DegreesToRadians(S.Facing + 13.0 * (K % 3 - 1)), P = FMath::DegreesToRadians(S.Pitch + 11.0 * (K / 3 % 3 - 1)); I.Loose.Things->panes.cross(I.Player->pos + hw::V3(0, 1.5, 0), hw::V3(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)), 12.0); } }
+		for (int32 K = 0; K < S.Bullets; K++) { const double A = FMath::DegreesToRadians(S.Facing + 9.0 * (K % 3 - 1) + 2.0 * (K / 3)), P = FMath::DegreesToRadians(S.Pitch + 8.0 * (1 - K / 3)); const hw::V3 D(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)); const hw::Hit H = I.Fx.ray(I.Player->pos + hw::V3(0, 1.5, 0), D, 30.0); if (H.yes) { I.Fx.impact(H, D); if (!K) UE_LOG(LogHalden, Display, TEXT("%s: hit %s"), *S.Name, UTF8_TO_TCHAR(H.surface.c_str())); } }
+		I.Wait = 0; I.Shots = 0; Real = 0.f; return; }
 	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) { I.Wait = FMath::Min(I.Wait, 0.0); return; } // Unreal is still translating materials: grey stand-ins make no picture
 	I.Wait += Dt; if (I.Wait > 1.0) { I.Took += Dt; I.Drawn++; } const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
 	// From every place: with the camera of the web game, for comparing, the light itself as numbers, everything on, and with -HaldenGauge the light the web game had there.

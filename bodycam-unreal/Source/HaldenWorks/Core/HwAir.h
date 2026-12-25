@@ -14,7 +14,7 @@ public:
 	struct Speck { double x = 0, y = 0, r = 0, k = 0; };
 	struct Ring { double x = 0, north = 0, t = -1, k = 0; };
 	struct Shove { V3 p, d{1, 0, 0}; double t = 99, k = 0; }; // the gas of a shot, which stirs the dust that hangs in the air
-	struct Hole { bool on = false; V3 p; Q4 q; double s = 0; int door = -1, in = 0; }; // in: 0 plaster and concrete, 1 metal, 2 wood
+	struct Hole { bool on = false; V3 p; Q4 q; double s = 0; int door = -1, in = 0; }; // in: 0 plaster and concrete, 1 metal, 2 wood, 3 brick
 	struct Leak { double x, z, top, every, t, tone; bool fall = false; };
 
 	Puff puffs[PUFFS]; Hole holes[HOLES], indoor[INDOOR]; Bit bits[BITS], shells[SHELLS]; Flash flashes[3]; Stain stains[STAINS]; Drop drops[DROPS]; Speck specks[SPECKS]; Ring rings[RINGS]; Shove shoves[BLASTS]; std::vector<Leak> leaks;
