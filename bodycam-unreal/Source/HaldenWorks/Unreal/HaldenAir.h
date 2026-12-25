@@ -26,5 +26,5 @@ private:
 	UInstancedStaticMeshComponent* Make(AActor* Owner, USceneComponent* Under, const TCHAR* Name, const TCHAR* Mesh, const TCHAR* Material, int32 Order);
 	void Flock(FFlock& F, UInstancedStaticMeshComponent* C, int32 N, int32 Wide);
 	void SunLooks();
-	FFlock Puffs, Flash, Motes, Holes, Stains, Brass, Chips; UPointLightComponent* Lamp = nullptr; USceneCaptureComponent2D* SunEye = nullptr; UTextureRenderTarget2D* SunSees = nullptr; UMaterialParameterCollection* Shared = nullptr; AActor* Of = nullptr; FVector Sun = FVector(0, 0, 1); int32 Pictures = 0;
+	FFlock Puffs, Flash, Motes, Holes, Stains, Brass, Large, Chips; UPointLightComponent* Lamp = nullptr; USceneCaptureComponent2D* SunEye = nullptr; UTextureRenderTarget2D* SunSees = nullptr; UMaterialParameterCollection* Shared = nullptr; AActor* Of = nullptr; FVector Sun = FVector(0, 0, 1); int32 Pictures = 0;
 };

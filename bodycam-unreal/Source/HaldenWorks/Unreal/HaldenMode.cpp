@@ -5,6 +5,8 @@
 #include "HaldenLamps.h"
 #include "HaldenLens.h"
 #include "HaldenLoose.h"
+#include "HaldenRifle.h"
+#include "HaldenScope.h"
 #include "HaldenSound.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
@@ -14,6 +16,7 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -52,7 +55,7 @@ struct FHaldenHost : hw::Host
 	virtual double walk(const hw::V3& P, const hw::V3& V, double Dt) override { return Things ? Things->walk(P, V, Dt) : 0.0; }
 	virtual void fall(hw::Ragdoll& R, double) override { if (Things) Things->fall(R); }
 	virtual void blast(const hw::V3& P) override { if (Things) Things->blast(P); if (Lamps) Lamps->Hung.push(P, 26, 6); }
-	virtual int drop(const char* What, const hw::M4& At, const hw::V3& V) override { return Things ? Things->drop(At, V, What[0] == 'g').id : -1; }
+	virtual int drop(const char* What, const hw::M4& At, const hw::V3& V) override { return Things ? Things->drop(At, V, std::string(What)).id : -1; }
 	virtual bool where(int Id, hw::M4& At) override { const hw::Thing* X = Things ? Things->find(Id) : nullptr; if (X) At = X->model(); return X != nullptr; }
 	virtual void gust(const hw::V3& P, double Reach, double Speed) override { if (Papers) Papers->push(P, Reach, Speed); }
 	virtual void sweep(hw::Leaf& L) override { if (Things) Things->sweep(L); }
@@ -66,7 +69,7 @@ struct FHaldenHost : hw::Host
 };
 struct AHaldenDirector::FInside
 {
-	FHaldenHost Host; TSharedRef<hw::Sound, ESPMode::ThreadSafe> Audio = MakeShared<hw::Sound, ESPMode::ThreadSafe>(48000.0); hw::Air Fx; hw::Rules Game{ Host, *Audio, Fx }; hw::Voices Mouths{ Game, *Audio }; std::vector<hw::V3> Hum; const hw::Zone* Zone = nullptr; double Cover = 0; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenLoose Loose; FHaldenLamps Lights; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
+	FHaldenHost Host; TSharedRef<hw::Sound, ESPMode::ThreadSafe> Audio = MakeShared<hw::Sound, ESPMode::ThreadSafe>(48000.0); hw::Air Fx; hw::Rules Game{ Host, *Audio, Fx }; hw::Voices Mouths{ Game, *Audio }; std::vector<hw::V3> Hum; const hw::Zone* Zone = nullptr; double Cover = 0; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenLoose Loose; FHaldenLamps Lights; Halden::FRifle Long; FHaldenScope Scope; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
 	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Flashes = 0, ShotAt = -1; // of the match that photographs itself
 	struct FDriver { size_t K = 0, At = 0; int32 Goal = -1, N = 0; hw::World::Path Way; } Driver; hw::Input Drive(); void Beside(); hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
@@ -91,7 +94,7 @@ struct AHaldenDirector::FInside
 		float V[20] = {}; for (int32 S = 0; S < 18; S++) for (int32 K = 0; K < 4; K++) V[S] += D[O[K] + S] * W[K]; for (int32 K = 0; K < 5; K++) On->SetCustomPrimitiveDataVector4(K * 4, FVector4(V[K * 4], V[K * 4 + 1], V[K * 4 + 2], V[K * 4 + 3]));
 	}
 	~FInside() { Host.Things = nullptr; Host.Papers = nullptr; Host.Lamps = nullptr; }
-	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; int32 Shoot; bool bKeep; int32 Bullets; }; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
+	struct FStop { FString Name; double X, Y, Facing, Pitch; bool bTorch, bAim, bBaked; int32 Shoot; bool bKeep; int32 Bullets; bool bRifle; FString Play; }; int32 Seq = -1; TArray<FStop> Stops; int32 Stop = -1; double Wait = 0; bool bQuit = false; int32 Shots = 0; double Took = 0; int32 Drawn = 0; TArray<FString> Tries; int32 Try = 0;
 };
 
 // ------------------------------------------------------------------ mode and keyboard
@@ -142,14 +145,17 @@ void AHaldenDirector::BeginPlay()
 	hw::Rules& G = In->Game; G.you = std::make_unique<hw::Player>(G, Body->second); In->Player = G.me = G.you.get(); G.you->pose0 = hw::Pose0::vest(); G.you->shell = std::make_unique<hw::Fallen>(G, "Officer", true);
 	G.kits[0] = { { "Officer", true, false, 0 }, { "Soldier3", true, true, 0 }, { "Soldier1", true, false, 0 }, { "Soldier2", true, false, 0 } }; G.kits[1] = { { "Soldier3", true, true, 1 }, { "Soldier1", true, false, 1 }, { "Soldier2", true, false, 1 }, { "Soldier3", true, true, 1 }, { "Soldier1", true, false, 1 } };
 	G.matchOver = [this](const hw::Match&) { Turn(FHaldenDesk::Report); }; G.tips = [this] { if (In->Game.match && In->Game.match->round == 1) In->Game.caption("", "Tab shows the score and names. Hold it for everyone's numbers.", 6); };
-	In->Crew.Open(this, Root, In->Home, Keep); In->Crew.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); };
+	In->Long.Read(ReadJson(TEXT("gun/rifle.json"))); G.you->both = true; In->Crew.Open(this, Root, In->Home, &In->Long, Keep); In->Crew.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); };
 
 	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Halden/Gun/SK_Arms.SK_Arms"))) { Arms->SetSkinnedAssetAndUpdate(M); In->Arms.Bind(Arms, In->Player->rig); UE_LOG(LogHalden, Display, TEXT("Arms: %d bones the core does not know, joints off by at most %.2f cm"), In->Arms.Unknown, In->Arms.Off); if (In->Arms.Off > 1.0) UE_LOG(LogHalden, Error, TEXT("The arms came in turned or scaled wrongly")); } else UE_LOG(LogHalden, Error, TEXT("Missing SK_Arms"));
 	const hw::Json Pistol = ReadJson(TEXT("gun/pistol.json")); const char* Parts[6] = { "Body", "Slide", "Hammer", "Trigger", "Mag", "Round" };
 	for (int32 i = 0; i < 6; i++) { const FString N = UTF8_TO_TCHAR(Parts[i]); Gun.Add(Piece(*(TEXT("Pistol_") + N), *FString::Printf(TEXT("/Game/Halden/Gun/SM_Pistol_%s.SM_Pistol_%s"), *N, *N), true)); const hw::Json& H = Pistol["parts"][Parts[i]]["home_cm"]; In->Home[i] = hw::V3(H[0].n(), H[2].n(), H[1].n()) * 0.01; }
 	Gun.Add(Piece(TEXT("Pistol_Light"), TEXT("/Game/Halden/Gun/SM_WeaponLight.SM_WeaponLight"), false)); Gun.Add(Piece(TEXT("Pistol_HeldMag"), TEXT("/Game/Halden/Gun/SM_Pistol_Mag.SM_Pistol_Mag"), true));
 	Glass = Gun[6]->CreateDynamicMaterialInstance(1);
-	for (UStaticMeshComponent* C : Gun) { C->SetBoundsScale(3.f); C->bAffectDynamicIndirectLighting = false; }
+	for (int32 i = 0; i < Halden::FRifle::PARTS; i++) Rifle.Add(Piece(*(FString(TEXT("Rifle_")) + Halden::FRifle::Name(i)), *Halden::FRifle::Path(i), i != Halden::FRifle::Eye && i != Halden::FRifle::Front)); Rifle.Add(Piece(TEXT("Rifle_HeldMag"), *Halden::FRifle::Path(Halden::FRifle::Mag), true));
+	for (const auto* L : { &Gun, &Rifle }) for (UStaticMeshComponent* C : *L) { C->SetBoundsScale(3.f); C->bAffectDynamicIndirectLighting = false; }
+	{ TArray<UPrimitiveComponent*> Close; Close.Add(Arms.Get()); for (const auto* L : { &Gun, &Rifle }) for (UStaticMeshComponent* C : *L) Close.Add(C); In->Scope.Open(this, Root, Rifle[Halden::FRifle::Eye].Get(), Close, Keep); }
+	GEngine->Exec(GetWorld(), TEXT("r.SetNearClipPlane 1.0")); // the eyepiece comes within a finger's width of the lens when the rifle kicks
 	for (auto& L : In->Doors->all) { const FString N = UTF8_TO_TCHAR(L->mesh.c_str()); UStaticMeshComponent* C = Piece(*N, *FString::Printf(TEXT("/Game/Halden/Level/%s.%s"), *N, *N), true); C->ComponentTags.Add(TEXT("door")); Leaves.Add(C); }
 	if (UTextureLightProfile* Beam = LoadObject<UTextureLightProfile>(nullptr, TEXT("/Game/Halden/Light/Torch.Torch")); Beam && Beam->TextureMultiplier > 0.f) { Torch->SetIESTexture(Beam); Torch->SetIntensity(62.f / Beam->TextureMultiplier); UE_LOG(LogHalden, Display, TEXT("Torch beam: %.3f"), Beam->TextureMultiplier); } // a small hot middle, a ring, a dim edge
 	Shared = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Halden/Mat/MPC_Halden.MPC_Halden"));
@@ -157,7 +163,7 @@ void AHaldenDirector::BeginPlay()
 	In->Fx.open(G); In->Fx.bright = [this](const hw::V3& P) { return In->Glow(P); }; In->Fx.soak = [this](hw::Body& B, int Slot, const hw::V3& At, double Wide, const hw::V3& Fall) { In->Crew.Wound(&B, Slot, FVector4(Halden::Way(At), Wide), FVector4(Halden::Way(Fall), 1)); };
 	const hw::Json& Up = Layout["to_sun"]; In->Air.Open(this, Root, Shared, FVector(Up[0].n(), -Up[1].n(), Up[2].n()), Keep); In->Air.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); };
 
-	In->Loose.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); }; In->Loose.Open(this, Root, G, ReadJson(TEXT("data/loose.json")), In->Home, Keep); In->Host.Things = In->Loose.Things.get(); In->Host.Papers = In->Loose.Papers.get();
+	In->Loose.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); }; In->Loose.Open(this, Root, G, ReadJson(TEXT("data/loose.json")), In->Home, &In->Long, Keep); In->Host.Things = In->Loose.Things.get(); In->Host.Papers = In->Loose.Papers.get();
 	In->Lights.Light = [this](UPrimitiveComponent* On, const FVector& At) { In->Room(On, At); }; In->Lights.Open(this, Root, Keep); In->Host.Lamps = &In->Lights; In->Host.Game = &G;
 
 	Bomb.Add(Piece(TEXT("Bomb"), TEXT("/Game/Halden/Props/SM_ammo_box.SM_ammo_box"), true)); Bomb.Add(Piece(TEXT("BombTop"), TEXT("/Game/Halden/Extras/SM_BombTop.SM_BombTop"), true)); Bomb.Add(Piece(TEXT("BombLamp"), TEXT("/Game/Halden/Extras/SM_BombLamp.SM_BombLamp"), false)); for (UStaticMeshComponent* C : Bomb) C->SetVisibility(false);
@@ -167,9 +173,9 @@ void AHaldenDirector::BeginPlay()
 	}
 
 	{
-		hw::Bank Real, Made, Echo; Made.wide = Echo.wide = true; auto Read = [](hw::Bank& B, const TCHAR* Name) { TArray<uint8> F; const bool bOk = FFileHelper::LoadFileToArray(F, *DataFile(Name)) && B.load(std::vector<uint8_t>(F.GetData(), F.GetData() + F.Num())); if (!bOk) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), Name); return bOk; }; const double T0 = FPlatformTime::Seconds();
-		if (Read(Real, TEXT("data/bank.bin")) && Read(Made, TEXT("data/made.bin")) && Read(Echo, TEXT("data/echo.bin"))) In->Audio->open({ &Made, &Real, &Echo }); if (Read(In->Mouths.people, TEXT("data/voice.bin"))) G.talk = &In->Mouths; In->Audio->luck.s = FPlatformTime::Cycles(); In->Audio->world = &G.world; In->Audio->shotNear = [this](const hw::V3& P) { In->Mouths.shot(P); };
-		Speaker = NewObject<UHaldenSound>(this); Speaker->From = In->Audio; Speaker->SetupAttachment(Root); Speaker->RegisterComponent(); Speaker->Start(); UE_LOG(LogHalden, Display, TEXT("Sound: %d kinds, %d voices, unpacked in %.0f ms"), int32(Real.s.size() + Made.s.size()), int32(In->Mouths.people.v.size()), (FPlatformTime::Seconds() - T0) * 1000.0);
+		hw::Bank Real, Made, Echo, Far; Made.wide = Echo.wide = Far.wide = true; auto Read = [](hw::Bank& B, const TCHAR* Name) { TArray<uint8> F; const bool bOk = FFileHelper::LoadFileToArray(F, *DataFile(Name)) && B.load(std::vector<uint8_t>(F.GetData(), F.GetData() + F.Num())); if (!bOk) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), Name); return bOk; }; const double T0 = FPlatformTime::Seconds();
+		if (Read(Real, TEXT("data/bank.bin")) && Read(Made, TEXT("data/made.bin")) && Read(Echo, TEXT("data/echo.bin")) && Read(Far, TEXT("data/rifle.bin"))) In->Audio->open({ &Made, &Real, &Echo, &Far }); if (Read(In->Mouths.people, TEXT("data/voice.bin"))) G.talk = &In->Mouths; In->Audio->luck.s = FPlatformTime::Cycles(); In->Audio->world = &G.world; In->Audio->shotNear = [this](const hw::V3& P) { In->Mouths.shot(P); };
+		Speaker = NewObject<UHaldenSound>(this); Speaker->From = In->Audio; Speaker->SetupAttachment(Root); Speaker->RegisterComponent(); Speaker->Start(); UE_LOG(LogHalden, Display, TEXT("Sound: %d kinds, %d voices, unpacked in %.0f ms"), int32(Real.s.size() + Made.s.size() + Far.s.size()), int32(In->Mouths.people.v.size()), (FPlatformTime::Seconds() - T0) * 1000.0);
 	}
 	In->bReady = true; In->Desk.Load(); for (int32 i = 0; i < 5; i++) In->Desk.Unit += TEXT("0123456789ABCDEF")[FMath::RandRange(0, 15)]; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetViewTarget(this); AddTickPrerequisiteActor(PC); }
 	const TCHAR* Line = FCommandLine::Get(); const bool bTour = FParse::Param(Line, TEXT("HaldenTour")), bWatch = FParse::Param(Line, TEXT("HaldenWatch"));
@@ -215,13 +221,13 @@ void AHaldenDirector::Title(float Dt)
 void AHaldenDirector::Press(int32 Button)
 {
 	FInside& I = *In; FHaldenDesk& D = I.Desk; if (!Button) return;
-	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
+	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; S.rifles = true; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
 	else if (Button == FHaldenDesk::Leave) Turn(FHaldenDesk::Title); else if (Button == FHaldenDesk::Quit) UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false); else { D.Press(Button); if (Button / 10 * 10 == FHaldenDesk::Lamps) Light(D.bBaked); }
 }
 
 void AHaldenDirector::Tick(float Dt)
 {
-	Super::Tick(Dt); if (!In || !In->bReady) return; const float Step = FMath::Min(Dt, 0.05f); FInside& I = *In; hw::Input K; FHaldenDesk& D = I.Desk;
+	Super::Tick(Dt); if (!In || !In->bReady) return; FInside& I = *In; const float Step = I.Seq > 0 ? 1.f / 60.f : FMath::Min(Dt, 0.05f); hw::Input K; FHaldenDesk& D = I.Desk;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (PC && PC->GetViewTarget() != this) PC->SetViewTarget(this); const bool bAlone = I.Stop >= 0 || I.WatchAt >= 0; // nobody is asked for anything while it photographs itself
 	if (PC && !bAlone)
 	{
@@ -233,10 +239,10 @@ void AHaldenDirector::Tick(float Dt)
 			float MX = 0.f, MY = 0.f; PC->GetInputMouseDelta(MX, MY); const double Fine = 0.0019 * D.Look;
 			K.moveX = (Down(EKeys::D, EKeys::Right) ? 1 : 0) - (Down(EKeys::A, EKeys::Left) ? 1 : 0); K.moveY = (Down(EKeys::W, EKeys::Up) ? 1 : 0) - (Down(EKeys::S, EKeys::Down) ? 1 : 0); K.lean = (PC->IsInputKeyDown(EKeys::E) ? 1 : 0) - (PC->IsInputKeyDown(EKeys::Q) ? 1 : 0); K.sprint = Down(EKeys::LeftShift, EKeys::RightShift);
 			if (FMath::Abs(MX) < 400.f && FMath::Abs(MY) < 400.f) { K.lookX = MX * Fine; K.lookY = -MY * Fine; } K.fire = PC->IsInputKeyDown(EKeys::LeftMouseButton) || Tap(EKeys::LeftMouseButton); K.aim = PC->IsInputKeyDown(EKeys::RightMouseButton); K.next = Tap(EKeys::LeftMouseButton);
-			K.reload = Tap(EKeys::R); K.check_ = Tap(EKeys::G); K.torch = Tap(EKeys::F); K.crouch = Tap(EKeys::C); K.shout = Tap(EKeys::T) || Tap(EKeys::SpaceBar); K.use = Down(EKeys::T, EKeys::SpaceBar); K.board = PC->IsInputKeyDown(EKeys::Tab);
+			K.reload = Tap(EKeys::R); K.check_ = Tap(EKeys::G); K.torch = Tap(EKeys::F); K.crouch = Tap(EKeys::C); K.shout = Tap(EKeys::T) || Tap(EKeys::SpaceBar); K.use = Down(EKeys::T, EKeys::SpaceBar); K.board = PC->IsInputKeyDown(EKeys::Tab); K.arm = Tap(EKeys::One) ? 0 : Tap(EKeys::Two) ? 1 : -1; K.other = Tap(EKeys::X) || Tap(EKeys::MouseScrollUp) || Tap(EKeys::MouseScrollDown);
 		}
 	}
-	else if (I.Stop >= 0 && I.Stop < I.Stops.Num()) K.aim = I.Stops[I.Stop].bAim;
+	else if (I.Stop >= 0 && I.Stop < I.Stops.Num()) { const FInside::FStop& S = I.Stops[I.Stop]; K.aim = S.bAim; if (I.Seq == 1) { K.fire = S.Play == TEXT("fire"); K.reload = S.Play == TEXT("reload"); K.other = S.Play == TEXT("swap"); K.check_ = S.Play == TEXT("check"); } }
 	else if (I.WatchAt > 0 && D.Page == FHaldenDesk::Play) K = I.Drive();
 	if (D.Page == FHaldenDesk::Pause || D.Page == FHaldenDesk::Report) Lens(0.f); // the last picture stays
 	else { if (D.Page == FHaldenDesk::Title) Title(Step); else I.Game.step(Step, K); if (I.Host.Things) { const double T0 = FPlatformTime::Seconds(); I.Host.Things->update(Step); I.Loose.Worst = FMath::Max(I.Loose.Worst, (FPlatformTime::Seconds() - T0) * 1000.0); } I.Fx.update(Step); if (I.Host.Papers) I.Host.Papers->update(Step); if (D.Page != FHaldenDesk::Title) I.Beside(); if (D.Page != FHaldenDesk::Report) Show(Step); Faces(); Lens(Step); } Listen(Step);
@@ -257,11 +263,12 @@ void AHaldenDirector::Show(float Dt)
 	if (const UGameViewportClient* V = GetWorld()->GetGameViewport()) { FVector2D S; V->GetViewportSize(S); if (S.X > 1 && S.Y > 1) { const double A = S.X / S.Y, High = FMath::Lerp(80.0, double(LensHigh.GetValueOnGameThread()), double(Real)), Up = FMath::Min(FMath::DegreesToRadians(High), 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(High + 38.0) / 2.0) / A)), Wide = 2.0 * FMath::Atan(FMath::Tan(Up / 2.0) * A); I.Desk.Up = float(FMath::Tan(Up / 2.0)); I.Desk.Aspect = float(A); Camera->SetFieldOfView(float(FMath::RadiansToDegrees(Wide))); } }
 
 	Arms->SetVisibility(bArms); if (bArms) I.Arms.Pose(P.rig, Eye);
-	const hw::Pistol& W = P.gun; auto Put = [&](int32 i, const hw::M4& M, bool bSee) { Gun[i]->SetVisibility(bSee && bArms); if (bSee && bArms) Gun[i]->SetWorldTransform(Halden::Set(M)); }; const hw::V3 Across(0, 0, 1);
+	const bool bLong = P.arm == 1; const hw::Pistol& W = P.gun; auto Put = [&](int32 i, const hw::M4& M, bool bSee) { bSee = bSee && bArms && (i == 6 || !bLong); Gun[i]->SetVisibility(bSee); if (bSee) Gun[i]->SetWorldTransform(Halden::Set(M)); }; const hw::V3 Across(0, 0, 1);
 	Put(0, P.gunM * hw::M4::comp(I.Home[0], hw::Q4()), true); Put(1, P.gunM * hw::M4::comp(I.Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), true); Put(2, P.gunM * hw::M4::comp(I.Home[2], hw::Q4::axis(Across, W.hammer())), true); Put(3, P.gunM * hw::M4::comp(I.Home[3], hw::Q4::axis(Across, W.trigger())), true);
-	Put(4, P.gunM * hw::M4::comp(I.Home[4], hw::Q4()), W.mag); Put(5, P.gunM, W.round); Put(6, P.gunM, true); Put(7, P.heldM, P.held);
+	Put(4, P.gunM * hw::M4::comp(I.Home[4], hw::Q4()), W.mag); Put(5, P.gunM, W.round); Put(6, bLong ? P.gunM * Halden::FRifle::Lamp() : P.gunM, true); Put(7, P.heldM, P.held);
+	for (int32 i = 0; i < Rifle.Num(); i++) { const bool bSpare = i == Halden::FRifle::PARTS; hw::M4 To; const bool bSee = (bSpare ? P.held : I.Long.At(i, P.rfl, To)) && bLong && bArms; Rifle[i]->SetVisibility(bSee); if (bSee) Rifle[i]->SetWorldTransform(Halden::Set(bSpare ? P.heldM : P.gunM * To)); }
 
-	if (bArms) { I.Room(Arms, Eye); for (UStaticMeshComponent* C : Gun) I.Room(C, Eye); } if (Glass) Glass->SetScalarParameterValue(TEXT("Glow"), P.torch.on ? 1250.f : 0.f);
+	if (bArms) { I.Room(Arms, Eye); for (UStaticMeshComponent* C : Gun) I.Room(C, Eye); if (bLong) for (UStaticMeshComponent* C : Rifle) I.Room(C, Eye); } I.Scope.Show(bArms && bLong, P.ads, P.gunM, G.cam, Camera->PostProcessSettings, I.bBaked, Dt); if (Glass) Glass->SetScalarParameterValue(TEXT("Glow"), P.torch.on ? 1250.f : 0.f);
 	Torch->SetVisibility(P.torch.on); if (P.torch.on) Torch->SetWorldLocationAndRotation(Halden::Spot(P.torch.pos), FRotationMatrix::MakeFromX(Halden::Way(P.torch.dir)).ToQuat());
 	for (int32 i = 0; i < Leaves.Num(); i++) { const hw::Leaf& L = *I.Doors->all[(size_t)i]; Leaves[i]->SetWorldLocationAndRotation(FVector(L.x, -L.y, 0) * 100.0, FRotator(0.0, -FMath::RadiansToDegrees(L.angle()), 0.0)); I.Room(Leaves[i], FVector(L.x, -L.y, 1.0) * 100.0); }
 
@@ -303,7 +310,7 @@ void AHaldenDirector::Lens(float Dt)
 void AHaldenDirector::StartTour(bool bQuitAfter)
 {
 	if (!In || !In->bReady) return; In->Game.match.reset(); In->Game.crowd.clear(); In->WatchAt = -1; const hw::Json J = ReadJson(TEXT("data/tour.json")); In->Stops.Reset();
-	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0, int32(S["shoot"].n()), S["keep"].n() > 0, int32(S["bullets"].n()) });
+	for (const hw::Json& S : J["stops"].list) In->Stops.Add({ FString(UTF8_TO_TCHAR(S["name"].str.c_str())), S["x"].n(), S["y"].n(), S["facing"].n(), S["pitch"].n(), S["torch"].n() > 0, S["aim"].n() > 0, S["baked"].n() > 0, int32(S["shoot"].n()), S["keep"].n() > 0, int32(S["bullets"].n()), S["rifle"].n() > 0, FString(UTF8_TO_TCHAR(S["play"].str.c_str())) });
 	if (FString Only; FParse::Value(FCommandLine::Get(), TEXT("HaldenStops="), Only, false)) { TArray<FString> Want; Only.ParseIntoArray(Want, TEXT(",")); In->Stops.RemoveAll([&](const FInside::FStop& S) { return !Want.ContainsByPredicate([&](const FString& W) { return S.Name.StartsWith(W); }); }); } // -HaldenStops=30,31: only these
 	In->Tries.Reset(); if (FParse::Param(FCommandLine::Get(), TEXT("HaldenTry"))) FFileHelper::LoadFileToStringArray(In->Tries, *(FPaths::ProjectSavedDir() / TEXT("try.txt"))); // one experiment a line, console commands split by ;
 	In->Stop = -1; In->bQuit = bQuitAfter; In->Wait = 0; if (In->Stops.Num()) { In->Stop = 0; In->Wait = -1; }
@@ -311,7 +318,7 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 void AHaldenDirector::Tour(float Dt)
 {
 	FInside& I = *In; if (I.Stop >= I.Stops.Num()) { I.Stop = -1; Light(false); UE_LOG(LogHalden, Display, TEXT("Tour done: Saved/HaldenTour")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); return; }
-	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); if (I.Loose.Things && !S.bKeep) { I.Loose.Things->reset(); for (int32 K = 0; K < S.Shoot; K++) { const double A = FMath::DegreesToRadians(S.Facing + 13.0 * (K % 3 - 1)), P = FMath::DegreesToRadians(S.Pitch + 11.0 * (K / 3 % 3 - 1)); I.Loose.Things->panes.cross(I.Player->pos + hw::V3(0, 1.5, 0), hw::V3(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)), 12.0); } }
+	const FInside::FStop& S = I.Stops[I.Stop]; if (I.Wait < 0) { I.Seq = -1; I.Player->pick = S.bRifle ? 1 : 0; StandAt(S.X, S.Y, S.Facing, S.Pitch); I.Player->setTorch(S.bTorch, true); Light(S.bBaked); if (I.Loose.Things && !S.bKeep) { I.Loose.Things->reset(); for (int32 K = 0; K < S.Shoot; K++) { const double A = FMath::DegreesToRadians(S.Facing + 13.0 * (K % 3 - 1)), P = FMath::DegreesToRadians(S.Pitch + 11.0 * (K / 3 % 3 - 1)); I.Loose.Things->panes.cross(I.Player->pos + hw::V3(0, 1.5, 0), hw::V3(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)), 12.0); } }
 		for (int32 K = 0; K < S.Bullets; K++) { const double A = FMath::DegreesToRadians(S.Facing + 9.0 * (K % 3 - 1) + 2.0 * (K / 3)), P = FMath::DegreesToRadians(S.Pitch + 8.0 * (1 - K / 3)); const hw::V3 D(-FMath::Sin(A) * FMath::Cos(P), FMath::Sin(P), -FMath::Cos(A) * FMath::Cos(P)); const hw::Hit H = I.Game.host.ray(I.Player->pos + hw::V3(0, 1.5, 0), D, 30.0); if (H.yes) { I.Fx.impact(H, D); if (!K) UE_LOG(LogHalden, Display, TEXT("%s: hit %s"), *S.Name, UTF8_TO_TCHAR(H.surface.c_str())); } }
 		I.Wait = 0; I.Shots = 0; Real = 0.f; return; }
 	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) { I.Wait = FMath::Min(I.Wait, 0.0); return; } // Unreal is still translating materials: grey stand-ins make no picture
@@ -320,6 +327,11 @@ void AHaldenDirector::Tour(float Dt)
 	static const bool bWeb = FParse::Param(FCommandLine::Get(), TEXT("HaldenGauge")); const double T = I.Wait - Settle; auto Now = [&](int32 Step, double At) { if (I.Shots != Step || T < At) return false; I.Shots++; return true; };
 	if (Now(0, 0.0)) { Shoot(TEXT(".png")); UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second; game %.1f ms, drawing orders %.1f and %.1f ms, graphics card %.1f ms"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0; }
 	if (Now(1, 0.3)) bGauge = true; if (Now(2, 0.5)) Shoot(TEXT("_light.png")); if (Now(3, 0.8)) { bGauge = false; Real = 1.f; } if (Now(4, 2.8)) Shoot(TEXT("_real.png"));
+	if (I.Seq > 0) // a movement, a sixtieth of a second from one picture to the next whatever the computer needs for them, and every few of them kept
+	{
+		const bool bLoad = S.Play == TEXT("reload"); const int32 Every = bLoad ? 20 : S.Play == TEXT("fire") ? 4 : 8, All = bLoad ? 300 : S.Play == TEXT("fire") ? 100 : 110; if (I.Seq % Every == 1) Shoot(*FString::Printf(TEXT("_s%03d.png"), I.Seq)); if (++I.Seq > All) I.Seq = -2; I.Wait -= Dt; return;
+	}
+	if (I.Shots == 5 && I.Seq == -1 && !S.Play.IsEmpty() && T > 3.1) { if (S.Play == TEXT("reload")) I.Player->ammo = 1; I.Seq = 1; I.Shots = 105; return; } if (I.Shots == 105) { I.Shots = 5; I.Wait = Settle + 3.2; }
 	if (Now(5, 3.2)) { if (bWeb) { Light(true); bGauge = true; } else I.Shots = 8; } if (Now(6, 4.2)) Shoot(TEXT("_web.png")); if (Now(7, 4.6)) bGauge = false;
 	if (I.Shots == 8) { if (I.Try >= I.Tries.Num()) { I.Try = 0; I.Stop++; I.Wait = -1; return; } Light(false); TArray<FString> Do; I.Tries[I.Try].ParseIntoArray(Do, TEXT(";")); for (const FString& C : Do) if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->ConsoleCommand(C.TrimStartAndEnd(), true); Real = 1.f; I.Shots = 9; I.Wait = Settle; I.Took = 0; I.Drawn = 0; return; }
 	if (Now(9, 2.6)) { UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second with %s"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), *I.Tries[I.Try]); Shoot(*FString::Printf(TEXT("_t%d.png"), I.Try)); } if (Now(10, 2.9)) bGauge = true; if (Now(11, 3.1)) Shoot(*FString::Printf(TEXT("_t%d_light.png"), I.Try)); if (Now(12, 3.4)) { bGauge = false; I.Try++; I.Shots = 8; }
@@ -334,7 +346,8 @@ hw::Input AHaldenDirector::FInside::Drive()
 	static const hw::V3 STOPS[6] = { { 20.6, 0, -21.2 }, { 3.6, 0, -37.2 }, { -1.5, 0, -20 }, { 12, 0, -12 }, { 18, 0, -38 }, { 0.4, 0, 2 } }; hw::Person* E = nullptr; for (hw::Person* X : M.up[1]) if (X->pos.dist(P.pos) < 26 && Game.world.clear(P.eye, X->eye)) { E = X; break; }
 	if (D.Way.empty() || D.At >= D.Way.size() || N % 240 == 0) { if (!D.Way.empty() && D.At >= D.Way.size()) D.K++; D.Way = Game.world.path(P.pos, STOPS[(D.K + size_t(M.round)) % 6]); if (D.Way.empty()) D.Way = { P.pos }; D.At = 0; } while (D.At < D.Way.size() && hw::hypot2(D.Way[D.At].x - P.pos.x, D.Way[D.At].z - P.pos.z) < 0.45) D.At++;
 	const hw::V3 Q = E ? E->pos : D.Way[std::min(D.At, D.Way.size() - 1)]; const double Want = std::atan2(-(Q.x - P.pos.x), -(Q.z - P.pos.z)), Off = hw::angDiff(Want, P.yaw); K.lookX = -hw::clamp(hw::angDiff(Want, P.aimYaw) * 0.09, -0.06, 0.06); K.lookY = hw::clamp(P.aimPitch * 0.1 + 0.002, -0.05, 0.05);
-	K.aim = !!E; K.fire = E && std::abs(hw::angDiff(Want, P.aimYaw)) < 0.05 && N % 22 < 4; K.reload = !E && P.ammo < 5 && N % 90 == 0; K.sprint = !E && N % 900 < 300; if (!E) { K.moveX = -std::sin(Off); K.moveY = std::cos(Off); } else K.moveX = (N / 80) % 2 ? 0.6 : -0.6; return K;
+	K.aim = !!E; K.fire = E && std::abs(hw::angDiff(Want, P.aimYaw)) < 0.05 && N % 22 < 4; K.reload = !E && P.ammo < (P.arm ? 3 : 5) && N % 90 == 0; K.arm = N % 60 == 5 ? M.round % 2 : -1; // the rifle one round, the pistol the next
+	 K.sprint = !E && N % 900 < 300; if (!E) { K.moveX = -std::sin(Off); K.moveY = std::cos(Off); } else K.moveX = (N / 80) % 2 ? 0.6 : -0.6; return K;
 }
 /** The other camera: at arm's length and a bit, in front of one of them, wherever there is room for it. */
 void AHaldenDirector::FInside::Beside()
@@ -356,7 +369,7 @@ void AHaldenDirector::Watch(float Dt)
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("%02d_%s.png"), I.WatchAt, What), true, false); if (I.WatchAt == 0) I.bStart = true;
 	const bool bWas = I.Close || I.bMark; I.Close = nullptr; I.bMark = false;
 	if (!bWas && I.WatchAt % 6 == 1) { double Most = 0; for (const hw::Air::Stain& X : I.Fx.stains) if (X.on && X.w * X.h > Most) { Most = X.w * X.h; I.MarkAt = X.p; I.MarkOut = X.z; I.bMark = true; } if (I.bMark) UE_LOG(LogHalden, Display, TEXT("Watch: the largest stain is %.2f m2, %d made so far"), Most, I.Fx.stainsN); }
-	if (!bWas && I.WatchAt % 6 == 5 && I.Host.Things) { const hw::Loose& L = *I.Host.Things; auto See = [&](const hw::V3& At, const hw::V3& Out) { I.MarkAt = At; I.MarkOut = Out; I.bMark = true; }; if (I.WatchAt % 12 == 5) for (const hw::Panes::Pane& P : L.panes.list) if (P.gone || P.holes) { const hw::V3 At = (P.lo + P.hi) * 0.5; See(At, (P.alongX ? hw::V3(At.x > 11 ? -1 : 1, 0, 0) : hw::V3(0, 0, At.z > -20 ? -1 : 1)) * 2.4); break; } if (!I.bMark) for (size_t i = L.all.size(); i-- > 0;) if (const hw::Thing& X = *L.all[i]; X.dropped ? X.name == "gun" : X.moved) { See(X.p, hw::V3(0, 1, 0)); break; } } // a dropped pistol, a kicked chair, a broken window
+	if (!bWas && I.WatchAt % 6 == 5 && I.Host.Things) { const hw::Loose& L = *I.Host.Things; auto See = [&](const hw::V3& At, const hw::V3& Out) { I.MarkAt = At; I.MarkOut = Out; I.bMark = true; }; if (I.WatchAt % 12 == 5) for (const hw::Panes::Pane& P : L.panes.list) if (P.gone || P.holes) { const hw::V3 At = (P.lo + P.hi) * 0.5; See(At, (P.alongX ? hw::V3(At.x > 11 ? -1 : 1, 0, 0) : hw::V3(0, 0, At.z > -20 ? -1 : 1)) * 2.4); break; } if (!I.bMark) for (size_t i = L.all.size(); i-- > 0;) if (const hw::Thing& X = *L.all[i]; X.dropped ? X.name == "gun" || X.name == "rifle" : X.moved) { See(X.p, hw::V3(0, 1, 0)); break; } } // a dropped pistol, a kicked chair, a broken window
 	if (!bWas && !I.bMark && (I.WatchAt % 6 == 3 || I.WatchAt % 6 == 1) && I.Fx.holesN > 0) { const hw::Air::Hole& X = I.Fx.holes[(I.Fx.holesN - 1) % hw::Air::HOLES]; if (X.on) { I.MarkAt = X.p; I.MarkOut = X.q * hw::V3(0, 0, 1); I.bMark = true; } }
 	if (!bWas && !I.bMark && I.WatchAt > 0 && I.Game.match) { std::vector<hw::Person*> L; for (hw::Person* X : I.Game.crowd) if (!X->retired && X->flesh() && X != I.Player) L.push_back(X); if (!L.empty()) { I.Close = L[size_t(I.WatchAt * 7 / 2) % L.size()]; I.Side = (I.WatchAt / 2) % 3 * 1.1 - 0.5; } } I.bCut = true;
 	if (++I.WatchAt > 44 || I.Desk.Page == FHaldenDesk::Report) { I.WatchAt = -1; I.Close = nullptr; I.bMark = false; I.Crew.Tell(); I.Loose.Tell(); I.Air.Check(this); { hw::Desk& T = I.Audio->desk; T.taping = false; FPlatformProcess::Sleep(0.1f); TArray<float> X; X.Append(T.tape.data(), int32(T.tape.size())); T.tape.clear(); T.mute = false; UHaldenSound::Save(FPaths::ProjectSavedDir() / TEXT("HaldenWatch/sound.wav"), X, 48000); UE_LOG(LogHalden, Display, TEXT("Sound: %.0f s kept, never found: %s"), X.Num() / 96000.0, UTF8_TO_TCHAR(I.Audio->missing.c_str())); } UE_LOG(LogHalden, Display, TEXT("Watch done: Saved/HaldenWatch")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }

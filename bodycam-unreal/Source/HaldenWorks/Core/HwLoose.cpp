@@ -11,7 +11,7 @@ static const std::map<std::string, Stuff>& kinds() {
 		{"old_tyre", {8, "rubber", 0.38, 0.8, false}}, {"rusted_wheel_rim_01", {6.5, "steel", 0.25, 0.42, false}}, {"trashbag", {3, "bag", 0.03, 0.75, true}}, {"plastic_broom", {0.7, "wood", 0.25, 0.4, false}}, {"pipe_wrench", {1.3, "steel", 0.2, 0.45, false}}, {"binder_notebook", {0.6, "paper", 0.05, 0.55, true}}};
 	return K;
 }
-static const Stuff PISTOL = {0.8, "steel", 0.16, 0.42, false}, SPARE = {0.12, "mag", 0.18, 0.45, false};
+static const std::map<std::string, Stuff> LET_GO = {{"gun", {0.8, "steel", 0.16, 0.42, false}}, {"mag", {0.12, "mag", 0.18, 0.45, false}}, {"rifle", {4.1, "steel", 0.12, 0.46, false}}, {"box", {0.26, "mag", 0.16, 0.45, false}}};
 struct Noise { const char* s; double gain, rate; };
 static Noise noiseOf(const std::string& k) { return k == "can" ? Noise{"can", 0.55, 1} : k == "card" ? Noise{"card", 0.55, 1} : k == "plastic" ? Noise{"hollow", 0.6, 1} : k == "wood" ? Noise{"knock", 0.6, 1} : k == "rubber" ? Noise{"card", 0.7, 0.7} : k == "bag" ? Noise{"cloth", 0.6, 0.7} : k == "paper" ? Noise{"cloth", 0.4, 1.2} : k == "mag" ? Noise{"magIn", 0.5, 0.85} : Noise{"metal", 0.34, 0.9}; }
 /** What the marks and dust of a bullet strike should look like. */
@@ -26,15 +26,15 @@ void Thing::shape(const Json& J) {
 
 // ------------------------------------------------------------------ things
 Loose::Loose(Game& game, const Json& L) : panes(game, L), g(game) {
-	gunShape = L["gun"]; magShape = L["mag"];
+	for (const auto& k : LET_GO) shapes[k.first] = L[k.first.c_str()];
 	for (const Json& J : L["things"].list) {
 		const auto K = kinds().find(J["n"].str); if (K == kinds().end()) continue; auto o = std::make_unique<Thing>(); Thing& x = *o; x.name = K->first; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.prop = (int)J["i"].n(); x.p = x.p0 = vec(J["p"]); const Json& Q = J["q"]; x.q = x.q0 = Q4(Q[0].n(), Q[1].n(), Q[2].n(), Q[3].n()).norm(); x.shape(J);
 		for (Box* B : g.world.boxes) if (hypot2(B->x - x.p.x, B->y + x.p.z) < 0.09 && B->z1 > x.p.y - x.h.y * 0.5 && B->z0 < x.p.y && B->z1 < x.p.y + x.h.y + x.h.z + 0.1 && std::max(B->hx, B->hy) < x.rad * 1.15) { x.box = B; break; }
 		x.mid = x.q.inv() * (x.p - vec(J["at"])); all.push_back(std::move(o));
 	}
 }
-Thing& Loose::drop(const M4& at, const V3& vel, bool gun) {
-	auto o = std::make_unique<Thing>(); Thing& x = *o; const Json& S = gun ? gunShape : magShape; x.name = gun ? "gun" : "mag"; x.spec = gun ? PISTOL : SPARE; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); all.push_back(std::move(o)); wake(x);
+Thing& Loose::drop(const M4& at, const V3& vel, const std::string& what) {
+	auto o = std::make_unique<Thing>(); Thing& x = *o; const auto K = LET_GO.find(what) == LET_GO.end() ? LET_GO.find("mag") : LET_GO.find(what); const Json& S = shapes[K->first]; x.name = K->first; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); if (what == "rifle") x.w.mul(0.22); all.push_back(std::move(o)); wake(x);
 	int n = 0; for (auto& y : all) n += y->dropped; if (n > 26) for (size_t i = 0; i < all.size(); i++) if (all[i]->dropped) { awake.erase(std::remove(awake.begin(), awake.end(), all[i].get()), awake.end()); all.erase(all.begin() + (std::ptrdiff_t)i); break; } return x;
 }
 void Loose::wake(Thing& o) {

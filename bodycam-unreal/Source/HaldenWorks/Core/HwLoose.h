@@ -40,15 +40,15 @@ public:
 	/** Where a line meets the real shape of a thing. Left empty, its box stands in for it; for a dropped pistol it always does. */
 	std::function<bool(const Thing&, const V3& o, const V3& dir, double far1, double& t, V3& n)> exact;
 	Loose(Game& game, const Json& L); Thing* find(int id) { for (auto& x : all) if (x->id == id) return x.get(); return nullptr; }
-	/** A real object let go of: a pistol, a magazine. `at` is where its own zero is. */
-	Thing& drop(const M4& at, const V3& vel, bool gun); void wake(Thing& o); void reset();
+	/** A real object let go of: "gun" a pistol, "mag" its magazine, "rifle", "box" the magazine of that. `at` is where its own zero is. */
+	Thing& drop(const M4& at, const V3& vel, const std::string& what); Thing& drop(const M4& at, const V3& vel, bool gun) { return drop(at, vel, std::string(gun ? "gun" : "mag")); } void wake(Thing& o); void reset();
 	Hit shot(const V3& o, const V3& dir, double far1); void strike(const Hit& h, const V3& dir); void blast(const V3& p, double k = 1);
 	/** Boots and shins. Returns how much it holds the walker up. */
 	double walk(const V3& pos, const V3& vel, double dt, double rp = 0.23);
 	/** A body coming down on furniture. */
 	void fall(const Ragdoll& r); /** Things on the floor are swept along by a door. */ void sweep(Leaf& L); void update(double dt);
 private:
-	Game& g; double now = 0; int next = 0; Json gunShape, magShape; void say(Thing& x, double v, double k = 1); void step(Thing& x, double h); void contact(Thing& x, const V3& p, const V3& N, double deep, Thing* y); void meet(Thing& x, Thing& y);
+	Game& g; double now = 0; int next = 0; std::map<std::string, Json> shapes; void say(Thing& x, double v, double k = 1); void step(Thing& x, double h); void contact(Thing& x, const V3& p, const V3& N, double deep, Thing* y); void meet(Thing& x, Thing& y);
 };
 
 /** Loose job cards on the floor. A draught through the broken wall shifts them, a sprinting man drags them along, and a shot fired close to the ground makes them jump. */

@@ -1,4 +1,4 @@
-{"note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1.",
+{"note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1. rifle: 1 holds the rifle; play: fire, reload, swap or check, photographed step by step.",
 "stops": [
 {"name": "01_lobby", "x": 0.4, "y": -4.2, "facing": 0, "pitch": 0, "torch": 0, "aim": 0, "baked": 0},
 {"name": "02_corridor", "x": -1.5, "y": 2.0, "facing": 0, "pitch": -2, "torch": 0, "aim": 0, "baked": 0},
@@ -23,5 +23,10 @@
 {"name": "42_hit_steel", "x": 16.2, "y": 0.9, "facing": 180, "pitch": 14, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "43_hit_column", "x": 8.5, "y": 6.8, "facing": 180, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "bullets": 6},
 {"name": "45_lamp", "x": 9.6, "y": 23.4, "facing": -40, "pitch": 16, "torch": 0, "aim": 0, "baked": 0},
+{"name": "50_rifle", "x": 13.0, "y": 8.0, "facing": 10, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "rifle": 1, "play": "fire"},
+{"name": "51_scope", "x": 13.0, "y": 8.0, "facing": 10, "pitch": 0, "torch": 0, "aim": 1, "baked": 0, "rifle": 1, "play": "fire"},
+{"name": "52_rifle_load", "x": 2.0, "y": 3.0, "facing": -45, "pitch": -4, "torch": 1, "aim": 0, "baked": 0, "rifle": 1, "play": "reload"},
+{"name": "53_swap", "x": 2.0, "y": 3.0, "facing": -45, "pitch": 0, "torch": 0, "aim": 0, "baked": 0, "rifle": 1, "play": "swap"},
+{"name": "54_scope_dark", "x": -1.5, "y": 2.0, "facing": 0, "pitch": -2, "torch": 1, "aim": 1, "baked": 0, "rifle": 1},
 {"name": "44_puddle", "x": 15.2, "y": 3.4, "facing": 180, "pitch": -32, "torch": 0, "aim": 0, "baked": 0}
 ]}

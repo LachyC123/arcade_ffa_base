@@ -128,7 +128,7 @@ void FHaldenDesk::Menu(FHaldenPen& P, const hw::Rules& G) const
 		const hw::Match& M = *G.match; const int32 B = M.score[0], R = M.score[1]; hw::Stat Me; for (const hw::Stat& S : M.stats) if (S.name == "You") Me = S; float Y = P.H * 0.17f; P.Text(X, Y, B == R ? TEXT("Match drawn") : B > R ? TEXT("Match won") : TEXT("Match lost"), EHaldenInk::Bold, 80, Tone(INK)); P.Text(X, Y + 98, FString::Printf(TEXT("%d to %d. You put %d down, %d of them with a shot to the head."), B, R, Me.k, Me.hs), EHaldenInk::Text, 19, Tone(INK));
 		Y = Table(P, M, X, Y + 146); Plain(Leave, Start(Y + 26, TEXT("Play again")), Y + 26, TEXT("Leave")); return;
 	}
-	float Y = P.H - 116; P.Text(X, Y + 74, TEXT("WASD move    Shift run    Mouse aim    Left / right button fire / raise sights    R reload    G check magazine    Q E lean    C crouch    F torch    T call out, hold to plant or defuse    Tab score    Esc menu"), EHaldenInk::Text, 14, Tone(DIM));
+	float Y = P.H - 116; P.Text(X, Y + 74, TEXT("WASD move    Shift run    Mouse aim    Left / right button fire / raise sights    1 2 or wheel change gun    R reload    G check magazine    Q E lean    C crouch    F torch    T call out, hold to plant or defuse    Tab score    Esc menu"), EHaldenInk::Text, 14, Tone(DIM));
 	if (Page == Pause) { Plain(Leave, Start(Y, TEXT("Resume")), Y, TEXT("Leave")); Taste(Y - 166); P.Text(X, Y - 290, TEXT("Halden Works"), EHaldenInk::Bold, 84, Tone(INK)); return; }
 	if (bLoading) { P.Text(X, Y + 16, TEXT("Reading footage"), EHaldenInk::Text, 18, Tone(DIM)); return; }
 	Plain(Quit, Start(Y, TEXT("Start recording")), Y, TEXT("Quit")); Taste(Y - 166); Y -= 254;

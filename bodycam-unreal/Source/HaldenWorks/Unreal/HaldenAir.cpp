@@ -49,7 +49,7 @@ void FHaldenAir::Open(AActor* Owner, USceneComponent* Under, UMaterialParameterC
 
 	Flock(Stains, Make(Owner, Under, TEXT("Blood"), CARD, TEXT("M_Blood"), 0), hw::Air::STAINS, 10); Flock(Holes, Make(Owner, Under, TEXT("Holes"), CARD, TEXT("M_Hole"), 0), hw::Air::HOLES + hw::Air::INDOOR, 3);
 	Flock(Puffs, Make(Owner, Under, TEXT("Puffs"), CARD, TEXT("M_Puff"), 2), hw::Air::PUFFS + hw::Air::DROPS, 11); Flock(Flash, Make(Owner, Under, TEXT("Flash"), CARD, TEXT("M_Flash"), 3), 9, 3); Flock(Motes, Make(Owner, Under, TEXT("Motes"), CARD, TEXT("M_Mote"), 1), MOTES, 5);
-	Flock(Brass, Make(Owner, Under, TEXT("Brass"), TEXT("/Game/Halden/Extras/SM_Case.SM_Case"), nullptr, 0), hw::Air::SHELLS, 0); Flock(Chips, Make(Owner, Under, TEXT("Chips"), TEXT("/Game/Halden/Extras/SM_Chip.SM_Chip"), nullptr, 0), hw::Air::BITS, 0);
+	Flock(Brass, Make(Owner, Under, TEXT("Brass"), TEXT("/Game/Halden/Extras/SM_Case.SM_Case"), nullptr, 0), hw::Air::SHELLS, 0); Flock(Large, Make(Owner, Under, TEXT("LargeBrass"), TEXT("/Game/Halden/Gun/SM_Rifle_Case.SM_Rifle_Case"), nullptr, 0), hw::Air::SHELLS, 0); Flock(Chips, Make(Owner, Under, TEXT("Chips"), TEXT("/Game/Halden/Extras/SM_Chip.SM_Chip"), nullptr, 0), hw::Air::BITS, 0);
 	// Every speck of dust is placed by the shader around the lens; here it only gets its numbers. The cards are big so that they always count as in view.
 	FRandomStream R(7); for (int32 i = 0; i < MOTES; i++) { Motes.At[i] = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(12.0)); float* D = Motes.Own(i); for (int32 k = 0; k < 4; k++) D[k] = R.FRand(); D[4] = i < FARONES ? 0.f : 1.f; } Motes.Send();
 
@@ -118,6 +118,6 @@ void FHaldenAir::Show(const hw::Air& A, const hw::Doors* Doors, const hw::Cam& C
 	for (int32 i = 0; i < hw::Air::STAINS; i++) { const hw::Air::Stain& S = A.stains[i]; if (!S.on) continue; Stains.Put(i, Halden::Way(S.x) * S.w, Halden::Way(S.y) * -S.h, Halden::Way(S.z), Halden::Spot(S.p)); float* D = Stains.Own(i); const double V[10] = { double(S.kind), S.cx, S.cy, S.cs, S.seed, S.birth, S.rate, S.amount, S.w, S.h }; for (int32 k = 0; k < 10; k++) D[k] = float(V[k]); }
 	Stains.Send();
 
-	auto Solid = [&](FFlock& F, const hw::Air::Bit* L) { F.Clear(); for (int32 i = 0; i < F.N; i++) if (L[i].used) F.At[i] = FTransform(Halden::Turn(L[i].q), Halden::Spot(L[i].p), FVector(L[i].s)); F.Send(); }; Solid(Brass, A.shells); Solid(Chips, A.bits); if (Light) { if (Brass.C) Light(Brass.C, Halden::Spot(Eye)); if (Chips.C) Light(Chips.C, Halden::Spot(Eye)); }
+	auto Solid = [&](FFlock& F, const hw::Air::Bit* L, bool bBig) { F.Clear(); for (int32 i = 0; i < F.N; i++) if (L[i].used && L[i].big == bBig) F.At[i] = FTransform(Halden::Turn(L[i].q), Halden::Spot(L[i].p + L[i].q * hw::V3(bBig ? 0.0116 : 0.0, 0, 0)), FVector(L[i].s)); F.Send(); }; Solid(Brass, A.shells, false); Solid(Large, A.shells, true); Solid(Chips, A.bits, false); // a rifle case has its zero where the whole round has it, a good centimetre in front of its own middle if (Light) { if (Brass.C) Light(Brass.C, Halden::Spot(Eye)); if (Large.C) Light(Large.C, Halden::Spot(Eye)); if (Chips.C) Light(Chips.C, Halden::Spot(Eye)); }
 	if (Motes.C) Motes.C->SetWorldLocation(Halden::Spot(Eye));
 }

@@ -41,6 +41,7 @@ LOOK = {  # how each kind of picture is kept: compression, sRGB, sampler, group
 KIND = {}
 # Small things of a match (Tools/export/extras.py): colour, roughness, metal, light of its own
 LOOSE = {'dark': ((.0106, .0123, .0137), .6, 0, 0), 'blk': ((.014, .014, .014), .45, 0, 0), 'red': ((.266, .004, .006), .45, 0, 0), 'yel': ((.323, .231, .014), .45, 0, 0), 'tape': ((.030, .031, .032), .38, 0, 0), 'lamp': ((1, .04, .02), .4, 0, 60), 'bulb': ((1, .62, .27), .4, 0, 260), 'brass': ((.578, .328, .068), .28, 1, 0), 'chip': ((.266, .238, .198), .95, 0, 0)}
+RIFLE = 'bolt_action_rifle_7_62'  # its pictures: the rifle itself, and what is strapped to it (their spelling)
 # Who is in the building, what they wear, and in which cloths it comes: black with blue tape, camouflage with red.
 WORN = [(n, p, [''] if p in ('head', 'opacity') else ['_black'] if n == 'Officer' else ['_black', '_camo']) for n, parts in (('Officer', 'body head helmet equipment pistol opacity'), ('Soldier1', 'body head helmet equipment combat_knife'), ('Soldier2', 'body head helmet equipment pistol'), ('Soldier3', 'body head helmet equipment')) for p in parts.split()]
 def pictures(jobs):
@@ -189,6 +190,11 @@ def make_rest():
     g = Graph('M_Sleeve', tangent_space_normal=False); vc = g.node('VertexColor'); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'V': vc, 'Vw': (vc, 'A'), 'Weave': g.picture('Weave', 'T_Arms_sleeve_D', 'data'), 'Creases': g.picture('Creases', 'T_Creases_N', 'data'), 'Noise': g.picture('Noise', 'T_Noise', 'data')}
     g.look('float2 uv = UV0 / 0.264; hwKept = hwSleeve(Parameters, uv, float4(V, Vw), Texture2DSample(Weave, WeaveSampler, uv).rgb, Texture2DSample(Creases, CreasesSampler, UV0 / 0.32).rgb, Noise, NoiseSampler);', pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room()); g.done('used_with_skeletal_mesh')
 
+def make_scope():
+    """The eyepiece of the rifle's telescope: black glass that throws back a little of the room, with the picture from the front glass in it."""
+    g = Graph('M_ScopeEye', has_pixel_animation=True); g.book = '/Halden/Scope.ush'; g.out(g.node('Constant3Vector', constant=unreal.LinearColor(.004, .004, .005, 1)), 'MP_BASE_COLOR'); g.out(g.node('Constant', r=.07), 'MP_ROUGHNESS'); g.out(g.node('Constant', r=0), 'MP_METALLIC'); g.out(g.node('Constant', r=.35), 'MP_SPECULAR')
+    g.out(g.code('return hwScope(UV0, Eye, On, Wide, View, ViewSampler);', 'CMOT_FLOAT3', {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Eye': g.vector('Eye', (-5.4, 0, 0, 0)), 'On': g.scalar('On', 0), 'Wide': g.scalar('Wide', table('gun/rifle.json')['scope']['eye_r_cm'] * 2.06), 'View': g.picture('View', 'T_Noise', 'data')}), 'MP_EMISSIVE_COLOR'); g.done()
+
 def make_marks():
     """What is painted on the floor for the bomb: a letter, worn by boots."""
     g = Graph('M_SiteMark', material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'), blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT')); d = g.sample('D', 'T_SiteA', 'cutout'); g.out((d, 'RGB'), 'MP_BASE_COLOR'); g.out((d, 'A'), 'MP_OPACITY'); g.out(g.scalar('Rough', .75), 'MP_ROUGHNESS'); g.done()
@@ -274,13 +280,14 @@ def job_pictures():
                 else: j.append((f'{PH}/{n}.jpg', n, kind, kind == 'normal'))
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
+    j += [(f'{PH}/{RIFLE}{more}_{k}.jpg', f'{RIFLE}{more}_{k}', kind, kind == 'normal') for more in ('', '_accesories') for k, kind in (('diff', 'color'), ('nor_gl', 'normal'), ('arm', 'masks'))]
     j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Marks', 'data'), ('T_Blood', 'data'), ('T_Cracks', 'cutout'), ('T_JobCard', 'color'))]
     for n, part, cloths in WORN:
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)
 def job_materials():
     make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Slats', slats=True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
-    make_prop('M_Prop'); make_prop('M_PropCut', True); make_broken(); make_rest(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
+    make_prop('M_Prop'); make_prop('M_PropCut', True); make_broken(); make_rest(); make_scope(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)
@@ -291,7 +298,9 @@ def job_materials():
         for m in v['mats']: prop_instance(prop, m)
     for n, part, cloths in WORN:
         for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', {'Navy': c == '_black' and part in ('body', 'helmet', 'equipment')}, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
-    instance('MI_Pistol', 'M_Prop', {'Dusty': 0, 'Blunt': .42}, {'Tint': (.46, .47, .50, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
+    instance('MI_Pistol', 'M_Prop', {'Dusty': 0, 'Blunt': .42}, {'Tint': (.46, .47, .50, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'})
+    instance('MI_Rifle', 'M_Prop', {'Dusty': 0, 'Blunt': .14}, {'Tint': (.80, .78, .76, 1)}, {'D': RIFLE + '_diff', 'N': RIFLE + '_nor_gl', 'ARM': RIFLE + '_arm'}); instance('MI_RifleKit', 'M_Prop', {'Dusty': 0, 'Blunt': .22}, {'Tint': (.82, .82, .82, 1)}, {k: f'{RIFLE}_accesories_{v}' for k, v in (('D', 'diff'), ('N', 'nor_gl'), ('ARM', 'arm'))}); instance('MI_ScopeFront', 'M_Thing', {'Rough': .06, 'Metal': 0, 'Bump': 0}, {'Tint': (.010, .006, .016, 1)})
+    instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
     instance('MI_JobCard', 'M_ThingMoves', {'Rough': .93, 'Metal': 0, 'Bump': 0, 'Chips': 0, 'Dusty': 0}, None, {'D': 'T_JobCard'})
     for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})
     for n, (c, rough, metal, glow) in LOOSE.items(): instance('MI_X_' + n, 'M_Thing', {'Rough': rough, 'Metal': metal, 'Glow': glow}, {'Tint': (*c, 1)})
@@ -356,18 +365,18 @@ def size(mesh, want):
     b = mesh.get_bounding_box(); have = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z]
     if any(abs(h - w) > max(1.0, w * .03) for h, w in zip(have, want)): bad(f'{mesh.get_name()} is {[round(x, 1) for x in have]} cm, should be {[round(x, 1) for x in want]}: wrong axes or scale')
 def job_gun():
-    dest = GAME + '/Gun'; parts = ['SM_Pistol_' + p for p in ('Body', 'Slide', 'Hammer', 'Trigger', 'Mag', 'Round')] + ['SM_WeaponLight']; meshes([(f'{IMP}/gun/{n}.fbx', n) for n in parts], dest); by = {'M_LightBody': 'MI_LightBody', 'M_LightLens': 'MI_LightLens'}; info = table('gun/pistol.json')['parts']
+    dest = GAME + '/Gun'; long = table('gun/rifle.json')['parts']; parts = ['SM_Pistol_' + p for p in ('Body', 'Slide', 'Hammer', 'Trigger', 'Mag', 'Round')] + ['SM_WeaponLight'] + ['SM_Rifle_' + p for p in long]; meshes([(f'{IMP}/gun/{n}.fbx', n) for n in parts], dest); by = {'M_LightBody': 'MI_LightBody', 'M_LightLens': 'MI_LightLens', 'M_Rifle': 'MI_Rifle', 'M_RifleKit': 'MI_RifleKit', 'M_ScopeEye': 'M_ScopeEye', 'M_ScopeGlass': 'MI_ScopeFront'}; info = {**{'SM_Pistol_' + k: v for k, v in table('gun/pistol.json')['parts'].items()}, **{'SM_Rifle_' + k: v for k, v in long.items()}}
     for n in parts:
         a = load(f'{dest}/{n}')
         if not a: bad('gun part is missing: ' + n); continue
-        dress(a, lambda s: load(f'{GAME}/Mat/{by.get(s, "MI_Pistol")}')); p = info.get(n[10:])
+        dress(a, lambda s: load(f'{GAME}/Mat/{by.get(s, "MI_Pistol")}')); p = info.get(n)
         if p: size(a, [h - l for l, h in zip(p['min_cm'], p['max_cm'])])
     if REDO or not load(dest + '/SK_Arms'): meshes([(f'{IMP}/gun/SK_Arms.fbx', 'SK_Arms')], dest, skeletal=True)
     a = load(dest + '/SK_Arms')
     if not a: bad('arms are missing'); return
     ms = list(a.get_editor_property('materials'))
     for m in ms: put(m, material_interface=load(GAME + '/Mat/' + ('M_Sleeve' if 'sleeve' in str(m.get_editor_property('material_slot_name')).lower() else 'MI_Glove')))
-    put(a, materials=ms); EAL.save_directory(dest, only_if_is_dirty=True); say('gun and arms done')
+    put(a, materials=ms); EAL.save_directory(dest, only_if_is_dirty=True); say('guns and arms done')
 
 def job_extras():
     dest = GAME + '/Extras'; want = {'SM_BombTop': (8.85, 19.46, 22.98), 'SM_BombLamp': (1, 1, 1), 'SM_Case': (1.92, 1, 1), 'SM_Chip': (1.84, 1.56, 1.18)}; meshes([(f'{IMP}/extras/{n}.fbx', n) for n in want], dest)
@@ -456,7 +465,7 @@ def job_map():
 
 def job_data():
     """What a packaged game has to carry along."""
-    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', 'gun/pistol.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
+    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', *(f'data/{b}.bin' for b in ('bank', 'made', 'echo', 'voice', 'rifle')), 'gun/pistol.json', 'gun/rifle.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
