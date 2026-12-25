@@ -162,6 +162,18 @@ def make_prop(name, cut=False):
     if cut: g.out((g.sample('Alpha', 'T_OneData', 'masks'), 'R'), 'MP_OPACITY_MASK')
     g.done('used_with_nanite', 'used_with_skeletal_mesh')
 
+def make_broken():
+    """Concrete and brick debris from Tools/export/rubble.py. Drawn by Nanite, so its pictures are read by ordinary nodes too."""
+    g = Graph('M_Broken'); lay = g.vector('Lay', (1, 1, 0, 0)); a, b = g.node('Multiply'), g.node('Add'); g.wire(g.node('TextureCoordinate', coordinate_index=0), a, 'A'); g.wire(g.part(lay, 'rg'), a, 'B'); both = g.node('AppendVector'); g.wire((lay, 'B'), both, 'A'); g.wire((lay, 'A'), both, 'B'); g.wire(a, b, 'A'); g.wire(both, b, 'B')
+    w = g.node('WorldPosition'); m = g.node('Multiply', const_b=.01); g.wire(w, m, 'A')
+    def at(kx, ky, zx, zy):
+        a, b, c, d, e = g.node('Multiply'), g.node('Multiply'), g.node('Add'), g.node('Constant2Vector', r=kx, g=ky), g.node('Constant2Vector', r=zx, g=zy); g.wire(g.part(m, 'rg'), a, 'A'); g.wire(d, a, 'B'); g.wire(g.part(m, 'b'), b, 'A'); g.wire(e, b, 'B'); g.wire(a, c, 'A'); g.wire(b, c, 'B'); return c
+    d, n, r, vc = g.sample('D', 'T_One', 'color', b), g.sample('N', 'T_Flat', 'normal', b), g.sample('ARM', 'T_OneData', 'masks', b), g.node('VertexColor'); n1, n2 = g.sample('Noise', 'T_Noise', 'data', at(.83, .83, .31, .31)), g.sample('Noise', 'T_Noise', 'data', at(4.7, 4.7, 2.3, 1.7))
+    pins = {'C': d, 'Ro': (r, 'G'), 'V': vc, 'Open': (vc, 'A'), 'D1': n1, 'D1w': (n1, 'A'), 'D2': n2, 'D2w': (n2, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'LeftA': g.vector('LeftA', (.36, .34, .30, 1)), 'LeftB': g.vector('LeftB', (.36, .34, .30, 1)), 'Baked': g.shared('Baked'), **g.room()}
+    work = 'float rough = Ro; float3 c = hwBroken(Parameters, C, float4(V, 0), Open, rough, Tint, LeftA, LeftB, float4(D1, D1w), float4(D2, D2w)).rgb; '
+    a = g.code(work + 'return float4(c, rough);', 'CMOT_FLOAT4', pins); e = g.code(work + f'return c * Baked * {ROOM.replace("hwKept.normal", "Parameters.WorldNormal")};', 'CMOT_FLOAT3', pins)
+    g.out(n, 'MP_NORMAL'); g.out(g.part(a, 'rgb'), 'MP_BASE_COLOR'); g.out(g.part(a, 'a'), 'MP_ROUGHNESS'); g.out((vc, 'A'), 'MP_AMBIENT_OCCLUSION'); g.out(e, 'MP_EMISSIVE_COLOR'); g.done('used_with_nanite')
+
 def make_rest():
     clear = dict(blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), two_sided=True); S = L['to_sun']; sun = f'float3({S[0]:.5f}, {-S[1]:.5f}, {S[2]:.5f})'
     g = Graph('M_Glass', shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), **clear); a = g.code(f'return hwPane(hwPlace(Parameters), -Parameters.CameraVector, {sun}, Noise, NoiseSampler);', 'CMOT_FLOAT4', {'Noise': g.picture('Noise', 'T_Noise', 'data')}); g.out(g.part(a, 'rgb'), 'MP_EMISSIVE_COLOR'); g.out(g.part(a, 'a'), 'MP_OPACITY'); g.done()
@@ -260,10 +272,13 @@ def job_pictures():
     pictures(j)
 def job_materials():
     make_collection(); make_layers(); make_thing('M_Thing'); make_thing('M_ThingMoves', True); make_thing('M_Sign', blend_mode=enum('BlendMode', 'BLEND_MASKED'), opacity_mask_clip_value=.5); make_thing('M_Stencil', blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), material_domain=enum('MaterialDomain', 'MD_DEFERRED_DECAL'))
-    make_prop('M_Prop'); make_prop('M_PropCut', True); make_rest(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
+    make_prop('M_Prop'); make_prop('M_PropCut', True); make_broken(); make_rest(); make_marks(); make_air(); make_kit('M_Kit'); make_kit('M_KitCut', True); say('materials written')
     for mat, lm in sorted({(m['mat'], m['lm'] or '') for m in L['meshes'] if m['mat'] in T['surfaces']}): layer_instance(mat, lm)
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)
+    stone = {'D': 'granular_concrete_d', 'N': 'granular_concrete_n', 'ARM': 'granular_concrete_r'}; k = 1 / .55
+    instance('MI_B_chunk', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.32, 1.46, 1.82, 1), 'LeftA': (.40, .385, .33, 1), 'LeftB': (.125, .165, .135, 1)}, stone); instance('MI_B_brick', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.30, .50, .36, 1), 'LeftA': (.33, .315, .285, 1), 'LeftB': (.36, .35, .325, 1)}, stone)
+    k = 1 / T['surfaces']['rubble']['sA']; instance('MI_B_rubble', 'M_Broken', None, {'Lay': (k, k, 0, 1 - k), 'Tint': (.74, .73, .72, 1)}, {'D': 'concrete_debris_d', 'N': 'concrete_debris_n', 'ARM': 'concrete_debris_r'})
     for prop, v in P.items():
         for m in v['mats']: prop_instance(prop, m)
     for n, part, cloths in WORN:
@@ -307,6 +322,18 @@ def job_level():
         a = load(f'{dest}/{d["mesh"]}')
         if a: dress(a, lambda n: load(f'{GAME}/Mat/MI_{n.replace("M_", "", 1)}_moves')); solid(a)
     EAL.save_directory(dest, only_if_is_dirty=True); open(note, 'w').write(now); say('building done')
+RUBBLE, DEBRIS = GAME + '/Rubble', ('chunk', 'brick', 'rubble')
+def debris(n): return next((q for q in (f'{RUBBLE}/Rubble_{n}', f'{RUBBLE}/{n}') if EAL.does_asset_exist(q)), None)
+def job_rubble():
+    """The debris in its broken form. Without the file the smooth blocks of the web game stay."""
+    path = f'{IMP}/level/Rubble.fbx'; note = os.path.join(ROOT, 'Saved', 'halden_rubble.txt')
+    if not os.path.exists(path): say('no Import/level/Rubble.fbx (Tools/export/rubble.py makes it in Blender): the plain debris stays'); return
+    now = hashlib.sha1(open(path, 'rb').read()).hexdigest(); was = open(note).read() if os.path.exists(note) else ''; names = {m['mesh']: m['mat'] for m in L['meshes'] if m['mat'] in DEBRIS}
+    if REDO or was != now or not any(debris(n) for n in names): got = meshes([(path, '')], RUBBLE, split=True, nanite=True); say(f'debris: {len(got)} heaps came in')
+    for n, mat in names.items():
+        a = debris(n) and load(debris(n))
+        if a: a.set_material(0, load(f'{GAME}/Mat/MI_B_{mat}')); solid(a)
+    EAL.save_directory(RUBBLE, only_if_is_dirty=True); open(note, 'w').write(now); say('debris done')
 def job_props():
     dest = GAME + '/Props'; new = [n for n in P if REDO or not load(f'{dest}/SM_{n}')]; clear = lambda n: any(m['glass'] for m in P[n]['mats'])
     for some, nanite in (([n for n in new if not clear(n)], True), ([n for n in new if clear(n)], False)):
@@ -382,8 +409,9 @@ def job_map():
         for i, v in enumerate(room_light(o.x * .01, -o.y * .01) if light is None else light): c.set_default_custom_primitive_data_float(i, v)
         return a, c
     small = {'paper', 'cable', 'tilechip', 'tube_on', 'tube_off', 'sign', 'stencil', 'bake', 'plate', 'red', 'grn', 'blk'}
+    broken = any(debris(m['mesh']) for m in L['meshes'] if m['mat'] in DEBRIS)
     for m in L['meshes']:
-        mesh = piece(m['mesh']) and load(piece(m['mesh']))
+        q = debris(m['mesh']) if broken and m['mat'] in DEBRIS else piece(m['mesh']); mesh = q and load(q)
         if not mesh: continue
         a, c = stand(mesh, m['mesh'], 'Building/' + (m['zone'] or 'outside'), [m['mat']]); glass = m['kind'] == 'glass'; thin = glass or m['mat'] in small
         put(c, cast_shadow=not thin and m['mat'] != 'ground', cast_shadow_as_two_sided=True)
@@ -418,7 +446,7 @@ def job_data():
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
     only = [n for n in os.environ.get('HALDEN_ONLY', '').split(',') if n]  # for quick changes, e.g. materials,map
-    for job in (job_pictures, job_materials, job_level, job_props, job_gun, job_torch, job_extras, job_people, job_map, job_data):
+    for job in (job_pictures, job_materials, job_level, job_rubble, job_props, job_gun, job_torch, job_extras, job_people, job_map, job_data):
         if only and job.__name__[4:] not in only: continue
         try: job()
         except Exception: bad(f'{job.__name__} stopped:\n{traceback.format_exc()}')

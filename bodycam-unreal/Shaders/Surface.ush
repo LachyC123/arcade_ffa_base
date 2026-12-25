@@ -124,6 +124,12 @@ HwLook hwSleeve(FMaterialPixelParameters Q, float2 uv0, float4 v, float3 wv, flo
 float3 hwPlace(FMaterialPixelParameters Q) { return LWCToFloat(GetWorldPosition(Q)) * 0.01; }
 /** Props keep the scan's own bumps and only get faded and dusty. c: colour, then roughness and metalness. */
 float4 hwProp(FMaterialPixelParameters Q, float3 c, inout float rough, inout float metal, float dusty, float4 d1, float4 d2) { if (dusty > 0.5) hwDust(c, rough, metal, hwPlace(Q).z, Q.TangentToWorld[2].z, d1, d2); return float4(saturate(c), 1); }
+/** Debris: broken stone, with the paint of the wall or the mortar of the joints still on some of it. v: what the mesh knows about itself (left on it, broken, tone), open: how much sky it sees. */
+float4 hwBroken(FMaterialPixelParameters Q, float3 c, float4 v, float open, inout float rough, float3 tint, float3 leftA, float3 leftB, float4 d1, float4 d2) {
+	float3 stone = c * tint * lerp(0.80, 1.18, v.b) * lerp(0.88, 1.10, v.g) * (0.84 + 0.32 * d1.b); float metal = 0;
+	float k = smoothstep(0.46, 0.55, v.r + (d2.g - 0.5) * 0.75 + (d1.r - 0.5) * 0.35); float3 left = lerp(leftA, leftB, step(0.5, v.b)) * (0.72 + 0.5 * d1.g) * (0.7 + 0.3 * saturate(hwGrey(c) * 7.0));
+	c = lerp(stone, left, k); rough = lerp(rough, 0.72, k * 0.6); hwDust(c, rough, metal, hwPlace(Q).z, Q.TangentToWorld[2].z, d1, d2); return float4(saturate(c * lerp(0.55, 1.0, smoothstep(0.3, 0.75, open))), 1);
+}
 /** The baked light in a room, packed into five vectors that travel with each object. */
 float3 hwRoom(float3 n, float4 a, float4 b, float4 c, float4 d, float4 e) { return hwCube(n, a.xyz, float3(a.w, b.xy), float3(b.zw, c.x), c.yzw, d.xyz, float3(d.w, e.xy)); }
 
