@@ -6,7 +6,7 @@ namespace hw {
 class Air final : public Fx {
 public:
 	enum { PUFFS = 140, HOLES = 72, INDOOR = 60, BITS = 90, SHELLS = 28, STAINS = 260, DROPS = 120, SPECKS = 12, RINGS = 8, BLASTS = 4 };
-	struct Bit { bool on = false, used = false, shell = false; V3 p, v, w; Q4 q; int rest = 0, hits = 0; double s = 1; };
+	struct Bit { bool on = false, used = false, shell = false, big = false; V3 p, v, w; Q4 q; int rest = 0, hits = 0; double s = 1; };
 	struct Flash { struct Part { bool on = false, axial = false; V3 p, d; double sx = 0.2, sy = 0.1, seed = 0, heat = 1; } m[3]; double t = 0; int k = 0; bool fresh = false; };
 	/** A mark that stays. Its picture lies along x and y, z is off the surface. kind: 0 drawn, 1 pool, 2 run, 3 wiped. */
 	struct Stain { bool on = false; V3 p, x, y, z; double w = 0, h = 0; int kind = 0; double cx = 0, cy = 0, cs = 0.25, seed = 0, birth = 0, rate = 0, amount = 1; };
@@ -26,7 +26,7 @@ public:
 
 	Air(); void open(Game& game) { g = &game; } void update(double dt);
 	V3 lightAt(const V3& p) override { return bright ? bright(p) : V3(0.05, 0.05, 0.05); }
-	double muzzle(const V3& p, const Q4& q, bool own) override; Puff& puff(const V3& p, const V3& v, const PuffO& o) override; void bit(const V3& p, const V3& v, double spin, double s) override { spawn(bits, BITS, bi, p, v, spin, s); } void casing(const V3& p, const V3& dir, const V3& vel) override;
+	double muzzle(const V3& p, const Q4& q, bool own) override; double blaze(const V3& p, const Q4& q, bool own) override; void shell(const V3& p, const V3& go, const V3& vel, const Q4& q) override; void crush(const Hit& h, const V3& dir) override; Puff& puff(const V3& p, const V3& v, const PuffO& o) override; void bit(const V3& p, const V3& v, double spin, double s) override { spawn(bits, BITS, bi, p, v, spin, s); } void casing(const V3& p, const V3& dir, const V3& vel) override;
 	void impact(const Hit& h, const V3& dir, const V3* cam = nullptr) override; void scuff(const V3& p) override; void hitPuff(const V3& p, const V3& d) override; void ripple(double x, double z, double k) override; void wisp(const V3& p, double k) override; void blast(const V3& p) override; void doorHole(int door, double u, double h, int side, double size, double roll) override; void tidy() override;
 	void bloodHit(const V3& p, const V3& d, const Splat& s) override; void fling(const V3& p, const V3& v, double r) override; void wipe() override; void wound(Person& who, const V3& p, const V3& d, const Splat& s) override; void heal(Person& who) override; void tend(Person& who, double dt) override; void smear(Person& who) override;
 	void clearBlood(); void speckNow() { speck(); } void put(const V3& p, V3 x, const V3& n, double w, double h, int kind, double amount, double rate, double birth); void put(const V3& p, const V3& x, const V3& n, double w, double h, int kind, double amount = 1, double rate = 0) { put(p, x, n, w, h, kind, amount, rate, now); }
@@ -37,7 +37,7 @@ private:
 	struct Bleed { std::vector<Wound> L; bool trail = false, pooled = false; double x = 0, z = 0, s = 0, fell = 0, bled = 0, poolAt = 0, dressT = 0; };
 	struct Swept { V3 p; double k; }; struct Later { double t; std::function<void()> f; };
 	Game* g = nullptr; int pi = 0, bi = 0, si = 0, bl = -1, dn = 0, sn = 0; double lt = 0; bool lit = false; std::vector<Swept> swept; std::vector<Later> later; std::unordered_map<const Person*, Bleed> bleeds;
-	Hit ray(const V3& o, const V3& d, double reach) const { return g ? g->host.ray(o, d, reach) : Hit(); } Bit& spawn(Bit* pool, int n, int& i, const V3& p, const V3& v, double spin, double s); void kickUp(const V3& p, const V3& dir); void shaken(const V3& p); void water(double dt); void fly(Bit* pool, int n, double dt); void bleed(double dt);
+	Hit ray(const V3& o, const V3& d, double reach) const { return g ? g->host.ray(o, d, reach) : Hit(); } Bit& spawn(Bit* pool, int n, int& i, const V3& p, const V3& v, double spin, double s); struct Powder; double burn(const V3& p, const Q4& q, bool own, const Powder& w); void kickUp(const V3& p, const V3& dir, double far1); void shaken(const V3& p); void water(double dt); void fly(Bit* pool, int n, double dt); void bleed(double dt);
 	void mark(const V3& p, const V3& n, const V3& v, double r); void cell(int i, int cx = 0, int cy = 0); double fit(const V3& p, const V3& n, const V3& x, double r) const; void splash(const Hit& h, const V3& d, double r, bool heavy); void pool(double x, double z, double r, double rate); void mist(const V3& p, const V3& v, int n, double big, double a); static V3 cone(const V3& d, double s); void onLens(const V3& p, const V3& d, double tight, double far1); void speck(); void count(); void dress(Body& h, const Bleed& B);
 };
 } // namespace hw

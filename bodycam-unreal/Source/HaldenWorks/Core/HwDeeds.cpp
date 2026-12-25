@@ -39,7 +39,7 @@ std::optional<Will> rescue(Soldier& me, double dt) {
 	auto keep = me.haul; Haul& H = *keep; Body& o = *H.who; Ragdoll* R = o.rag.get(); World& w = me.world; Person* T = me.target; H.t += dt; if (!R || !o.down || me.hurts.aL > 0.4) { letGo(me); return {}; }
 	const double face = bearing(me.pos, o.mid); V3 look(o.mid.x, 0, o.mid.z); const bool aim = true; auto stop = [&]() -> std::optional<Will> { letGo(me); return {}; };
 	if (T && me.seen) { // they are here. Close, or somewhere the gun cannot be while the other hand is busy: let go and fight
-		const double y = angDiff(bearing(me.pos, T->pos), face); if (me.dist < 6 || (H.ph == Haul::GO && me.dist < 14) || std::abs(y) > 1.0 || me.mag < 2) return stop(); if (H.ph != Haul::GRAB) look = T->pos;
+		const double y = angDiff(bearing(me.pos, T->pos), face); if (me.dist < 6 || (H.ph == Haul::GO && me.dist < 14) || std::abs(y) > 1.0 || me.left() < 2) return stop(); if (H.ph != Haul::GRAB) look = T->pos;
 		if (me.react <= 0 && me.shotT <= 0 && me.raise > 0.86 && std::abs(angDiff(bearing(me.pos, T->pos), me.aimYaw)) < 0.10 + 0.5 / std::max(1.0, me.dist) && me.lane(T->aimAt())) me.shoot();
 	} else { const double y = angDiff(bearing(me.pos, H.eyes[0]), face); if (H.ph != Haul::GRAB && std::abs(y) < 1.0) { const double h = face + clamp(y, -0.62, 0.62); look = {me.pos.x + std::sin(h) * 6, 0, me.pos.z + std::cos(h) * 6}; } }
 	if (H.ph == Haul::GO) {

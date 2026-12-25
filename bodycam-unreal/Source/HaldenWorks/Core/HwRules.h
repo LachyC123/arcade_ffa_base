@@ -25,7 +25,7 @@ struct Site { char k; V3 p; const char* place; };
 extern const Site SITES[2];
 class Match {
 public:
-	enum Phase { PREP, LIVE, POST }; struct Setup { bool bomb = false; int size = 3, target = 4, level = 1; };
+	enum Phase { PREP, LIVE, POST }; struct Setup { bool bomb = false; int size = 3, target = 4, level = 1; bool rifles = false; };
 	Rules& g; World& w; Setup o; Phase phase = PREP; double t = 0, left = 0; int round = 0, score[2] = {0, 0}, winner = -1; bool over = false, done = false; std::vector<Stat> stats; std::vector<std::unique_ptr<Soldier>> bots, gone; std::vector<Person*> up[2];
 	struct Seen { Person* e; V3 p; double t = 0, first = 0; Person* by = nullptr; bool sure = false; }; std::vector<Seen> intel[2]; double talk[2] = {0, 0}, callT[2] = {0, 0}, flankT[2] = {0, 0};
 	struct Past { int side = 0; V3 p; bool foe = false, died = false; double w = 1; std::string by; }; std::vector<Past> past; std::map<std::string, Fate> fate; std::map<std::string, Nature> who; Agreed plan[2]; double fav[2][PLANS], sites[2] = {1, 1}; int sorts[2][TRAITS], site = 0; Device dev; std::shared_ptr<Guest> guest; bool shutOnce = false; std::map<std::string, int> did; ChestCam lens; struct Watch { Person* who = nullptr; double t = 0; }; std::optional<Watch> watch;

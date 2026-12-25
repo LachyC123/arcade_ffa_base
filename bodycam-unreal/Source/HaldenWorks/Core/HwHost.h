@@ -43,6 +43,8 @@ struct Fx {
 	virtual double blaze(const V3& p, const Q4& q, bool own) { return muzzle(p, q, own); } virtual void shell(const V3& p, const V3& dir, const V3& vel, const Q4& q) { (void)q; casing(p, dir, vel); }
 	/** `cam` is given when it was meant for the wearer: what comes off the wall then reaches the lens. */
 	virtual void impact(const Hit& h, const V3& dir, const V3* cam = nullptr) { (void)h; (void)dir; (void)cam; }
+	/** Right after it, when it was a rifle. */
+	virtual void crush(const Hit& h, const V3& dir) { (void)h; (void)dir; }
 	virtual void scuff(const V3& p) { (void)p; } virtual void hitPuff(const V3& p, const V3& d) { (void)p; (void)d; } virtual void ripple(double x, double z, double k) { (void)x; (void)z; (void)k; } virtual void wisp(const V3& p, double k) { (void)p; (void)k; } virtual void blast(const V3& p) { (void)p; }
 	/** Between rounds. */
 	virtual void tidy() {}

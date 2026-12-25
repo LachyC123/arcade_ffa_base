@@ -19,6 +19,8 @@ struct Person {
 	/** A hand goes on a door ("hand"), a shoulder hits it ("bash"), or it swings into them ("struck"). */
 	virtual void atDoor(Leaf& L, const char* what, double k) { (void)L; (void)what; (void)k; }
 	virtual V3 mouth() const { return eye; }
+	/** How hard what comes out of their gun hits, next to a pistol. */
+	virtual double punch() const { return 1; }
 	/** Middle of the chest, for anyone aiming at them. */
 	virtual V3 aimAt() const { return eye; }
 	virtual double crouching() const { return 0; } virtual bool torchOn() const { return false; }

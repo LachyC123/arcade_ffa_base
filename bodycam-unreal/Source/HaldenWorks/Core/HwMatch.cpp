@@ -33,6 +33,8 @@ void Match::start() {
 			if (!who.count(x.name)) who[x.name] = Nature::make(sorts[s][i % 5]); const auto f = fate.find(x.name); x.settleIn(std::make_unique<Mind>(x, who[x.name], *this, f == fate.end() ? nullptr : &f->second)); x.step = 0; bots.push_back(std::move(b));
 		}
 	}
+	// The calmest of a side carries the rifle, most of the time, keeps further back with it and takes their time.
+	if (o.rifles) for (int s = 0; s < 2; s++) { Soldier* best = nullptr; double bk = 1e9; for (auto& b : bots) if (side(*b) == s) { const double k = b->mind->push - b->mind->care * 0.4 + rand(0, 0.35); if (k < bk) { bk = k; best = b.get(); } } if (best && chance(0.88)) { best->issue(); Mind& M = *best->mind; M.push *= 0.45; M.care = std::min(1.0, M.care + 0.2); M.trig *= 0.7; best->skill = std::min(1.15, best->skill + 0.12); } }
 	// The last one lines up behind a friend, a hand's reach away, and goes with them.
 	for (int s = 0; s < 2; s++) {
 		std::vector<Person*> L; for (auto& b : bots) if (side(*b) == s) L.push_back(b.get()); Person* m1 = oneOf(L); Soldier* me = soldier(m1); const Spawn& S = SPAWN[south(s) ? 0 : 1]; Person* f = nullptr; if (s == 0 && (L.size() < 2 || chance(0.45))) f = g.me; else { std::vector<Person*> Q; for (Person* x : L) if (x != m1) Q.push_back(x); f = oneOf(Q); } if (!me || !f) continue;

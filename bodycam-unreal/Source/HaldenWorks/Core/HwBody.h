@@ -17,7 +17,7 @@ struct Will { double want = 0; bool looks = false; V3 look; bool aim = false; bo
 
 class Body : public Person {
 public:
-	Game& g; World& world; Rig rig; Mixer mixer; Legs legs; Pistol gun; M4 gunM; std::string nick; // which of the models this is
+	Game& g; World& world; Rig rig; Mixer mixer; Legs legs; Pistol gun; int arm = 0; rifle::Rifle rfl; M4 gunM; std::string nick; // which of the models this is
 	enum { C_CROUCH, C_FRET, C_IDLE, C_LIMP, C_LOOK, C_NERVOUS, C_ROLL, C_RUN, C_SCAN, C_ARMS, C_LEG, C_SPRINT, C_WALK, C_FAST, CLIPS };
 	// ---- state, under the names the web game uses
 	V3 mid{0, 1, 0}, home, last; double headR = 0.110, health = 100, aimYaw = 0, aimPitch = 0, lookPitch = 0, stateT = 0, aware = 0, raise = 0, low = 0, fear = 0, nerve = 0.5, skill = 1, think = 0, seenT = 99, lost = 99, shotT = 0, react = 0, wait = 0, kneel = 0, seed = 0, hurtSlow = 0, armour = 0, turnK = 1, exert = 0, br = 0, ph = 0, psi = 0, free_ = 0, seek = 0, dist = 99, fireErr = 0, rl = 0, rlen = 1, spurt = 0, wantLean = 0, nod = 0, shotAt = -9, downT = 0, hk = 0;
@@ -37,13 +37,15 @@ public:
 	void strafe(); void press(Person& P);
 	void startle(double k); double jump() const { double t = jolt.t, k = jolt.k; return t > 4 ? 0 : k * (t < 0.05 ? 0 : t < 0.15 ? smooth((t - 0.05) / 0.10) : 0.8 * std::exp(-(t - 0.15) * 3.6) + 0.2 * std::exp(-(t - 0.15) * 0.8)); } double flinch(double k, const Close* at = nullptr);
 	void fidget(int n); bool touch(Ge what, double dur, const Gest& o = Gest()); void atDoor(Leaf& L, const char* what, double k) override;
+	/** This one carries the rifle today. */
+	void issue(); double punch() const override { return arm ? rifle::PUNCH : 1; } int left() const { return arm ? (int)std::lround(mag * 1.4) : mag; } bool working() const { return boltLen > 0; } void snipe(const V3* at);
 	void shoot(const V3* at = nullptr); Mark hitTest(const V3& o, const V3& d, double reach) const; void hit(const Mark& h, const V3& o, const V3& d, Person* from); void nurse(double dt, bool calm);
 	/** Middle of the face, for the mosaic that keeps it private. */
 	V3 face() { V3 c = rig.head->at(); return rig.head->worldQ() * rig.R(*rig.head).q.inv() * V3(0, 0.075, 0.03) + c; }
 	bool busy(Ge a) const { return gest && !gest->off && gest->what == a; }
 protected:
 	void turn(Bone& b, double yaw, const V3& right, double pitch, const V3& fw, double roll); void injure(const Mark& h, const V3& point); void stumble(const Mark& h, const V3& d, const V3& point); void balance(double dt); void settle(double dt); void carry() { if (armed && hasRel) gunM = rig.hand[1]->w * gunRel; } double apart(double dt); V3 elbow(int s) { V3 S = rig.upper[s]->at(), H = rig.hand[s]->at(); return (rig.fore[s]->at() - S.lerp(H, 0.5)).norm(); }
-	struct Load { double dip = 0, k = 0, well = 0, seat = 0; }; Load reloading(double dt); Reach pouch(const Load& L, const V3& right, const V3& fw, const M4& M); Reach cradle(double k, const V3& left, const V3& fw, const Reach* lh); bool gesture(double dt, const V3& right, const V3& fw, Reach& out);
+	struct Load { double dip = 0, k = 0, well = 0, seat = 0; }; Load reloading(double dt); double boltAt = 0, boltLen = 0; bool cycle(double dt, Reach& to); Reach pouch(const Load& L, const V3& right, const V3& fw, const M4& M); Reach cradle(double k, const V3& left, const V3& fw, const Reach* lh); bool gesture(double dt, const V3& right, const V3& fw, Reach& out);
 	double W[CLIPS] = {}, rv = 0, square = 0, lean = 0, bow = 1, off = 0, tip = 0, rlk = 0, dk = 0, tuck = 0, stuck = 0, af = 0, as = 0, stepAt = -1; bool going = false, rlDone = false, hasRel = false; V3 pv; M4 gunRel, magHome; struct Was { Q4 q; V3 p; }; std::vector<Was> pre; struct From { Q4 r; V3 p; Q4 last; bool has = false; }; std::vector<From> from;
 };
 /** The shoulder strap of a vest is a real place on it: where it is now, which way it runs and which way the head is (deeds.js). */

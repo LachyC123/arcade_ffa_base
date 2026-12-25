@@ -18,10 +18,10 @@ Body::Body(Game& game, const std::string& model, const V3& at, double yaw0, bool
 }
 Person* Body::foe() { return g.me; }
 void Body::fingerPose() {
-	if (busyHand(gest.get())) return; const bool up = state != Mood::IDLE;
+	if (busyHand(gest.get())) return; const bool up = state != Mood::IDLE; if (armed && arm) { rig.fingers(1, rifle::CURL_R, rifle::THUMB_R, 10); rig.fingers(0, rifle::CURL_L, rifle::THUMB_L, 12); return; }
 	if (armed) { rig.fingers(1, CURL_TRIGGER, THUMB[1], GUN_SPLAY[1]); rig.fingers(0, raise > 0.3 || up ? CURL[0] : RELAXED, up ? THUMB[0] : TH_R); } else for (int s = 0; s < 2; s++) rig.fingers(s, FLAT, TH_R);
 }
-void Body::dropGun(const V3& v) { if (!armed) return; armed = false; gunSeen = false; g.host.drop("gun", gunM, v); fingerPose(); }
+void Body::dropGun(const V3& v) { if (!armed) return; armed = false; gunSeen = false; g.host.drop(arm ? "rifle" : "gun", gunM, v); fingerPose(); }
 
 // -------------------------------------------------------------- which way everything points
 void Body::orient(double dt, const V3* look, bool aim, bool hot) {
@@ -39,8 +39,8 @@ void Body::orient(double dt, const V3* look, bool aim, bool hot) {
 		const double go1 = angDiff(mvYaw, aimYaw), A = std::abs(go1); const bool ahead = speed > 2.15 || !(aim || look); if (back ? A < 1.4 || ahead : A > 1.9 && !ahead) back = !back; if (ahead && A > 1.5) aim = false;
 		yaw = swing(hip, yaw, ahead ? mvYaw : aimYaw + (back ? angDiff(go1, PI) : go1) * 0.5, 8.5, 0.95, 6, dt);
 	} else {
-		back = false; const double A = std::abs(angDiff(aimYaw, yaw)); square = A > 0.24 ? square + dt : 0; if (A > 0.62 || square > 1.3) turning = true; else if (A < 0.07) turning = false;
-		yaw = swing(hip, yaw, turning ? aimYaw : yaw, hot ? 8.5 : 5, 1, 3.8, dt);
+		const double stand = arm ? aimYaw - 0.38 * raise : aimYaw; back = false; const double A = std::abs(angDiff(stand, yaw)); square = A > 0.24 ? square + dt : 0; if (A > 0.62 || square > 1.3) turning = true; else if (A < 0.07) turning = false;
+		yaw = swing(hip, yaw, turning ? stand : yaw, hot ? 8.5 : 5, 1, 3.8, dt);
 	}
 	const double w = (hot ? 11 : 6.5) * (1 - hurts.aR * 0.35); rv += ((aim && armed ? 1 : 0) - raise) * w * w * dt - 1.6 * w * rv * dt; raise = clamp(raise + rv * dt, 0, 1.04);
 }
@@ -80,18 +80,35 @@ void Body::steer(double dt, double want) {
 // -------------------------------------------------------------- the gun
 /** `at`: a place to keep somebody's head down, instead of somebody. */
 void Body::shoot(const V3* at) {
+	if (arm) return snipe(at);
 	Person* P = foe(); shotAt = g.time; const M4 M = gunM; const V3 o = M * MUZZLE; V3 t = at ? *at : P->aimAt(); t.y += rand(-0.17, 0.17); const double one = std::max({hurts.aL, hurts.aR * 0.8, hk * 0.9}), s = (0.052 / skill) * (1 + fear * 0.8) * (1 + one * 0.55) * (speed > 0.6 ? 1.5 : 1) * (seenT < 1.2 ? 1.65 : 1) * (P && P->speed > 2 ? 1.35 : 1) + fireErr; V3 d = t.sub(o).norm();
 	d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.38; d.z += gauss() * s * 0.5; d.norm(); fired++; gun.fire(false); sp.g.kick(5.5 * (1 + one * 0.6)); sp.p.kick(-rand(0.9, 1.6)); sp.gy.kick(rand(-0.4, 0.4)); fireErr = std::min(0.045, fireErr + 0.012);
 	const Q4 q = Q4::rot(M); g.dazzle(o, g.fx.muzzle(o, q, false)); g.fx.casing(M * EJECT, normV(q * V3(0, 0.4, 1)), vel); g.audio.farShot(o); g.noise(pos, 40, "shot", this); if (g.me) g.me->heardShot(this); g.bullet(o, d, *this); rhythm(at); if (--mag <= 0) reload();
 }
+void Body::issue() { arm = 1; mag = rifle::MAG; rfl = {}; magHome = M4::comp(rifle::MAG_AT, Q4()); fingerPose(); }
+/** One round from the rifle. After it the hand goes to the bolt, and for more than a second there is no other. */
+void Body::snipe(const V3* at) {
+	Person* P = foe(); const M4 M = gunM; const Q4 q = Q4::rot(M); const V3 o = M * rifle::MUZZLE; if (working() || dk > 0.3 || !world.clear({eye.x, eye.y - 0.06, eye.z}, o)) { shotT = 0.15; return; } // the barrel is on the wrong side of a corner
+	V3 t = at ? *at : P->aimAt(); t.y += rand(-0.12, 0.20); const double s = (0.024 / skill) * (1 + fear * 0.9) * (1 + std::max({hurts.aL, hurts.aR, hk}) * 0.8) * (speed > 0.6 ? 2.2 : 1) * (seenT < 1.0 ? 1.7 : 1) * (P && P->speed > 2 ? 1.6 : 1); V3 d = t.sub(o).norm(); d.x += gauss() * s * 0.5; d.y += gauss() * s * 0.4; d.z += gauss() * s * 0.5; d.norm();
+	shotAt = g.time; fired++; rfl.trig = 1; rfl.cock = 0; rfl.brass = true; sp.g.kick(rand(6, 8)); sp.p.kick(-rand(2.4, 3.4)); sp.y.kick(-rand(0.7, 1.7)); sp.r.kick(rand(0.3, 1.2)); sp.gy.kick(rand(-0.6, 0.2));
+	g.dazzle(o, g.fx.blaze(o, q, false)); g.audio.farRifle(o); g.noise(pos, 55, "shot", this); if (g.me) g.me->heardShot(this); boltLen = rand(0.98, 1.30) * (1 + std::max(hurts.aR, fear * 0.2)) / lerp(0.9, 1.1, skill); boltAt = -rand(0.24, 0.42); g.bullet(o, d, *this); rhythm(at); shotT = std::max(shotT, boltLen - boltAt + 0.08); if (--mag <= 0) reload();
+}
+/** The bolt, from shut to shut. The hand rides on its handle, the empty case comes out when it is all the way back. False when there is nothing to do. */
+bool Body::cycle(double dt, Reach& to) {
+	if (!working()) return false; const double was = boltAt / boltLen; boltAt += dt; const double u = boltAt / boltLen; if (u <= 0) return false; const Q4 q = Q4::rot(gunM); auto at = [&](double t) { return was < t && u >= t; }; auto heard = [&](const char* n, double k) { g.audio.play(n, {.gain = k * rand(0.85, 1.1), .pos = gunM * rifle::AXIS, .wet = 0.7}); };
+	if (at(0.20)) { heard("boltUp", 0.7); rfl.cock = 1; } if (at(0.38)) { heard("boltBack", 0.8); sp.g.kick(-0.6); if (rfl.brass) { rfl.brass = false; g.fx.shell(gunM * rifle::PORT, q * normV({-0.18, 0.62, 1}) * rand(0.9, 1.3), vel, q); } } if (at(0.50)) heard("boltFeed", 0.5); if (at(0.62)) { heard("boltHome", 0.8); sp.g.kick(0.5); } if (at(0.73)) heard("boltDown", 0.7);
+	if (u >= 1) { boltLen = 0; rfl.lift = rfl.back = 0; fingerPose(); return false; }
+	const rifle::Work W = rifle::work(rifle::FULL, u, rifle::GRIP[1]); rfl.lift = W.lift; rfl.back = W.back; rig.fingers(1, W.curl, W.thumb, 10); to.p = gunM * W.p; to.q = rig.handQuat(1, q * W.f, q * W.s); to.k = 1; return true;
+}
 /** Old magazine out, left hand to the pouch, new one in. The animation follows `rl`. */
 void Body::reload() {
-	if (rl > 0) return; rlen = rl = rand(2.1, 2.9) * (1 + std::max(hurts.aL, hurts.aR) * 0.55); rlDone = false; mag = 7; shotT = rl + rand(0.1, 0.4); burst = 0; low = std::max(low, 0.4); behind = true;
+	if (rl > 0) return; rlen = rl = rand(2.1, 2.9) * (1 + std::max(hurts.aL, hurts.aR) * 0.55); rlDone = false; mag = 7; if (arm) { rl = rlen *= 1.25; mag = rifle::MAG; if (rfl.brass) { boltLen = rand(0.95, 1.2); boltAt = -rl * 0.84; } } shotT = rl + rand(0.1, 0.4); if (working()) shotT += boltLen; burst = 0; low = std::max(low, 0.4); behind = true;
+	if (arm) { g.audio.play("boxOut", {.gain = 0.8, .pos = pos, .wet = 0.8, .delay = 0.2}); g.audio.play("boxIn", {.gain = 0.8, .pos = pos, .wet = 0.8, .delay = rl * 0.76}); return; }
 	g.audio.play("magOut", {.gain = 0.7, .pos = pos, .wet = 0.8, .delay = 0.12}); g.audio.play("magIn", {.gain = 0.7, .pos = pos, .wet = 0.8, .delay = rl * 0.76}); g.audio.play("slide", {.gain = 0.7, .pos = pos, .wet = 0.8, .delay = rl * 0.9});
 }
 Body::Load Body::reloading(double dt) {
 	Load o; if (!(rl > 0)) return o; rl -= dt; const double u = clamp(1 - rl / rlen, 0, 1); auto up = [u](double x, double y) { return smooth((u - x) / (y - x)); };
-	if (u > 0.08 && gun.mag && !rlDone) { rlDone = true; g.host.drop("mag", gunM * magHome, V3(vel.x * 0.6, -0.5, vel.z * 0.6)); gun.mag = false; } if (u > 0.78 && rlDone) gun.mag = true;
+	bool& in = arm ? rfl.mag : gun.mag; if (u > 0.08 && in && !rlDone) { rlDone = true; g.host.drop(arm ? "box" : "mag", gunM * magHome, V3(vel.x * 0.6, -0.5, vel.z * 0.6)); in = false; } if (u > 0.78 && rlDone) in = true;
 	o.dip = up(0, 0.16) * (1 - up(0.86, 1)); o.k = up(0.06, 0.16) * (1 - up(0.9, 1)); o.well = up(0.5, 0.72); o.seat = up(0.72, 0.80); return o;
 }
 
@@ -177,7 +194,7 @@ void Body::animate(double dt) {
 	for (int n = 0; n < 5; n++) { const Gait& G = GAIT[n]; mixer.acts[(size_t)GCLIP[n]].time = std::fmod(lap + ph + G.off, (double)G.strides) * G.dur; }
 	mixer.update(dt); rig.root.p = {pos.x, 0, pos.z}; rig.root.q = Q4::axis(UP, yaw); rig.root.world(); legs.read(rig.root.p, yaw);
 	// --- spine: twist to the aim, lean into it, soak up hits, lean into a start and back out of a stop
-	const double tw = clamp(angDiff(aimYaw, yaw), -1.35, 1.35) * lerp(0.55, 1, raise) - hk * 0.26, face1 = yaw + tw; const V3 right{std::cos(face1), 0, -std::sin(face1)}, fw{std::sin(face1), 0, std::cos(face1)};
+	const double tw = clamp(angDiff(aimYaw, yaw), -1.35, 1.35) * lerp(0.55, 1, raise) - hk * 0.26 - (arm ? 0.60 * raise : 0), face1 = yaw + tw; const V3 right{std::cos(face1), 0, -std::sin(face1)}, fw{std::sin(face1), 0, std::cos(face1)};
 	if (dt > 0.004) { const V3 a = (vel - pv) * (1 / dt); pv = vel; const double r1 = own1 ? 0 : clamp((sp1 - 1.5) / 1.2, 0, 1); af = clamp(a.dot(fw) * lerp(0.022, 0.030, r1), -lerp(0.13, 0.20, r1), lerp(0.13, 0.22, r1)); as = clamp(a.dot(right) * lerp(0.020, 0.034, r1), -lerp(0.10, 0.24, r1), lerp(0.10, 0.24, r1)); }
 	Six& S = sp; S.p.step(dt); S.y.step(dt); S.r.step(dt); S.g.step(dt); S.gy.step(dt, clamp(-trunk.v * 0.017, -0.12, 0.12)); S.s.step(dt); S.lf.step(dt, af); S.ls.step(dt, as);
 	exert = clamp(exert + (sp1 > 2 ? dt * 0.16 : -dt * 0.05), 0, 1); const double puff = std::max({exert, fear * 0.55, hurtK * 0.7}); br += dt * lerp(0.25, 0.8, puff); const double air = std::sin(br * PI * 2) * lerp(0.009, 0.036, puff); // hurt people breathe quick and shallow
@@ -185,35 +202,41 @@ void Body::animate(double dt) {
 	// Running: the whole body tips forward from the hips, the knees stay bent, and it all gets lower with every bullet that comes near.
 	const double run = own1 ? 0 : mv * clamp((sp1 - 1.6) / 1.1, 0, 1), hot = F.heat, uneven = run != 0 ? 1 + 0.25 * N.loose * noise1(T * 1.3, seed + 12) : 1, stoop = run * clamp((0.215 + N.lean + hot * 0.18 + fear * 0.06) * uneven, 0.03, 0.52) * (1 - raise * 0.25), bank = run * S.ls.x; double CH_[6] = {}; if (run > 0) chest(2, ph - win[0][0], run, CH_);
 	if (run > 0) turn(*rig.pelvis, 0, right, stoop * 0.40, fw, -bank * 0.45);
-	bow = damp(bow, gest && gest->what == Ge::SHUT ? lerp(0.42, 0.86, clamp((0.27 - gest->gap) / 0.20, 0, 1)) : 1, 9, dt); const double hunch = raise * 0.13 + fear * 0.08 + low * (0.05 + mv * 0.33) + e * 0.26 + S.lf.x + hurtK * 0.10 + HU.body * 0.10 + limp * 0.05 + (own1 ? mv * clamp(sp1 - 1.6, 0, 1.4) * 0.05 : stoop * 0.60 + F.curl) + hk * bow * (0.74 + (1 - mv) * 0.10);
+	bow = damp(bow, gest && gest->what == Ge::SHUT ? lerp(0.42, 0.86, clamp((0.27 - gest->gap) / 0.20, 0, 1)) : 1, 9, dt); const double hunch = raise * 0.13 + fear * 0.08 + low * (0.05 + mv * 0.33) + e * 0.26 + S.lf.x + hurtK * 0.10 + HU.body * 0.10 + limp * 0.05 + (own1 ? mv * clamp(sp1 - 1.6, 0, 1.4) * 0.05 : stoop * 0.60 + F.curl) + hk * bow * (0.74 + (1 - mv) * 0.10) + (arm ? raise * 0.05 : 0);
 	tip = damp(tip, mv * clamp(vel.x * right.x + vel.z * right.z, -1.6, 1.6) * 0.030, 6, dt); // into a side step a little, and low down from one bent leg to the other
 	const double tilt = -tip - hk * 0.30 + std::sin(ph * PI * 2) * mv * (0.008 + low * 0.040) - (bl - bR) * 0.13 - (1 - mv) * (HU.R - HU.L) * 0.035; ph += dt * limp * 0.55 * (back ? -1 : 1);
 	Bone* const spine[3] = {rig.spine, rig.spine1, rig.spine2}; const double share[3] = {0.28, 0.34, 0.38}; for (int i = 0; i < 3; i++) { const double k = share[i]; turn(*spine[i], (tw + CH_[3] * (N.twist - 1) * 0.8 + F.twist) * k + S.y.x * 0.55 * k, right, (hunch - aimPitch * raise * 0.8 + S.p.x * 0.5 + noise1(T * 0.5, seed) * 0.03) * k - (i == 2 ? air : 0), fw, (S.r.x * 0.5 - S.ls.x + hurtK * 0.05 - lean * 0.30 + tilt + F.roll - CH_[5] * (N.roll - 1) * 0.6 + N.side * run) * k); }
 	const double shrug = F.shrug + run * (0.05 + hot * 0.12) + e * 0.34 + raise * 0.07 + fear * 0.06 + air * 0.9; turn(*rig.clav[0], 0, right, 0, fw, shrug + F.one); turn(*rig.clav[1], 0, right, 0, fw, -shrug + F.one);
-	const double nodK = kneel > 0.5 ? 0.35 : 0, hy = clamp(angDiff(lookYaw, face1), -1.25, 1.25) * (fid.n >= 0 ? 0.35 : 0.95); turn(*rig.head, hy + noise1(T * 0.6, seed + 5) * 0.08 * (1 - raise) + F.turn, right, -std::min(0.62, (hunch - F.curl) * 0.72 + stoop * 0.34 * (1 - hot * 0.35)) + F.tuck + N.head * mv * 0.6 - aimPitch * 0.3 + nodK + e * 0.34 + lookPitch * (1 - raise * 0.5) + rlk * (seen ? 0.16 : 0.36) + nod, fw, raise * 0.07 - hy * 0.07);
+	const double nodK = kneel > 0.5 ? 0.35 : 0, hy = clamp(angDiff(lookYaw, face1), -1.25, 1.25) * (fid.n >= 0 ? 0.35 : 0.95); turn(*rig.head, hy + noise1(T * 0.6, seed + 5) * 0.08 * (1 - raise) + F.turn, right, -std::min(0.62, (hunch - F.curl) * 0.72 + stoop * 0.34 * (1 - hot * 0.35)) + F.tuck + N.head * mv * 0.6 - aimPitch * 0.3 + nodK + e * 0.34 + lookPitch * (1 - raise * 0.5) + rlk * (seen ? 0.16 : 0.36) + nod + (arm ? raise * 0.13 : 0), fw, raise * (arm ? 0.24 : 0.07) - hy * 0.07);
 	if (sp1 > 0.15) { const double p = angDiff(std::atan2(vel.x, vel.z), yaw); psi += angDiff(clamp(back ? angDiff(p, PI) : p, -1.4, 1.4), psi) * (1 - std::exp(-dt * 12)); }
 	{ Legs::Ask o; o.pos = rig.root.p; o.yaw = yaw; o.mv = mv; o.psi = psi; o.amp = gaitOf ? clamp(gaitOf->len * gw / longer, 0.3, 1.4) : clamp(sp1 * gw / pace, 0.3, 1.35) * shorter; o.phase = ph; o.win = win; o.stance = clamp(raise, 0, 1) * (1 - cr); o.hot = state == Mood::ENGAGE || jolt.t < 0.6 || F.k > 0.1;
 		o.drop = F.sink * (1 - cr * 0.65) * (1 - run * 0.28) + run * (0.012 + N.low + hot * 0.085 - CH_[1] * (N.bounce - 1) * 0.55) + (mv - run) * hot * 0.05 * (1 - low) + clamp(raise, 0, 1) * (0.028 + mv * 0.034) * (1 - cr) + low * mv * 0.245 + e * 0.085 * (1 - cr) + limp * 0.035 + hk * mv * 0.11;
 		if (bad > 0.1 || run > 0 || F.k > 0.01) { o.shifted = true; o.shift = (right * ((bad > 0.1 ? (HU.R - HU.L) * 0.055 * (1 - mv) : 0) + F.side + bank * 0.42)).addK(fw, -stoop * 0.17 - F.curl * 0.12); } o.splay = N.wide * mv + mv * (0.012 + low * 0.020 + 0.02 * std::abs(std::sin(psi))); o.onFoot = [this] { footfall(); }; legs.solve(dt, o); }
 	eye = rig.head->at(); eye.y += 0.08; if (down || !armed) return;
-	const V3 sh = (rig.upper[0]->at() + rig.upper[1]->at()) * 0.5; gun.update(dt); const Load L = reloading(dt); dk = damp(dk, g.time - tuckT < 0.12 ? 1 : 0, 11, dt);
-	const double r = raise * (1 - L.dip * 0.35) * (1 - dk * 0.62), two = run * (1 - r), sway = std::sin((ph - win[0][0]) * PI * 2); const bool idle = state == Mood::IDLE; tuck = damp(tuck, HU.aL > 0.4 ? 1 : 0, 5, dt); const double one = tuck, wob = (0.012 + fear * 0.03) * (1 + std::max({one, HU.aR, hk}) * 1.1), ya = aimYaw + S.gy.x + F.twist * 0.8 + run * CH_[3] * lerp(0.7, 0.12, raise) + noise1(T * 1.1, seed + 1) * wob * 2;
+	const V3 sh = (rig.upper[0]->at() + rig.upper[1]->at()) * 0.5; gun.update(dt); const Load L = reloading(dt); if (arm) { rfl.trig = std::max(0.0, rfl.trig - dt * 7); if (raise > 0.2 && !world.clear(sh, sh.with({std::sin(aimYaw), 0, std::cos(aimYaw)}, 1.1))) tuckT = g.time; } dk = damp(dk, g.time - tuckT < 0.12 ? 1 : 0, 11, dt);
+	const double r = raise * (1 - L.dip * 0.35) * (1 - dk * 0.62), two = run * (1 - r), sway = std::sin((ph - win[0][0]) * PI * 2); const bool idle = state == Mood::IDLE; tuck = damp(tuck, HU.aL > 0.4 && !arm ? 1 : 0, 5, dt); const double one = tuck, wob = (0.012 + fear * 0.03) * (1 + std::max({one, HU.aR, hk}) * 1.1), ya = aimYaw + S.gy.x + F.twist * 0.8 + run * CH_[3] * lerp(0.7, 0.12, raise) + noise1(T * 1.1, seed + 1) * wob * 2;
 	const double pi1 = lerp(idle ? -1.15 : -0.72, aimPitch, r) + L.dip * 0.42 + S.g.x * 0.62 + S.s.x * 0.25 - e * 0.16 - F.fold * 0.30 + two * N.hold[3] * 0.6 + run * lerp(0.08, 0.02, r) * std::cos((ph - win[0][0]) * PI * 4) + noise1(T * 1.3, seed + 2) * wob, ow = lerp(idle ? face1 - 0.12 : ya + 0.25, ya, r); rlk = L.k;
 	Q4 q = Q4::yxz(-pi1, ow, lerp(-0.15, -0.05, r) - L.dip * 0.45 - S.gy.x * 0.5) * X2FWD; const V3 a{std::sin(ow), 0, std::cos(ow)}, c{-a.z, 0, a.x}; const double reach = -F.fold * 0.19 + two * (N.hold[2] - 0.05) + lerp(idle ? 0.16 : 0.31, 0.45 + std::max(one, hk) * 0.045, r) - e * 0.06, yOff = lerp(idle ? -0.46 : -0.25, 0.085 + std::sin(aimPitch) * 0.45, r) + S.s.x * 0.12 - F.fold * 0.05 * (1 - r * 0.5) + two * (N.hold[1] + 0.05) + run * CH_[1] * 0.5;
 	V3 gp = sh.with(a, reach).with(c, lerp(idle ? 0.16 : 0.04, 0.015, r) + two * N.hold[0] - run * sway * lerp(0.045, 0.014, r) * N.twist); gp.y += yOff; gp.addK(a, -S.g.x * 0.14);
+	if (arm) { // the butt in the hollow of the shoulder, the barrel where the eyes go. Otherwise across the chest, muzzle low, and at a run up past the ear or down beside the knee
+		const double jog = run * (1 - r), high = N.two ? 1 : 0, bolt1 = working() && boltAt > 0 ? std::sin(clamp(boltAt / boltLen, 0, 1) * PI) : 0, w = lerp(idle ? face1 + 0.85 : ya + 0.55, ya, r) + jog * lerp(0.05, 0.35, high) + run * CH_[3] * 0.3;
+		const double p = lerp(idle ? -0.90 : -0.58, aimPitch, r) + S.g.x * 0.30 + S.s.x * 0.20 - e * 0.12 - F.fold * 0.24 - L.dip * 0.10 + jog * lerp(-0.02, 1.15, high) + run * 0.05 * std::cos((ph - win[0][0]) * PI * 4) + noise1(T * 1.3, seed + 2) * wob * 0.6 - bolt1 * 0.035;
+		q = Q4::yxz(-p, w, lerp(-0.22, -0.03, r) - L.dip * 0.30 + bolt1 * 0.09) * X2FWD; gp = rig.upper[1]->at().with(a, lerp(0.05, 0.075, r)).with(c, lerp(0.02, -0.050, r) - run * sway * 0.02); gp.y += lerp(idle ? -0.20 : -0.13, 0.095, r) + jog * high * -0.19 + run * CH_[1] * 0.4; gp = gp - q * rifle::BUTT; gp.addK(a, -S.g.x * 0.11);
+	}
 	// Running, or shaking the arms out: the gun goes wherever the filmed hand goes.
-	free_ = damp(free_, L.k > 0 || gest ? 0 : fid.n >= 0 ? freeOf(fid.n) : idle ? 0.92 : sp1 > 2.1 ? (own1 ? 0.9 : N.two ? 0.10 : 0.9 * N.swing) : 0, 5.5, dt); const double fr = free_ * (1 - smooth(raise * 2.2)); V3 rp = (c * 0.55).add({0, -1, 0}); Reach lh; bool hasL = false;
+	free_ = damp(free_, arm || L.k > 0 || gest ? 0 : fid.n >= 0 ? freeOf(fid.n) : idle ? 0.92 : sp1 > 2.1 ? (own1 ? 0.9 : N.two ? 0.10 : 0.9 * N.swing) : 0, 5.5, dt); const double fr = free_ * (1 - smooth(raise * 2.2)); V3 rp = (c * 0.55).add({0, -1, 0}); Reach lh; bool hasL = false;
 	if (fr > 0.01) {
 		static const M4 HELD = M4::comp(GRIP[1].p, rig.handQuat(1, GRIP[1].f, GRIP[1].s)).inv(); V3 fp, fs; Q4 fq; rig.hand[1]->w.split(fp, fq, fs); (M4::comp(fp, fq) * HELD).split(fp, fq, fs); gp.lerp(fp, fr); q.slerp(fq, fr * (sp1 > 1 ? 0.5 : 0.85)); rp.lerp(elbow(1), fr);
 		lh.pole = elbow(0); lh.poled = true; rig.hand[0]->w.split(lh.p, lh.q, fs); lh.k = fr; hasL = true;
 	}
-	gunM = M4::comp(gp, q); holdGun(rig, 1, gunM, rp);
-	if (!idle || r > 0.25 || (gest && gest->what == Ge::DOOR)) { V3 pole{a.z * 0.55, -1, -a.x * 0.55}; if (hasL) pole.lerp(lh.pole, fr); Reach to; bool has = false; if (L.k > 0) { to = pouch(L, right, fw, gunM); has = true; } else if (gest) { has = gesture(dt, right, fw, to); if (has && to.poled) pole.lerp(to.pole, to.k); } else if (one > 0.02) { to = cradle(one, right, fw, hasL ? &lh : nullptr); has = true; } else if (hasL) { to = lh; has = true; } holdGun(rig, 0, gunM, pole, has ? &to : nullptr); }
+	gunM = M4::comp(gp, q); const Hold* H = arm ? rifle::GRIP : GRIP; Reach on1; holdGun(rig, 1, gunM, rp, arm && cycle(dt, on1) ? &on1 : nullptr, H);
+	if (arm || !idle || r > 0.25 || (gest && gest->what == Ge::DOOR)) { V3 pole{a.z * 0.55, -1, -a.x * 0.55}; if (hasL) pole.lerp(lh.pole, fr); Reach to; bool has = false; if (L.k > 0) { to = pouch(L, right, fw, gunM); has = true; } else if (gest) { has = gesture(dt, right, fw, to); if (has && to.poled) pole.lerp(to.pole, to.k); } else if (one > 0.02) { to = cradle(one, right, fw, hasL ? &lh : nullptr); has = true; } else if (hasL) { to = lh; has = true; } holdGun(rig, 0, gunM, pole, has ? &to : nullptr, H); }
 }
 
 // -------------------------------------------------------------- the left hand
 /** Where it is while it fetches a magazine. */
 Reach Body::pouch(const Load& L, const V3& right, const V3& fw, const M4& M) {
+	if (arm) { const Q4 q = Q4::rot(M); const V3 belt = rig.pelvis->at().with(right, 0.15).with(fw, 0.17) + V3(0, 0.14, 0), well = M * (rifle::BOX.p + V3(-0.01, lerp(-0.13, 0, L.seat), 0)); Reach o; o.p = lerpV(belt, well, L.well); o.q = slerpQ(rig.handQuat(0, normV((right * -0.35).addK(fw, 0.4).add({0, -1, 0})), fw), rig.handQuat(0, q * rifle::BOX.f, q * rifle::BOX.s), L.well); o.k = L.k; return o; }
 	V3 belt = rig.pelvis->at().with(right, 0.17).with(fw, 0.15); belt.y += 0.10; const V3 well = M * V3(-0.055, lerp(-0.24, -0.135, L.seat), -0.045); const Q4 gq = Q4::rot(M); const V3 f0 = normV((right * -0.35).addK(fw, 0.4).add({0, -1, 0})), f1 = gq * V3(0.16, 0.92, 0.34), s1 = gq * V3(0.8, -0.1, -0.1);
 	Reach o; o.p = belt.lerp(well, L.well); o.q = slerpQ(rig.handQuat(0, f0, fw), rig.handQuat(0, f1, s1), L.well); o.k = L.k; return o;
 }

@@ -72,7 +72,7 @@ Will Soldier::peek(double dt, std::shared_ptr<Nest> N) {
 	Person* T = target; N->t += dt; double want = 0; bool aim = true;
 	if (N->ph == Nest::GO) { want = running ? 2.9 : creep ? 1.2 : 1.6; if (running) aim = seen && std::fmod(stateT, 1.4) < 0.8; if (!goal || follow()) { goal.reset(); running = false; N->ph = Nest::HIDE; N->t = 0; N->wait = rand(0.35, 1.2) * (1 + fear); } else if (N->t > 6) nest.reset(); }
 	else if (N->ph == Nest::HIDE) {
-		low = damp(low, 1, 7, dt); if (goal) { want = 1.5; if (follow()) goal.reset(); } if (rl > 0) N->t = std::min(N->t, N->wait - rand(0.05, 0.3)); else if (mag < 4) reload();
+		low = damp(low, 1, 7, dt); if (goal) { want = 1.5; if (follow()) goal.reset(); } if (rl > 0) N->t = std::min(N->t, N->wait - rand(0.05, 0.3)); else if (left() < 4) reload();
 		if (seen && !goal && (N->bad += dt) > 0.5) { leave(); return Will(0, T->pos, true); } // they came round
 		if (!seen && !goal && N->wait - N->t > 0.42) { aim = false; if (N->wait - N->t > 0.9 && !gest && !N->touched) { N->touched = true; if (chance(0.75)) if (auto W1 = wall()) { Gest o; o.p = W1->p; o.n = W1->n; touch(Ge::WALL, N->wait - N->t - 0.75, o); } } }
 		if (N->t > N->wait) { N->touched = false; if (N->n >= N->max) leave(); else { N->ph = Nest::OUT; N->t = 0; N->n++; N->wait = rand(0.9, 2.1) * (1.15 - fear * 0.5) * lerp(0.75, 1.3, mind->trig); N->down = chance(0.45); react = std::max(react, rand(0.05, 0.22) * lv.react); if (N->out) go(N->q); m.count("peek"); } }
@@ -95,12 +95,12 @@ std::optional<Will> Soldier::dive(double dt) {
 void Soldier::leave() { if (nest) oldNest = nest->p; else oldNest.reset(); nest.reset(); goal.reset(); think = 0; }
 /** Rounds through the place they were last seen, so that nobody looks out of it. */
 void Soldier::pin() {
-	if (sup <= 0 || supT > 0 || lost > 4.5 || mag <= 2 || rl > 0 || raise < 0.86) return; const double y = toward(pos, last), d = last.dist(pos); if (std::abs(angDiff(y, aimYaw)) > 0.10 || d < 3) return;
+	if (sup <= 0 || supT > 0 || lost > 4.5 || left() <= 2 || rl > 0 || raise < 0.86) return; const double y = toward(pos, last), d = last.dist(pos); if (std::abs(angDiff(y, aimYaw)) > 0.10 || d < 3) return;
 	const V3 at(last.x, rand(0.9, 1.5), last.z), a(eye.x, eye.y - 0.1, eye.z); const double l = std::min(2.4, d * 0.5); if (!world.clear(a, lerpV(a, at, l / d)) || !lane(at)) { sup = 0; return; } sup--; supT = rand(0.28, 0.85); m.count("pin"); shoot(&at);
 }
 /** Close: as fast as it will go. Across the hall: one, look, another. */
 void Soldier::rhythm(const V3* at) {
-	const double d = dist != 0 ? dist : 10, f = fear, k = mind->trig; if (at) { shotT = rand(0.3, 0.7); burst = 0; return; } if (burst <= 0) burst = std::max(1, (int)nearest((d < 6 ? rand(3, 7) : d < 14 ? rand(2, 4.4 + f * 2) : rand(1, 2.5 + f * 2)) * lerp(0.55, 1.45, k))); burst--;
+	const double d = dist != 0 ? dist : 10, f = fear, k = mind->trig; if (arm) { shotT = (d < 7 ? rand(1.3, 1.7) : rand(1.6, 3.0) * lerp(1.25, 0.85, k)); burst = 0; return; } if (at) { shotT = rand(0.3, 0.7); burst = 0; return; } if (burst <= 0) burst = std::max(1, (int)nearest((d < 6 ? rand(3, 7) : d < 14 ? rand(2, 4.4 + f * 2) : rand(1, 2.5 + f * 2)) * lerp(0.55, 1.45, k))); burst--;
 	shotT = burst > 0 ? (d < 6 ? rand(0.14, 0.24) : d < 14 ? rand(0.19, 0.36) : rand(0.32, 0.6)) : (d < 6 ? rand(0.3, 0.7) : rand(0.6, 1.6)) * lerp(1.45, 0.65, k);
 }
 /** A word to the others. Ours is on the radio, theirs is shouted across the building. */
@@ -137,7 +137,7 @@ bool Soldier::away() {
 }
 /** They are gone from sight. Go round, wait for them to come back out, or go and look. */
 Will Soldier::lose() {
-	Person* T = target; const V3 p = last; const double tac = lv.tac; const bool busy1 = !m.others(*this, *T).empty(); const double r = rnd(); target = nullptr; state = Mood::GUARD; goal.reset(); if (nest) oldNest = nest->p; nest.reset(); if (mag < 5) reload();
+	Person* T = target; const V3 p = last; const double tac = lv.tac; const bool busy1 = !m.others(*this, *T).empty(); const double r = rnd(); target = nullptr; state = Mood::GUARD; goal.reset(); if (nest) oldNest = nest->p; nest.reset(); if (left() < 5) reload();
 	const Mind& M1 = *mind; if (r < tac * (busy1 ? 0.2 + M1.sly * 0.65 : 0.06 + M1.sly * 0.5) && m.flank(*this, *T, p)) return Will(0, p, true);
 	if (r > 1 - tac * (0.14 + M1.care * 0.55)) { hold = Chase{p, rand(2, 5) * (0.6 + M1.care)}; call("hold"); m.count("hold"); } else { chase = Chase{p, g.time}; chaseT = 0; } return Will(0, p, true);
 }
@@ -149,7 +149,7 @@ std::optional<Soldier::Bend> Soldier::bend() {
 
 /** Nobody in sight: follow up what we know, otherwise carry on with the job. */
 Will Soldier::duty(double dt) {
-	Mind& M1 = *mind; if (mag <= 1 + M1.care * 4 && !(rl > 0) && lost > 0.9 + M1.push) reload(); const bool rush = m.dev.state == Device::SET && m.side(*this) != m.attack(); std::optional<Hot> hot; if (!rush) hot = m.hot(*this); auto J = job;
+	Mind& M1 = *mind; if (left() <= 1 + M1.care * 4 && !(rl > 0) && lost > 0.9 + M1.push) reload(); const bool rush = m.dev.state == Device::SET && m.side(*this) != m.attack(); std::optional<Hot> hot; if (!rush) hot = m.hot(*this); auto J = job;
 	if (hold) { // the gun stays on the place they have to come out of
 		if ((hold->t -= dt) < 0 || rush) { if (rush) chase.reset(); else chase = Chase{hold->p, g.time}; chaseT = 0; hold.reset(); } else { low = damp(low, 0.85, 5, dt); if (lost < 4.5) { last = hold->p; pin(); } return Will(0, hold->p, true); }
 	}

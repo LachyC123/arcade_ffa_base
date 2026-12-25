@@ -49,6 +49,15 @@ void Sound::ownShot(double big) {
 }
 /** Somebody else's shot, either side's: loud and torn close by, a flat crack across the hall, a thud through a wall. */
 void Sound::farShot(const V3& p) { const Heard h = hear(p); const double near_ = sat(1 - h.d / 22); Snd o = snd(0.72 + near_ * 0.1, 1.1, r(0.97, 1.03)); o.pos = p; o.carry = 1.45; put(h.vis && h.d < 4.5 ? "shot" : h.d < 20 ? "shotMid" : "shotFar", o, &h, nullptr); desk.duck(1 - (0.12 + 0.5 * near_ * near_) * h.g, 0.05 + h.d / 343); if (shotNear) shotNear(p); }
+/** The rifle. The microphone shuts down for longer, the stock hits the shoulder the camera hangs from, and the building goes on ringing. */
+void Sound::ownRifle(double big) {
+	if (!s.count("rshot")) return ownShot(big); play("rshot", snd(1.8, 1.25)); knock("thump", 1.75, r(0.72, 0.84)); knock("bump", 1.05, r(0.68, 0.82), 0.012); knock("tick", 0.95, r(0.85, 1), 0.034); knock("cloth", 0.8, r(0.85, 1.05), 0.05);
+	play("rshotFar", snd(0.26 + big * 0.18, 1.0, r(0.93, 1.0), 0.07 + big * 0.07, 2100)); play("rshotFar", snd(0.12 + big * 0.14, 1.3, r(0.84, 0.92), 0.21 + big * 0.12, 1000)); if (big > 0) play("rshotFar", snd(0.13, 1.5, r(0.78, 0.86), 0.52, 700)); desk.duck(0.27, 0.17);
+}
+void Sound::farRifle(const V3& p) {
+	if (!s.count("rshot")) return farShot(p); const Heard h = hear(p); const double near_ = sat(1 - h.d / 28); Snd o = snd(0.92 + near_ * 0.14, 1.35, r(0.97, 1.03)); o.pos = p; o.carry = 2.0; put(h.vis && h.d < 5 ? "rshot" : h.d < 22 ? "rshotMid" : "rshotFar", o, &h, nullptr);
+	if (h.d > 9) { Snd e = snd(0.4, 1.5, r(0.84, 0.94), 0.16 + h.d / 200, 1300); e.pos = p; e.carry = 2.0; put("rshotFar", e, &h, nullptr); } desk.duck(1 - (0.18 + 0.56 * near_ * near_) * h.g, 0.08 + h.d / 343); if (h.d < 6) ring(0.25 * near_); if (shotNear) shotNear(p);
+}
 /** A bullet going by: the small crack of something just faster than sound, and the tear of the air behind it. */
 void Sound::whiz(const V3& from, const V3& to, double k) { const Heard h{from, 1.4, 1, 0, true}; Snd o = snd(0.9 + k * 1.7, 0.7); o.pos = from; put("crack", o, &h, nullptr); o.gain = 1.5 + k * 1.6; o.wet = 0.25; put("whiz", o, &h, &to); if (k > 0.45) { knock("tick", 0.5 * k, r(0.8, 1.1)); desk.duck(1 - 0.35 * k, 0.05); } }
 void Sound::bang(const V3& p, double d) { Snd o = snd(3.4, 2); o.pos = p; o.carry = 3; play("boom", o); desk.duck(0.12, 0.05); if (d < 26) ring(1.5 - d / 26); jolt(clamp(1.6 - d / 24, 0.2, 1.4), 1); }
@@ -68,7 +77,8 @@ void Sound::move(double dt, const M4& M, Desk::Dials& D) {
 }
 void Sound::update(double dt, const Cam& cam, const std::string& zone, const V3* lamp, double cover, double arm) {
 	const double* m = cam.m.e; ear = V3(m[12], m[13], m[14]); { const double q = hypot2(m[8], m[10]), l = q > 0 ? q : 1; fwd = V3(-m[8] / l, 0, -m[10] / l); right = V3(-fwd.z, 0, fwd.x); } if (!desk.running()) return;
-	Desk::Dials d; d.rubTop = arm; move(dt, cam.m, d); if (d.rubTop < 100) d.rubTop = 1500; d.cover = cover; d.ear = ear; d.right = V3(m[0], m[1], m[2]); const int at = zone == "hall" ? 0 : zone == "bay" ? 1 : zone == "corr" ? 2 : 3; for (int i = 0; i < 4; i++) d.echo[i] = i == at; d.echo[0] = at == 0 ? 1 : at == 1 ? 0.3 : at == 2 ? 0.22 : 0.08; // the hall is heard through every door deaf *= std::exp(-dt * 0.42); d.deaf = clamp(deaf, 0, 1); d.volume = 0.9 * volume;
+	Desk::Dials d; d.rubTop = arm; move(dt, cam.m, d); if (d.rubTop < 100) d.rubTop = 1500; d.cover = cover; d.ear = ear; d.right = V3(m[0], m[1], m[2]); const int at = zone == "hall" ? 0 : zone == "bay" ? 1 : zone == "corr" ? 2 : 3; for (int i = 0; i < 4; i++) d.echo[i] = i == at; d.echo[0] = at == 0 ? 1 : at == 1 ? 0.3 : at == 2 ? 0.22 : 0.08; // the hall is heard through every door
+	deaf *= std::exp(-dt * 0.42); d.deaf = clamp(deaf, 0, 1); d.volume = 0.9 * volume;
 	if (lamp) { const V3 q = *lamp - ear; const double l = std::max(0.01, q.len()); d.buzz = 0.05 * 0.8 / (0.8 + 1.8 * (std::max(l, 0.8) - 0.8)); d.buzzPan = clamp(std::asin(clamp(q.dot(d.right) / l, -1, 1)) / (PI / 2), -1, 1); } desk.set(d);
 	if ((nextDrip -= dt) < 0) { nextDrip = r(1.2, 5.5); if (luck.next() < 0.4) { Snd o = snd(0.3, 1.4); const double x = r(-9, 9); o.pos = V3(cam.p.x + x, 0.3, cam.p.z + r(-9, 9)); play("drip", o); } }
 }

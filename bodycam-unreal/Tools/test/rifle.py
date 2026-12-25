@@ -2,8 +2,7 @@
 import bpy, json, math, os, struct, sys
 import numpy as np
 from mathutils import Matrix, Vector
-HERE = os.path.dirname(os.path.abspath(__file__)); GUN = os.path.join(HERE, '../../Import/gun/'); ARMS = os.path.join(HERE, '../../../bodycam/assets/chars/arms.glb')
-src, out = sys.argv[1:3]; W = int(sys.argv[3]) if len(sys.argv) > 3 else 640; N = int(sys.argv[4]) if len(sys.argv) > 4 else 16; VIEW = sys.argv[5] if len(sys.argv) > 5 else 'cam'; os.makedirs(out, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); GUN = os.path.join(HERE, '../../Import/gun/'); src, out = sys.argv[1:3]; WHO = json.loads(open(src).readline()[1:]).get('who', 'arms'); ARMS = os.path.join(HERE, '../../../bodycam/assets/chars/%s.glb' % WHO); W = int(sys.argv[3]) if len(sys.argv) > 3 else 640; N = int(sys.argv[4]) if len(sys.argv) > 4 else 16; VIEW = sys.argv[5] if len(sys.argv) > 5 else 'cam'; os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))); D = C.inverted()
 def m4(a): return Matrix([[a[c * 4 + r] for c in range(4)] for r in range(4)])
 def plain(name, col, rough, metal=0.0):
@@ -34,13 +33,13 @@ def acc(i):
     return x.astype(np.float64) / np.iinfo(t).max if a.get('normalized') else x
 SK = G['skins'][0]; JN = [G['nodes'][j]['name'] for j in SK['joints']]; IB = acc(SK['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64); skins = []
 for m in G['meshes']:
-    p = m['primitives'][0]; A = p['attributes']; V = acc(A['POSITION']).astype(np.float64); F = acc(p['indices']).reshape(-1, 3); J = acc(A['JOINTS_0']).astype(int); Wt = acc(A['WEIGHTS_0']).astype(np.float64); Wt /= Wt.sum(1, keepdims=True); me = bpy.data.meshes.new(m['name']); me.from_pydata(V.tolist(), [], F.tolist()); me.shade_smooth(); o = bpy.data.objects.new(m['name'], me); sc.collection.objects.link(o); me.materials.append(plain(m['name'], (.06, .06, .06) if m['name'] == 'glove' else (.10, .13, .09), .8)); skins.append((me, V, J, Wt))
+    p = m['primitives'][0]; A = p['attributes']; V = acc(A['POSITION']).astype(np.float64); F = acc(p['indices']).reshape(-1, 3); J = acc(A['JOINTS_0']).astype(int); Wt = acc(A['WEIGHTS_0']).astype(np.float64); Wt /= Wt.sum(1, keepdims=True); me = bpy.data.meshes.new(m['name']); me.from_pydata(V.tolist(), [], F.tolist()); me.shade_smooth(); o = bpy.data.objects.new(m['name'], me); sc.collection.objects.link(o); me.materials.append(plain(m['name'], (.06, .06, .06) if m['name'] == 'glove' else (.10, .13, .09) if WHO == 'arms' else (.16, .18, .22), .8)); skins.append((me, V, J, Wt))
 def arms(bones):
     M = np.array([np.array(bones[j]).reshape(4, 4).T for j in JN]) @ IB
     for me, V, J, Wt in skins: H = np.concatenate([V, np.ones((len(V), 1))], 1); P = np.einsum('vk,vkij,vj->vi', Wt, M[J], H)[:, :3]; me.vertices.foreach_set('co', np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1).ravel()); me.update()
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.62, .68, .75, 1); bg.inputs[1].default_value = .9
 su = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); su.data.energy = 3; su.data.angle = .3; su.rotation_euler = (.7, .3, .5); sc.collection.objects.link(su)
-cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(80)
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(80 if WHO == 'arms' else 46)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = N; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16; sc.view_settings.view_transform = 'AgX'; sc.render.use_persistent_data = True
 def T(x, y, z): return Matrix.Translation(Vector((x, y, z)))
 def put(o, m, on=True): o.hide_render = not on; o.matrix_world = C @ m @ D
