@@ -31,7 +31,8 @@ float3 shade(float2 uv) {
 float softAt(float far) { return clamp(78.0 * (1.0 / max(far, 4.0) - 0.0105), 0.0, 11.0) * OutSize.y / 1080.0; }
 // Looking into a telescope is looking far away: its last glass sends the light on in parallel, so a lens set to the distance sees the picture in there sharp and only the rim around it soft.
 float4 Sight; float4 SightIn; // where that glass is in the picture and how much of it is lit, and as a matrix how far out a place is on it: 1 is its edge
-float softFor(float2 uv, float far) { float2 q = uv - Sight.xy; return softAt(far) * (1.0 - Sight.z * (1.0 - smoothstep(0.91, 0.99, length(float2(dot(q, SightIn.xy), dot(q, SightIn.zw)))))); }
+float through(float2 uv) { float2 q = uv - Sight.xy; return Sight.z * (1.0 - smoothstep(0.91, 0.99, length(float2(dot(q, SightIn.xy), dot(q, SightIn.zw))))); }
+float softFor(float2 uv, float far) { return softAt(far) * (1.0 - through(uv)); }
 float3 closeUp(float2 uv, float2 raw, float far, float2 fc) {
 	float3 own = shade(uv); float mine = softFor(raw, far), big = mine; const float2 q[4] = { float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7) };
 	for (int k = 0; k < 4; k++) { float2 n = raw + q[k] * 8.0 * OutSize.y / 1080.0 * OutSize.zw; big = max(big, softFor(n, ConvertFromDeviceZ(deviceZ(n)))); } if (big < 0.7) return own;
@@ -140,7 +141,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 		float open = smoothstep(0.12, 0.62, dot(c * float2(res.x / res.y, 1.0), Cover.xy)), shut = Cover.z * (1.0 - 0.72 * open); col = lerp(col, bloom, Cover.z * 0.9) * lerp(1.0, 0.02, shut);
 	}
 	float ev = Exposure.Load(int3(0, 0, 0)).r, exposure = 0.27 / exp2(ev * lerp(lerp(0.80, Dark, Real), max(0.92, Dark * Real), smoothstep(-4.0, 1.0, ev))); // dark rooms stay dark
-	float around = log2(max(dot(pic(Local, uvG).rgb, lw) / Around, 1e-4)); exposure *= exp2(clamp((ev - around) * 0.50, -1.2, 2.0));
+	float around = log2(max(dot(pic(Local, uvG).rgb, lw) / Around, 1e-4)); float seen = through(uvG); exposure *= exp2(clamp((ev - around) * lerp(0.50, 0.92, seen), lerp(-1.2, -2.6, seen), 2.0)); // through a telescope a bright place far off fills the glass, and the camera gives it its own brightness
 	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev), most = 9.0 * exp2(ev); g1 = max(g1 - lift, 0.0); g2 = max(g2 - lift, 0.0); g1 /= 1.0 + lumOf(g1) / most; g2 /= 1.0 + lumOf(g2) / most; // what the glass throws back of a bright window: a veil, never a coloured patch
 	col += g1 * float3(0.0030, 0.0035, 0.0034) + g2 * float3(0.0029, 0.0026, 0.0027); col *= exposure * exp2(-Dazed);
 	float2 cast = Exposure.Load(int3(0, 0, 0)).ba; float3 wb = exp2(-0.42 * Real * float3(cast.x, 0.0, cast.y)); col *= wb / lumOf(wb);

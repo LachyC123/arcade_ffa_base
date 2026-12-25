@@ -16,5 +16,5 @@ public:
 	bool Seen(const hw::M4& Gun, const hw::Cam& Cam, double High, double Aspect, FVector4f& Mid, FVector4f& In) const;
 
 private:
-	USceneCaptureComponent2D* Camera = nullptr; UMaterialInstanceDynamic* Glass = nullptr; float Since = 1e3f, Lit = 0.f; bool bSet = false;
+	USceneCaptureComponent2D* Camera = nullptr; UMaterialInstanceDynamic* Glass = nullptr; float Since = 1e3f, Lit = 0.f, Slow = 1.f / 60.f; bool bSet = false, bHalf = false;
 };

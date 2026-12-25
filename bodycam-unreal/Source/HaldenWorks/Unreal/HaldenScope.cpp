@@ -28,7 +28,7 @@ void FHaldenScope::Show(bool bHeld, double Up, const hw::M4& Gun, const hw::Cam&
 {
 	if (!Camera || !Glass) return; const double On = bHeld ? hw::smooth(hw::clamp((Up - 0.10) / 0.25, 0, 1)) : 0.0; Glass->SetScalarParameterValue(TEXT("On"), float(On)); Lit = float(On); Since += Dt; if (!bHeld) return;
 	const hw::V3 E = (Gun.inv() * Cam.p - hw::rifle::EYE) * 100.0; Glass->SetVectorParameterValue(TEXT("Eye"), FLinearColor(float(E.x), float(E.z), float(E.y)));
-	const int32 Save = ScopeSave.GetValueOnGameThread(); if (Up < 0.06 && Since < ScopeRest.GetValueOnGameThread()) return; if ((Save & 32) && Up >= 0.06 && Since < 1.5f * Dt) return; Since = 0.f; Pictures++;
+	const int32 Save = ScopeSave.GetValueOnGameThread(); if (Up < 0.06 && Since < ScopeRest.GetValueOnGameThread()) return; Slow = FMath::Lerp(Slow, FMath::Min(Dt, 0.1f), 0.06f); bHalf = Slow > (bHalf ? 1.f / 58.f : 1.f / 42.f); if (((Save & 32) || bHalf) && Up >= 0.06 && Since < 1.5f * Dt) return; // when the computer cannot keep up, every second picture has to do Since = 0.f; Pictures++;
 	if (!bSet)
 	{
 		// The same light as the main camera works out, on a scene of its own: Unreal does not let a second camera have the first one's. No adjusting of any kind; the body camera does that to the whole picture afterwards.
