@@ -253,7 +253,7 @@ void Body::animate(double dt) {
 	V3 pole{a.z * 0.55, -1, -a.x * 0.55}; if (arm || !idle || r > 0.25 || (gest && gest->what == Ge::DOOR)) { if (hasL) pole.lerp(lh.pole, fr); Reach to; bool has = false; if (L.k > 0) { to = pouch(L, right, fw, gunM); has = true; } else if (gest) { has = gesture(dt, right, fw, to); if (has && to.poled) pole.lerp(to.pole, to.k); } else if (one > 0.02) { to = cradle(one, right, fw, hasL ? &lh : nullptr); has = true; } else if (hasL) { to = lh; has = true; } holdGun(rig, 0, gunM, pole, has ? &to : nullptr, H); }
 	if (g.wounds) follow(dt, pole, H);
 }
-double Body::swung(Swing& s, double a, double most, double rate, double dt) const {
+double Body::swung(Leant& s, double a, double most, double rate, double dt) const {
 	if (g.time - s.at > 0.12) s.has = false; s.at = g.time; if (std::abs(a) > 2.3 && s.has && s.side * a < 0) a = s.side * most; else s.side = a < 0 ? -1 : 1;
 	const double to = clamp(a, -most, most); s.v = s.has ? s.v + clamp(to - s.v, -rate * dt, rate * dt) : to; s.has = true; return s.v;
 }
