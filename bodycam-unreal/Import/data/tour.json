@@ -7,5 +7,5 @@
 {"name": "05_hall_aim", "x": 13.0, "y": 8.0, "facing": 10, "pitch": 0, "torch": 0, "aim": 1, "baked": 0},
 {"name": "06_hall_back", "x": 20.0, "y": 30.5, "facing": 150, "pitch": -3, "torch": 0, "aim": 0, "baked": 0},
 {"name": "07_washroom", "x": -0.5, "y": 36.5, "facing": -80, "pitch": -4, "torch": 1, "aim": 1, "baked": 0},
-{"name": "08_bay", "x": 23.0, "y": 36.5, "facing": 55, "pitch": -2, "torch": 0, "aim": 0, "baked": 0}
+{"name": "08_bay", "x": 23.0, "y": 36.5, "facing": 55, "pitch": -2, "torch": 0, "aim": 0, "baked": 0}, {"name": "20_heap", "x": 8.0, "y": 21.8, "facing": -37, "pitch": -12, "torch": 0, "aim": 0, "baked": 0}, {"name": "21_heap_close", "x": 9.2, "y": 23.9, "facing": -33, "pitch": -32, "torch": 1, "aim": 0, "baked": 0}
 ]}
