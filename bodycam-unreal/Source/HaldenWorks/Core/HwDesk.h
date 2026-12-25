@@ -28,7 +28,7 @@ public:
 	/** Adds to L and R. */
 	void run(const float* in, float* L, float* R, int n);
 private:
-	struct Part { int B = 0, N = 0, at = 0, head = 0; size_t fill = 0; std::vector<std::vector<float>> H, X; std::vector<float> in, out, sum; }; std::vector<Part> parts; size_t len = 0; void turn(Part& p); std::vector<float> tmp;
+	struct Part { int B = 0, N = 0, at = 0, head = 0; size_t fill = 0; std::vector<std::vector<float>> H, X; std::vector<float> in, out, sum; }; std::vector<Part> parts; size_t len = 0, still = 0; void turn(Part& p); std::vector<float> tmp;
 };
 /** What browsers call a dynamics compressor: a gain that dives when it gets loud and comes back as slowly as `release` says. */
 struct Squeeze {
@@ -44,11 +44,11 @@ public:
 	struct Shot { TapeP clip; double start = 0, rate = 1, gain = 1, wet = 0, lp = 0; enum Way { AIR, CASE, PLACED, RADIO, SPEAKER } way = AIR; Seat seat; bool moves = false; V3 to; double panTo = 0; };
 	/** Somebody speaking: several takes in a row that can be stopped halfway. */
 	struct Speech { std::vector<Shot> takes; bool radio = false, own = false, other = false, loud = false; double k = 1, room = 1; Seat seat; double face = 7000; };
-	struct Dials { double cover = 0, rub[2] = {0, 0}, rubRate = 1, rubTop = 1500, wind = 0, hall = 0, room = 1, deaf = 0, volume = 0.9, buzz = 0, buzzPan = 0; V3 ear, right{1, 0, 0}; bool cut = false; };
+	struct Dials { double cover = 0, rub[2] = {0, 0}, rubRate = 1, rubTop = 1500, wind = 0, echo[4] = {0, 0, 0, 1}, deaf = 0, volume = 0.9, buzz = 0, buzzPan = 0; V3 ear, right{1, 0, 0}; bool cut = false; };
 	// ---- from the game
 	double time() const { return (double)clock.load() / sr; } bool running() const { return clock.load() > 0 && !paused.load(); }
 	void play(Shot s); int speak(Speech s); void move(int id, const Seat& s, double face); void jog(int id, double k); void hush(int id, double fade); void key(double t, double hiss, double end, std::vector<Steps::At> breaks); void unkey(double t, double end); void duck(double k, double wait); void set(const Dials& d); void loops(std::vector<TapeP> rub, TapeP wind, std::vector<TapeP> air, TapeP hiss, TapeP empty);
-	void rooms(std::vector<TapeP> hall, std::vector<TapeP> room); void quiet(); std::atomic<bool> paused{false}, mute{false};
+	/** One of four rooms (hall, loading bay, corridor, small room), brought to `power`. */ void room(int which, std::vector<TapeP> answer, double power); void quiet(); std::atomic<bool> paused{false}, mute{false};
 	/** Everything that comes out, kept for listening to later. */
 	std::vector<float> tape; std::atomic<bool> taping{false}; std::atomic<int> alive{0}; std::atomic<float> gainNow{1}, loud{0};
 	// ---- from the sound card: stereo, n frames
@@ -57,8 +57,8 @@ private:
 	struct One { Shot s; double at = 0; Filter lp; Ears ears; double t0 = 0; float last = 0; int tail = 0; }; struct Loop { TapeP clip; double at = 0; Knob rate, gain, top; Filter lp; };
 	struct Mouth { int id = 0; Speech s; std::vector<double> at; Knob jog, lvl, way, face, send, pan, px, py, pz; Filter hp, mid, fa, wa, low, mid2, low2, hp2, mid3, low3; Ears ears; double stop = 1e18; };
 	std::atomic<int64_t> clock{0}; std::mutex gate; std::vector<std::function<void()>> asked, doing; void ask(std::function<void()> f) { std::lock_guard<std::mutex> g(gate); asked.push_back(std::move(f)); }
-	std::vector<std::unique_ptr<One>> ones; std::vector<std::unique_ptr<Mouth>> mouths; int ids = 0; Dials d; std::vector<Loop> rub, air; Loop windL, hissL, emptyL; Echo hall, room;
-	Knob kCover, kHall, kRoom, kDeaf, kTone, kVol, kAgc, kBuzz, kPan; Filter aHp, aMid, aRing, aGrille, aTop, bHp, bLow, bTop, dc, recTop, muffle, sHp, sHp2, sTop, cHp, cMid, cTop, buzzF; Squeeze lim{-9, 4, 0.002, 0.28, 8}, sLim{-30, 12, 0.002, 0.09, 4};
+	std::vector<std::unique_ptr<One>> ones; std::vector<std::unique_ptr<Mouth>> mouths; int ids = 0; Dials d; std::vector<Loop> rub, air; Loop windL, hissL, emptyL; Echo echo[4];
+	Knob kCover, kEcho[4], kDeaf, kTone, kVol, kAgc, kBuzz, kPan; Filter aHp, aMid, aRing, aGrille, aTop, bHp, bLow, bTop, dc, recTop, muffle, sHp, sHp2, sTop, cHp, cMid, cTop, buzzF; Squeeze lim{-9, 4, 0.002, 0.28, 8}, sLim{-30, 12, 0.002, 0.09, 4};
 	std::vector<float> clipT, driveT, recT, fifo; size_t fifoAt = 0; std::vector<float> frame; size_t frameAt = 0; double agc = 1, hit = 0, tone = 0, saw = 0; int ticks = 0; struct Due { double t, k; }; std::vector<Due> due; Steps hiss, post; uint32_t noise = 77; double hissB = 0;
 	bool feed(const Shot& s, double& at, float* o, int n, double t0) const; void block(float* L, float* R); void agcStep(double dt); double rndA() { noise = noise * 1664525u + 1013904223u; return (double)(noise >> 8) / 16777216.0; }
 };

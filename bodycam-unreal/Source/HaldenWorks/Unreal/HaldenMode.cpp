@@ -146,8 +146,8 @@ void AHaldenDirector::BeginPlay()
 	}
 
 	{
-		hw::Bank Real, Made; Made.wide = true; auto Read = [](hw::Bank& B, const TCHAR* Name) { TArray<uint8> F; const bool bOk = FFileHelper::LoadFileToArray(F, *DataFile(Name)) && B.load(std::vector<uint8_t>(F.GetData(), F.GetData() + F.Num())); if (!bOk) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), Name); return bOk; }; const double T0 = FPlatformTime::Seconds();
-		if (Read(Real, TEXT("data/bank.bin")) && Read(Made, TEXT("data/made.bin"))) In->Audio->open(Real, Made); if (Read(In->Mouths.people, TEXT("data/voice.bin"))) G.talk = &In->Mouths; In->Audio->luck.s = FPlatformTime::Cycles(); In->Audio->world = &G.world; In->Audio->shotNear = [this](const hw::V3& P) { In->Mouths.shot(P); };
+		hw::Bank Real, Made, Echo; Made.wide = Echo.wide = true; auto Read = [](hw::Bank& B, const TCHAR* Name) { TArray<uint8> F; const bool bOk = FFileHelper::LoadFileToArray(F, *DataFile(Name)) && B.load(std::vector<uint8_t>(F.GetData(), F.GetData() + F.Num())); if (!bOk) UE_LOG(LogHalden, Error, TEXT("Cannot read %s"), Name); return bOk; }; const double T0 = FPlatformTime::Seconds();
+		if (Read(Real, TEXT("data/bank.bin")) && Read(Made, TEXT("data/made.bin")) && Read(Echo, TEXT("data/echo.bin"))) In->Audio->open({ &Made, &Real, &Echo }); if (Read(In->Mouths.people, TEXT("data/voice.bin"))) G.talk = &In->Mouths; In->Audio->luck.s = FPlatformTime::Cycles(); In->Audio->world = &G.world; In->Audio->shotNear = [this](const hw::V3& P) { In->Mouths.shot(P); };
 		Speaker = NewObject<UHaldenSound>(this); Speaker->From = In->Audio; Speaker->SetupAttachment(Root); Speaker->RegisterComponent(); Speaker->Start(); UE_LOG(LogHalden, Display, TEXT("Sound: %d kinds, %d voices, unpacked in %.0f ms"), int32(Real.s.size() + Made.s.size()), int32(In->Mouths.people.v.size()), (FPlatformTime::Seconds() - T0) * 1000.0);
 	}
 	In->bReady = true; In->Desk.Load(); for (int32 i = 0; i < 5; i++) In->Desk.Unit += TEXT("0123456789ABCDEF")[FMath::RandRange(0, 15)]; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetViewTarget(this); AddTickPrerequisiteActor(PC); }

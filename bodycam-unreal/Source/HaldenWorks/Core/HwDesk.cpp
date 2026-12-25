@@ -44,6 +44,7 @@ void Echo::turn(Part& p) {
 	p.head = (p.head + 1) % p.N; std::copy(p.in.begin() + p.B, p.in.end(), p.in.begin()); p.fill = 0;
 }
 void Echo::run(const float* in, float* L, float* R, int n) {
+	float top = 0; for (int i = 0; i < n; i++) top = std::max(top, std::abs(in[i])); if (top > 1e-7f) still = 0; else if ((still += (size_t)n) > len + 8192) return; // nobody has made a sound for longer than it rings
 	for (Part& p : parts) for (int i = 0; i < n; i++) { L[i] += p.out[2 * p.fill]; R[i] += p.out[2 * p.fill + 1]; p.in[(size_t)p.B + p.fill] = in[i]; if (++p.fill == (size_t)p.B) turn(p); }
 }
 
@@ -75,7 +76,7 @@ Desk::Desk(double rate) : sr(rate) {
 	driveT.resize(1025); for (int i = 0; i < 1025; i++) { const double v = (i / 1024.0 * 2 - 1) * 5; driveT[(size_t)i] = (float)(std::tanh(v * 1.5 + 0.12) - std::tanh(0.12)); }
 	aHp.tune(Filter::HIGH, 130, sr); aMid.tune(Filter::PEAK, 850, sr, 0.8, 2.2); aRing.tune(Filter::PEAK, 2900, sr, 1.15, 6); aTop.tune(Filter::LOW, 7000, sr, 1.0); bHp.tune(Filter::HIGH, 48, sr); bLow.tune(Filter::SHELF, 250, sr, 0.7, 4); bTop.tune(Filter::LOW, 3300, sr, 0.6); dc.tune(Filter::HIGH, 60, sr); recTop.tune(Filter::LOW, 7300, sr, 0.9);
 	sHp.tune(Filter::HIGH, 360, sr, 0.8); sHp2.tune(Filter::HIGH, 330, sr, 0.8); sTop.tune(Filter::LOW, 2900, sr, 0.9); cHp.tune(Filter::HIGH, 420, sr, 0.8); cMid.tune(Filter::PEAK, 1350, sr, 1.6, 5); cTop.tune(Filter::LOW, 3400, sr, 1.1); buzzF.tune(Filter::BAND, 1900, sr, 0.8);
-	lim.open(sr); sLim.open(sr); frame.assign(1024, 0.f); fifo.assign(Q * 2, 0.f); fifoAt = Q; post.v = 1; kAgc.to(1, 0); kRoom.to(1, 0); kHall.to(0, 0);
+	lim.open(sr); sLim.open(sr); frame.assign(1024, 0.f); fifo.assign(Q * 2, 0.f); fifoAt = Q; post.v = 1; kAgc.to(1, 0); for (int i = 0; i < 4; i++) kEcho[i].to(i == 3, 0);
 }
 void Desk::play(Shot s) { if (s.clip) ask([this, s = std::move(s)] { auto o = std::make_unique<One>(); o->s = s; ones.push_back(std::move(o)); }); }
 int Desk::speak(Speech s) { const int id = ++ids; ask([this, id, s = std::move(s)] { auto m = std::make_unique<Mouth>(); m->id = id; m->s = s; m->at.assign(s.takes.size(), 0.0); m->jog.to(1, 0); mouths.push_back(std::move(m)); }); return id; }
@@ -92,10 +93,9 @@ void Desk::loops(std::vector<TapeP> r, TapeP w, std::vector<TapeP> a, TapeP h, T
 		auto one = [&](const TapeP& c, double rate, double g, double in) { Loop l; l.clip = c; if (c) l.at = rndA() * (double)c->x.size(); l.rate.to(rate, 0); l.gain.to(0, 0); l.gain.to(g, in); return l; }; auto level = [](const Tape& c) { double s = 0; size_t n = 0; for (size_t i = 0; i < c.x.size(); i += 7, n++) s += c.x[i] * c.x[i]; return std::sqrt(s / (double)std::max<size_t>(1, n)); };
 		rub.clear(); for (auto& c : r) rub.push_back(one(c, 1, 0, 0)); windL = one(w, 1, 0, 0); windL.lp.tune(Filter::LOW, 700, sr); hissL = one(h, 1, 1, 0); emptyL = one(e, 1, a.empty() ? 0.15 : 0.03, 1.5); air.clear(); for (size_t i = 0; i < a.size(); i++) air.push_back(one(a[i], i ? 0.94 : 1, 0.0085 / std::max(1e-6, level(*a[i])), 1.6)); });
 }
-void Desk::rooms(std::vector<TapeP> h, std::vector<TapeP> r) {
-	// Browsers bring every room to the same loudness first.
-	auto lay = [this](Echo& e, const std::vector<TapeP>& c, double g) { if (c.size() < 2) return; std::vector<float> L = c[0]->x, R = c[1]->x; double p = 0; for (float v : L) p += v * v; for (float v : R) p += v * v; p = std::sqrt(p / (2.0 * (double)L.size())); const float k = (float)(g * 0.00125 * 44100 / sr / std::max(p, 0.000125)); for (float& v : L) v *= k; for (float& v : R) v *= k; e.open(L, R); };
-	auto H = std::make_shared<Echo>(), R = std::make_shared<Echo>(); lay(*H, h, 1.15); lay(*R, r, 0.9); ask([this, H, R] { std::swap(hall, *H); std::swap(room, *R); });
+void Desk::room(int which, std::vector<TapeP> c, double power) {
+	if (c.size() < 2) return; std::vector<float> L = c[0]->x, R = c[1]->x; double p = 0; for (float v : L) p += v * v; for (float v : R) p += v * v; const float k = (float)std::sqrt(2 * power / std::max(p, 1e-12)); for (float& v : L) v *= k; for (float& v : R) v *= k;
+	auto E = std::make_shared<Echo>(); E->open(L, R); ask([this, which, E] { std::swap(echo[which], *E); });
 }
 /** The next stretch of a take into o. False when it has come to its end. */
 bool Desk::feed(const Shot& s, double& at, float* o, int n, double t0) const {
@@ -144,7 +144,7 @@ void Desk::block(float* L, float* R) {
 	// ---- the building itself
 	if (roll(emptyL, tmp)) for (int k = 0; k < Q; k++) { aL[k] += tmp[k]; aR[k] += tmp[k]; } for (Loop& l : air) if (roll(l, tmp)) for (int k = 0; k < Q; k++) { aL[k] += tmp[k]; aR[k] += tmp[k]; }
 	kBuzz.to(d.buzz, 0.05); kPan.to(d.buzzPan, 0.05); { const double b = kBuzz.step(dt), x = (kPan.step(dt) + 1) / 2; if (b > 1e-5) { const float gl = (float)(b * std::cos(x * PI / 2)), gr = (float)(b * std::sin(x * PI / 2)); for (int k = 0; k < Q; k++) { saw += 100 / sr; if (saw >= 1) saw -= 1; const float y = buzzF.run((float)(2 * saw - 1)); aL[k] += y * gl; aR[k] += y * gr; } } }
-	{ kHall.to(d.hall, 0.25); kRoom.to(d.room, 0.25); const float h0 = (float)kHall.v, h1 = (float)kHall.step(dt), r0 = (float)kRoom.v, r1 = (float)kRoom.step(dt); if (hall.ready()) { for (int k = 0; k < Q; k++) tmp[k] = wet[k] * (h0 + (h1 - h0) * (k + 1) / Q); hall.run(tmp, aL, aR, Q); } if (room.ready()) { for (int k = 0; k < Q; k++) tmp[k] = wet[k] * (r0 + (r1 - r0) * (k + 1) / Q); room.run(tmp, aL, aR, Q); } }
+	for (int i = 0; i < 4; i++) { kEcho[i].to(d.echo[i], 0.25); const float g0 = (float)kEcho[i].v, g1 = (float)kEcho[i].step(dt); if (!echo[i].ready()) continue; for (int k = 0; k < Q; k++) tmp[k] = wet[k] * (g0 + (g1 - g0) * (k + 1) / Q); echo[i].run(tmp, aL, aR, Q); }
 	// ---- through the case of the camera
 	const double rubTc[2] = {d.rub[0] > (rub.size() > 0 ? rub[0].gain.v : 0) ? 0.018 : 0.07, d.rub[1] > (rub.size() > 1 ? rub[1].gain.v : 0) ? 0.018 : 0.07}; for (size_t i = 0; i < rub.size() && i < 2; i++) { Loop& l = rub[i]; l.gain.to(d.rub[i], rubTc[i]); l.rate.to(d.rubRate, 0.05); l.top.to(d.rubTop, 0.04); l.lp.tune(Filter::LOW, l.top.step(dt), sr); if (roll(l, tmp)) for (int k = 0; k < Q; k++) bo[k] += l.lp.run(tmp[k]); }
 	windL.gain.to(d.wind, 0.09); if (roll(windL, tmp)) for (int k = 0; k < Q; k++) bo[k] += windL.lp.run(tmp[k]);

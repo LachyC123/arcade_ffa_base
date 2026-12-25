@@ -18,7 +18,7 @@ class Sound : public Audio {
 public:
 	explicit Sound(double rate = 48000) : desk(rate) {} Desk desk; World* world = nullptr; std::function<void(const V3&)> shotNear; std::string missing; Dice luck{77};
 	/** Recordings first, then what fills the gaps. */
-	void open(const Bank& real, const Bank& made); bool ready() const { return !s.empty(); }
+	void open(const std::vector<const Bank*>& banks); bool ready() const { return !s.empty(); }
 	// ---- what the rules ask for
 	void play(const std::string& name, const Snd& o = {}) override; void ownShot(double room) override; void farShot(const V3& p) override; void whiz(const V3& from, const V3& to, double close) override; void bang(const V3& p, double d) override; void duck(double k, double wait) override { desk.duck(k, wait); } void ring(double k) override { deaf = std::max(deaf, k); }
 	void knock(const char* name, double gain = 1, double rate = 1, double delay = 0) override { Snd o; o.gain = gain; o.rate = rate; o.delay = delay; o.body = true; play(name, o); } void jolt(double k, double loose = 0.3) override; void forget() override { known.clear(); }

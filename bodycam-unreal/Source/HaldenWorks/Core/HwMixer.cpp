@@ -12,10 +12,10 @@ TapeP Bank::clip(const Take& t) const {
 }
 
 // ------------------------------------------------------------ the sounds of the building
-void Sound::open(const Bank& real, const Bank& made) {
-	for (const Bank* b : {&made, &real}) for (auto& e : b->s) { std::vector<TapeP> L; for (auto& t : e.second) L.push_back(b->clip(t)); s[e.first] = std::move(L); }
+void Sound::open(const std::vector<const Bank*>& banks) {
+	for (const Bank* b : banks) for (auto& e : b->s) { std::vector<TapeP> L; for (auto& t : e.second) L.push_back(b->clip(t)); s[e.first] = std::move(L); }
 	auto all = [this](const char* n) { auto i = s.find(n); return i == s.end() ? std::vector<TapeP>() : i->second; }; auto one = [&](const char* n) { auto L = all(n); return L.empty() ? TapeP() : L[0]; };
-	desk.loops(all("rub"), one("wind"), all("air"), one("hiss"), one("empty")); desk.rooms(all("hall"), all("room"));
+	desk.loops(all("rub"), one("wind"), all("air"), one("hiss"), one("empty")); const char* N[4] = {"echo_hall", "echo_bay", "echo_corr", "echo_room"}; const double P[4] = {1.1, 1.25, 1.6, 1.3}; for (int i = 0; i < 4; i++) desk.room(i, all(N[i]), P[i]);
 }
 TapeP Sound::take(const std::string& n) { auto i = s.find(n); if (i == s.end() || i->second.empty()) { if (missing.find(n + " ") == std::string::npos) missing += n + " "; return nullptr; } return i->second[(size_t)(luck.next() * (double)i->second.size())]; }
 Heard Sound::hear(const V3& pos) {
@@ -68,7 +68,7 @@ void Sound::move(double dt, const M4& M, Desk::Dials& D) {
 }
 void Sound::update(double dt, const Cam& cam, const std::string& zone, const V3* lamp, double cover, double arm) {
 	const double* m = cam.m.e; ear = V3(m[12], m[13], m[14]); { const double q = hypot2(m[8], m[10]), l = q > 0 ? q : 1; fwd = V3(-m[8] / l, 0, -m[10] / l); right = V3(-fwd.z, 0, fwd.x); } if (!desk.running()) return;
-	Desk::Dials d; d.rubTop = arm; move(dt, cam.m, d); if (d.rubTop < 100) d.rubTop = 1500; d.cover = cover; d.ear = ear; d.right = V3(m[0], m[1], m[2]); const double big = zone == "hall" ? 1 : zone == "bay" ? 0.7 : zone == "corr" ? 0.32 : 0.12; d.hall = big; d.room = 1 - big * 0.75; deaf *= std::exp(-dt * 0.42); d.deaf = clamp(deaf, 0, 1); d.volume = 0.9 * volume;
+	Desk::Dials d; d.rubTop = arm; move(dt, cam.m, d); if (d.rubTop < 100) d.rubTop = 1500; d.cover = cover; d.ear = ear; d.right = V3(m[0], m[1], m[2]); const int at = zone == "hall" ? 0 : zone == "bay" ? 1 : zone == "corr" ? 2 : 3; for (int i = 0; i < 4; i++) d.echo[i] = i == at; d.echo[0] = at == 0 ? 1 : at == 1 ? 0.3 : at == 2 ? 0.22 : 0.08; // the hall is heard through every door deaf *= std::exp(-dt * 0.42); d.deaf = clamp(deaf, 0, 1); d.volume = 0.9 * volume;
 	if (lamp) { const V3 q = *lamp - ear; const double l = std::max(0.01, q.len()); d.buzz = 0.05 * 0.8 / (0.8 + 1.8 * (std::max(l, 0.8) - 0.8)); d.buzzPan = clamp(std::asin(clamp(q.dot(d.right) / l, -1, 1)) / (PI / 2), -1, 1); } desk.set(d);
 	if ((nextDrip -= dt) < 0) { nextDrip = r(1.2, 5.5); if (luck.next() < 0.4) { Snd o = snd(0.3, 1.4); const double x = r(-9, 9); o.pos = V3(cam.p.x + x, 0.3, cam.p.z + r(-9, 9)); play("drip", o); } }
 }
