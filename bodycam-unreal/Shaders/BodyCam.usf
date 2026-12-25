@@ -26,11 +26,24 @@ float3 shade(float2 uv) {
 	float3 c = Scene.SampleLevel(Smooth, saturate(float2(uv.x, 1.0 - uv.y)) * SceneRect.xy + SceneRect.zw, 0).rgb * View.OneOverPreExposure;
 	return min(-min(-c, 0.0), 60.0); // one pixel that is not a number would spread through everything
 }
+// The lens is fixed: sharp from about a metre on, softer the nearer something comes. For a 2.8 mm lens at f/2 on a third of an inch that is about fourteen
+// pixels at a hand's width from the glass and two at arm's length. `far` in centimetres, the answer is a radius in pixels.
+float softAt(float far) { return clamp(78.0 * (1.0 / max(far, 4.0) - 0.0105), 0.0, 11.0) * OutSize.y / 1080.0; }
+float3 closeUp(float2 uv, float2 raw, float far, float2 fc) {
+	float3 own = shade(uv); float mine = softAt(far), big = mine; const float2 q[4] = { float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7) };
+	for (int k = 0; k < 4; k++) big = max(big, softAt(ConvertFromDeviceZ(deviceZ(raw + q[k] * 8.0 * OutSize.y / 1080.0 * OutSize.zw)))); if (big < 0.7) return own;
+	float turn = ign(fc + 5.588238 * float(View.StateFrameIndexMod8)) * 6.2831853, all = 0.0, behind = 0.0; float3 sum = 0, back = 0;
+	for (int i = 0; i < 22; i++) {
+		float a = turn + 2.3999632 * i, d = big * sqrt((i + 0.5) / 22.0); float2 off = float2(cos(a), sin(a)) * d * OutSize.zw; float c = softAt(ConvertFromDeviceZ(deviceZ(raw + off)));
+		if (mine > c + 0.7) { back += min(shade(uv + off), 24.0); behind += 1.0; } if (c < max(d, 0.5)) continue; float w = big * big / (c * c) / 22.0; sum += min(shade(uv + off), 24.0) * w; all += w; // what is out of focus spreads over what is behind it, never the other way round
+	}
+	return sum / max(all, 1.0) + (behind > 0.5 ? back / max(behind, 1.0) : own) * (1.0 - min(all, 1.0)); // and its own edge lets some of that through
+}
 void SensorPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float z = deviceZ(vUv), far = ConvertFromDeviceZ(z); float2 was; before(vUv, z, was);
 	// The gun and the hands move with the camera. Rows are read one after another, so a picture that moves leans, and one that shakes wobbles.
 	float2 vel = (vUv - was) * smoothstep(78.0, 140.0, far); float lag = length(vel);
-	o = float4(shade(vUv + vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll), 1.0);
+	float2 at = vUv + vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll; o = float4(Real > 0.5 ? closeUp(at, vUv, far, fc) : shade(at), 1.0);
 	o.rgb *= 1.0 + Real * Mains.x * sin(6.2831853 * (Mains.y + vUv.y * Mains.z));
 }
 
