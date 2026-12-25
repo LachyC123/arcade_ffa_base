@@ -52,7 +52,7 @@ struct FHaldenHost : hw::Host
 struct AHaldenDirector::FInside
 {
 	FHaldenHost Host; hw::Audio Audio; hw::Air Fx; hw::Rules Game{ Host, Audio, Fx }; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
-	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Shots = 0, ShotAt = -1; // of the match that photographs itself
+	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Flashes = 0, ShotAt = -1; // of the match that photographs itself
 	struct FDriver { size_t K = 0, At = 0; int32 Goal = -1, N = 0; hw::World::Path Way; } Driver; hw::Input Drive(); void Beside(); hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
 	TArray<uint8> Grid; double GX = 0, GY = 0, DX = 1, DY = 1; int32 NX = 0, NY = 0;
@@ -288,7 +288,7 @@ void AHaldenDirector::Tour(float Dt)
 }
 
 // ------------------------------------------------------------------ a match that plays itself, for looking at the soldiers: you stand where you start and see it through, first your own camera, then theirs
-void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->bMark = false; In->Shots = 0; In->ShotAt = -1; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; }
+void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->bMark = false; In->Flashes = 0; In->ShotAt = -1; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; }
 /** Somebody at the controls while nobody is: walks from place to place, aims at who comes into view, fires, reloads. Only here; the others in the match think for themselves as always. */
 hw::Input AHaldenDirector::FInside::Drive()
 {
@@ -310,8 +310,8 @@ void AHaldenDirector::Watch(float Dt)
 {
 	FInside& I = *In; if (I.bStart) { I.bStart = false; FHaldenDesk& D = I.Desk; const FHaldenDesk Was = D; D.Size = 5; D.Target = 2; D.bBomb = false; Press(FHaldenDesk::Go); D.Size = Was.Size; D.Target = Was.Target; D.bBomb = Was.bBomb; I.Player->setTorch(true, true); } // one frame after the picture of the menu
 	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) return;
-	auto Shoot = [&](const TCHAR* Part) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("shot%d_%s.png"), I.Shots, Part), true, false); }; // a shot from close by: the flash itself, right after it, and what hangs in the air
-	if (I.ShotAt >= 0) { I.ShotAt++; if (I.ShotAt == 2) Shoot(TEXT("b")); else if (I.ShotAt == 14) { Shoot(TEXT("c")); I.ShotAt = -1; I.Shots++; } } else if (I.Shots < 5 && I.WatchAt > 1 && I.WatchT > -1.2 && I.WatchT < -0.7 && !I.Player->dead && !I.bMark && I.Fx.lampK > 0 && (I.Fx.lamp - I.Game.cam.p).len() < (I.Close ? 5.0 : 2.2)) { I.ShotAt = 0; Shoot(I.Close ? TEXT("a_beside") : TEXT("a")); }
+	auto Shoot = [&](const TCHAR* Part) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("shot%d_%s.png"), I.Flashes, Part), true, false); }; // a shot from close by: the flash itself, right after it, and what hangs in the air
+	if (I.ShotAt >= 0) { I.ShotAt++; if (I.ShotAt == 2) Shoot(TEXT("b")); else if (I.ShotAt == 14) { Shoot(TEXT("c")); I.ShotAt = -1; I.Flashes++; } } else if (I.Flashes < 5 && I.WatchAt > 1 && I.WatchT > -1.2 && I.WatchT < -0.7 && !I.Player->dead && !I.bMark && I.Fx.lampK > 0 && (I.Fx.lamp - I.Game.cam.p).len() < (I.Close ? 5.0 : 2.2)) { I.ShotAt = 0; Shoot(I.Close ? TEXT("a_beside") : TEXT("a")); }
 	I.WatchT += Dt; if (I.WatchT > -1.3) { I.Took += Dt; I.Drawn++; } if (I.WatchT < 0) return; // the first half second after a picture is the picture being written, not the game
 	I.WatchT = I.WatchAt == 0 ? -5.0 : -1.8;
 	const TCHAR* What = I.Desk.Page == FHaldenDesk::Title ? TEXT("title") : I.bMark ? TEXT("mark") : I.Close ? TEXT("beside") : I.Player->dead ? TEXT("theirs") : TEXT("own"); UE_LOG(LogHalden, Display, TEXT("Watch %02d, %s: %.1f frames a second, %d people; graphics card %.1f ms"), I.WatchAt, What, I.Drawn / FMath::Max(I.Took, 0.001), int32(I.Game.crowd.size()), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0;
