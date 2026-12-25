@@ -129,7 +129,7 @@ def make_layers():
     pins['AntiTile'] = g.scalar('AntiTile', 1); pins['Joints'] = g.scalar('Joints', 0); pins['Backs'] = g.scalar('Backs', 0)
     for i in range(8): pins[f'R{i}'] = g.shared(f'Ring{i}')
     tx = ', '.join(f'{k}, {k}Sampler' for k in ('A', 'An', 'Ar', 'B', 'Bn', 'Br', 'C', 'Noise', 'Mask', 'Paint'))
-    work = 'float4 rings[8] = { ' + ', '.join(f'R{i}' for i in range(8)) + ' }; ' + f'hwKept = hwLayers(Parameters, hwPlace(Parameters), UV0, Far * 0.01, {tx}, float4(Scale, Scalew), TintA, TintB, TintC, float4(Blend, Blendw), float4(Extra, Extraw), AntiTile, Joints, float4(Rect, Rectw), rings); if (Parameters.TwoSidedSign < 0 && Backs < 0.5) { hwKept.color = 0; hwKept.rough = 1; hwKept.spec = 0; }'
+    work = 'float4 rings[8] = { ' + ', '.join(f'R{i}' for i in range(8)) + ' }; ' + f'hwKept = hwLayers(Parameters, hwPlace(Parameters), UV0, Far * 0.01, {tx}, float4(Scale, Scalew), TintA, TintB, TintC, float4(Blend, Blendw), float4(Extra, Extraw), AntiTile, Joints, float4(Rect, Rectw), rings);' + ' if (Parameters.TwoSidedSign < 0 && Backs < 0.5) { hwKept.color = 0; hwKept.rough = 1; hwKept.spec = 0; }'
     g.look(work, pins, f'hwKept.color * Baked * lerp({ROOM}, hwBaked(Texture2DSample(LM, LMSampler, UV1).rgb), UseLM)', shade=False, extra={'UV1': g.node('TextureCoordinate', coordinate_index=1), 'LM': g.picture('LM', 'T_LM_hall', 'data'), 'UseLM': g.scalar('UseLM', 0), **g.room()}); g.done()
 
 def make_thing(name, moves=False, **kw):
