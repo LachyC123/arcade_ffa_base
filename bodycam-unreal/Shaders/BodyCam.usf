@@ -33,13 +33,15 @@ float softAt(float far) { return clamp(78.0 * (1.0 / max(far, 4.0) - 0.0105), 0.
 float4 Sight; float4 SightIn; // where that glass is in the picture and how much of it is lit, and as a matrix how far out a place is on it: 1 is its edge
 float through(float2 uv) { float2 q = uv - Sight.xy; return Sight.z * (1.0 - smoothstep(0.91, 0.99, length(float2(dot(q, SightIn.xy), dot(q, SightIn.zw))))); }
 float softFor(float2 uv, float far) { return softAt(far) * (1.0 - through(uv)); }
+// What moves with the camera (the gun, the hands) stays where it is while the room behind it leans, so what is seen of the room must not be fetched from where the gun is: that would draw the gun's edge a second time beside it.
+float held(float2 uv) { return 1.0 - smoothstep(78.0, 140.0, ConvertFromDeviceZ(deviceZ(uv))); }
 float3 closeUp(float2 uv, float2 raw, float far, float2 fc) {
 	float3 own = shade(uv); float mine = softFor(raw, far), big = mine; const float2 q[4] = { float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7) };
 	for (int k = 0; k < 4; k++) { float2 n = raw + q[k] * 8.0 * OutSize.y / 1080.0 * OutSize.zw; big = max(big, softFor(n, ConvertFromDeviceZ(deviceZ(n)))); } if (big < 0.7) return own;
 	float turn = ign(fc + 5.588238 * float(View.StateFrameIndexMod8)) * 6.2831853, all = 0.0, behind = 0.0; float3 sum = 0, back = 0;
 	for (int i = 0; i < 22; i++) {
 		float a = turn + 2.3999632 * i, d = big * sqrt((i + 0.5) / 22.0); float2 off = float2(cos(a), sin(a)) * d * OutSize.zw; float c = softFor(raw + off, ConvertFromDeviceZ(deviceZ(raw + off)));
-		if (mine > c + 0.7) { back += min(shade(uv + off), 24.0); behind += 1.0; } if (c < max(d, 0.5)) continue; float w = big * big / (c * c) / 22.0; sum += min(shade(uv + off), 24.0) * w; all += w; // what is out of focus spreads over what is behind it, never the other way round
+		if (mine > c + 0.7) { back += min(shade(uv + off), 24.0); behind += 1.0; } if (c < max(d, 0.5)) continue; float w = big * big / (c * c) / 22.0; sum += min(shade(raw + off), 24.0) * w; all += w; // what is out of focus spreads over what is behind it, never the other way round
 	}
 	return sum / max(all, 1.0) + (behind > 0.5 ? back / max(behind, 1.0) : own) * (1.0 - min(all, 1.0)); // and its own edge lets some of that through
 }
@@ -47,7 +49,9 @@ void SensorPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float z = deviceZ(vUv), far = ConvertFromDeviceZ(z); float2 was; before(vUv, z, was);
 	// The gun and the hands move with the camera. Rows are read one after another, so a picture that moves leans, and one that shakes wobbles.
 	float2 vel = (vUv - was) * smoothstep(78.0, 140.0, far); float lag = length(vel);
-	float2 at = vUv + vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll; o = float4(Real > 0.5 ? closeUp(at, vUv, far, fc) : shade(at), 1.0);
+	float2 lean = vel * (lag > 0.12 ? 0.12 / lag : 1.0) * (vUv.y - 0.5) * Roll, at = vUv + lean;
+	if (Real > 0.5 && dot(lean, lean) > 1e-8) { float2 e = 1.5 * OutSize.zw; float near = max(max(held(at + e), held(at - e)), max(held(at + float2(e.x, -e.y)), held(at + float2(-e.x, e.y)))); at = vUv + lean * (1.0 - near); }
+	o = float4(Real > 0.5 ? closeUp(at, vUv, far, fc) : shade(at), 1.0);
 	o.rgb *= 1.0 + Real * Mains.x * sin(6.2831853 * (Mains.y + vUv.y * Mains.z));
 }
 
