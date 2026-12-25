@@ -81,7 +81,7 @@ public:
 				if (L.f > L.hi || L.f < L.lo) { L.f = clamp(L.f, L.lo, L.hi); double v = std::abs(L.om); if (v > 0.5) bang(L, v); L.om *= v > 0.9 ? -0.26 : 0; }
 				else if (a * L.f <= 0 && a != 0 && !(L.free > 0)) { if (std::abs(L.om) < 1.15) { double v = std::abs(L.om); L.f = 0; L.om = 0; L.shut = true; g.audio.play("doorshut", {.gain = 0.55 + v * 0.5, .pos = point(L, L.w - 0.05, 1.02, 1), .wet = 0.8}); } else { L.om *= 0.72; g.audio.play("knock", {.gain = 0.5, .pos = point(L, L.w - 0.05, 1.02, 1), .wet = 0.8, .rate = 0.8}); } }
 			}
-			if (L.f != was) place(L); if (L.shut) place(L, true);
+			if (L.f != was) { place(L); g.host.sweep(L); } if (L.shut) place(L, true);
 			double v = std::abs(L.f - was) / dt; L.creak -= dt; if (v > 0.22 && L.creak < 0) { L.creak = rand(0.45, 0.8) / clamp(0.6 + v * 0.25, 0.7, 1.5); g.audio.play("doorcreak", {.gain = clamp(0.30 + v * 0.30, 0.3, 1.1) * L.voice, .pos = {L.x, 1.4, -L.y}, .wet = 0.9, .rate = L.pitch * clamp(0.80 + v * 0.13, 0.8, 1.35)}); if (L.by) g.noise({L.x, 1, -L.y}, 5 + v * 1.5, "step", L.by); } // the hinges complain at the speed they are turned, some more than others
 		}
 	}

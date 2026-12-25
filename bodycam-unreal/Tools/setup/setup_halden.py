@@ -177,6 +177,9 @@ def make_broken():
 def make_rest():
     clear = dict(blend_mode=enum('BlendMode', 'BLEND_TRANSLUCENT'), two_sided=True); S = L['to_sun']; sun = f'float3({S[0]:.5f}, {-S[1]:.5f}, {S[2]:.5f})'
     g = Graph('M_Glass', shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), **clear); a = g.code(f'return hwPane(hwPlace(Parameters), -Parameters.CameraVector, {sun}, Noise, NoiseSampler);', 'CMOT_FLOAT4', {'Noise': g.picture('Noise', 'T_Noise', 'data')}); g.out(g.part(a, 'rgb'), 'MP_EMISSIVE_COLOR'); g.out(g.part(a, 'a'), 'MP_OPACITY'); g.done()
+    g = Graph('M_Cracks', shading_model=enum('MaterialShadingModel', 'MSM_UNLIT'), **clear); t = g.sample('D', 'T_Cracks', 'cutout'); g.out(g.code(f'return hwPane(hwPlace(Parameters), -Parameters.CameraVector, {sun}, Noise, NoiseSampler).rgb * (0.55 + 0.75 * T.r);', 'CMOT_FLOAT3', {'Noise': g.picture('Noise', 'T_Noise', 'data'), 'T': (t, 'RGB')}), 'MP_EMISSIVE_COLOR'); g.out((t, 'A'), 'MP_OPACITY'); g.done('used_with_instanced_static_meshes')
+    g = Graph('M_Shard', translucency_lighting_mode=enum('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING'), **clear); a = g.code('return hwShard(Parameters, UV0, Noise, NoiseSampler);', 'CMOT_FLOAT4', {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Noise': g.picture('Noise', 'T_Noise', 'data')})
+    g.out(g.part(a, 'rgb'), 'MP_BASE_COLOR'); g.out(g.part(a, 'a'), 'MP_OPACITY'); g.out(g.node('Constant', r=.09), 'MP_ROUGHNESS'); g.out(g.node('Constant', r=0), 'MP_METALLIC'); g.done()  # what has broken out of a window
     g = Graph('M_PropGlass', translucency_lighting_mode=enum('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING'), **clear)
     for v, p in ((.12, 'MP_ROUGHNESS'), (.28, 'MP_OPACITY'), (0, 'MP_METALLIC')): g.out(g.node('Constant', r=v), p)
     g.out(g.node('Constant3Vector', constant=unreal.LinearColor(.275, .296, .262, 1)), 'MP_BASE_COLOR'); g.done()
@@ -266,7 +269,7 @@ def job_pictures():
                 else: j.append((f'{PH}/{n}.jpg', n, kind, kind == 'normal'))
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
-    j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Holes', 'color'), ('T_Blood', 'data'))]
+    j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Holes', 'color'), ('T_Blood', 'data'), ('T_Cracks', 'cutout'), ('T_JobCard', 'color'))]
     for n, part, cloths in WORN:
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
     pictures(j)
@@ -284,6 +287,7 @@ def job_materials():
     for n, part, cloths in WORN:
         for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', None, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
     instance('MI_Pistol', 'M_Prop', {'Dusty': 0}, {'Tint': (.7, .7, .7, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
+    instance('MI_JobCard', 'M_ThingMoves', {'Rough': .93, 'Metal': 0, 'Bump': 0, 'Chips': 0, 'Dusty': 0}, None, {'D': 'T_JobCard'})
     for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})
     for n, (c, rough, metal, glow) in LOOSE.items(): instance('MI_X_' + n, 'M_Thing', {'Rough': rough, 'Metal': metal, 'Glow': glow}, {'Tint': (*c, 1)})
     EAL.save_directory(GAME + '/Mat', only_if_is_dirty=True); say('material instances written')
@@ -441,7 +445,7 @@ def job_map():
 
 def job_data():
     """What a packaged game has to carry along."""
-    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'gun/pistol.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
+    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', 'gun/pistol.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')

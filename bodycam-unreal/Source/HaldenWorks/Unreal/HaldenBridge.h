@@ -15,6 +15,7 @@
 #pragma push_macro("E")
 #include "Core/HwRules.h"
 #include "Core/HwMixer.h"
+#include "Core/HwLoose.h"
 #pragma pop_macro("E")
 #pragma pop_macro("interface")
 #pragma pop_macro("TEXT")

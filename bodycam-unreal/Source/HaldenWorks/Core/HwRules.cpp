@@ -2,7 +2,7 @@
 namespace hw {
 Rules::~Rules() { match.reset(); }
 void Rules::open(const Match::Setup& s) { match.reset(); crowd.clear(); clearTimers(); tidy(); hud = Hud(); shots = 0; distance = 0; cutting.reset(); reboot(0); pipe.dazed = 0; me->contact = false; me->team = "blue"; me->calledIn = true; match = std::make_unique<Match>(*this, s); match->begin(); }
-void Rules::tidy() { if (doors) doors->reset(); fx.tidy(); }
+void Rules::tidy() { host.tidy(); if (doors) doors->reset(); fx.tidy(); }
 /** Black for a moment, then the next clip. */
 void Rules::cut() { cutting = Cut{0.24, true}; audio.play("click", {.gain = 0.5, .wet = 0}); }
 void Rules::noise(const V3& p, double radius, const char* kind, Person* src) { const bool shot = !std::strcmp(kind, "shot"); for (Person* x : crowd) { if (x == src || x->down) continue; Soldier* h = soldier(x); const double d = h->pos.dist(p); if (d < radius * (shot || world.clear({p.x, 1.5, p.z}, h->eye) ? 1 : 0.55)) h->hear(p, kind, d, src); } }

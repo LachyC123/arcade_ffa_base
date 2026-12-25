@@ -20,7 +20,7 @@ Puff& Air::puff(const V3& p, const V3& v, const PuffO& o) {
 }
 
 double Air::muzzle(const V3& pos, const Q4& q, bool own) {
-	const V3 dir = q * V3(1, 0, 0);
+	const V3 dir = q * V3(1, 0, 0); if (g && pos.y < 1.1) g->host.gust(pos.with(dir, 0.5), 1.1, 1.2);
 	// The burn lasts a millisecond or two, but a small sensor soaks it up for as long as its shutter is open.
 	// Mostly it catches a short ragged burst, once in a while the whole ball of gas, and now and then it falls between two pictures.
 	const bool seen = rnd() < 0.90; const double gentle = soft ? 0.12 : 1, luck = rnd(), big = luck < 0.6 ? rand(0.30, 0.46) : luck < 0.9 ? rand(0.50, 0.72) : rand(0.95, 1.25), power = (seen ? rand(0.75, 1.1) * (0.72 + 0.42 * big) : rand(0.05, 0.2)) * gentle;
@@ -96,6 +96,7 @@ void Air::water(double dt) {
 void Air::tidy() { for (Puff& p : puffs) p.life = 0; clearBlood(); }
 /** A device going off: one white frame, then a room full of dust. */
 void Air::blast(const V3& p) {
+	if (g) { g->host.gust(p, 9, 6); g->host.blast(p); if (g->doors) g->doors->blast(p); }
 	lamp = {p.x, 1.1, p.z}; lampK = 900; lt = 0.05; Flash& f = flashes[0]; f.t = 0.05; f.k = 0; for (int i = 0; i < 3; i++) { Flash::Part& o = f.m[i]; o.on = i == 1; o.p = p; o.d = {0, 1, 0}; o.sx = 1.5; o.sy = 4.5; o.seed = rnd() * 7; o.heat = 1.6; }
 	for (int i = 0; i < 46; i++) { const double an = rand(6.283), e = rand(0.05, 1), v = rand(3, 15); const V3 at = p + jitter(-0.2, 0.2, 0, 0.3, -0.2, 0.2); puff({at, {std::cos(an) * v * (1 - e * 0.4), e * v * 0.6, std::sin(an) * v * (1 - e * 0.4)}, {.size = rand(0.4, 1.0), .grow = rand(1.4, 3.4), .life = rand(2.6, 6), .a = rand(0.3, 0.6), .c = i % 3 ? V3(0.62, 0.58, 0.52) : V3(0.16, 0.15, 0.14), .drag = 2.8, .lift = 0.18}}); }
 	for (int i = 0; i < 70; i++) { const V3 v = jitter(-9, 9, 1, 10, -9, 9); bit({p, v, 30, rand(0.8, 2.6)}); }

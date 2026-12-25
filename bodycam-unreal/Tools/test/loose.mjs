@@ -1,0 +1,33 @@
+// Cans, chairs, dropped guns, windows and job cards: the web game's own Loose, Doors.shove and Papers against HwLoose. Things have the corners the web game measured, and a box for a skin.
+import { readFileSync } from 'node:fs';
+import { THREE, done, put, seed } from './lib.mjs';
+import { V, building, note } from './stage.mjs';
+const ctx = new Proxy({}, { get: (_, k) => (/Gradient/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: () => true }); globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+const { Loose } = await import('../../../bodycam/src/loose.js'), { Papers } = await import('../../../bodycam/src/paper.js'), { Doors } = await import('../../../bodycam/src/doors.js'), J = JSON.parse(readFileSync(new URL('../../Import/data/loose.json', import.meta.url))), Q = (q) => new THREE.Quaternion(...q).normalize();
+const w = building(); w.castAlone = () => {}; w.sunDir = V(0, 1, 0); w.dynamic = (m) => m;
+w.raycast = (o, d, far) => { // the same boxes as World::boxRay
+  let t = far, n = null; if (d.y < -1e-9) { const f = -o.y / d.y; if (f < t) { t = f; n = V(0, 1, 0); } }
+  for (const b of w.boxes) { const px = o.x - b.x, py = -o.z - b.y, P = [px * b.c + py * b.s, -px * b.s + py * b.c, o.y], D = [d.x * b.c - d.z * b.s, -d.x * b.s - d.z * b.c, d.y], lo = [-b.hx, -b.hy, b.z0], hi = [b.hx, b.hy, b.z1]; let t0 = 0, t1 = t, ax = -1, out = false; for (let i = 0; i < 3 && !out; i++) { if (Math.abs(D[i]) < 1e-9) { out = P[i] < lo[i] || P[i] > hi[i]; continue; } let q0 = (lo[i] - P[i]) / D[i], q1 = (hi[i] - P[i]) / D[i]; if (q0 > q1) [q0, q1] = [q1, q0]; if (q0 > t0) { t0 = q0; ax = i; } t1 = Math.min(t1, q1); if (t0 > t1) out = true; } if (out || ax < 0) continue; const g = D[ax] > 0 ? -1 : 1, nu = ax === 0 ? g : 0, nv = ax === 1 ? g : 0; t = t0; n = V(nu * b.c - nv * b.s, ax === 2 ? g : 0, -(nu * b.s + nv * b.c)); }
+  return n ? { point: o.clone().addScaledVector(d, t), normal: n, distance: t } : null;
+};
+const audio = { play: (k, o = {}) => note('snd_' + k, o.gain ?? 1, o.pos ? V(o.pos.x, o.pos.y, o.pos.z) : V(), o.wet ?? 0.35, o.delay ?? 0, o.rate ?? 1, o.lp ?? 0, o.carry ?? 1, 0) }, fx = { now: 0, puff: (p, v, o) => note('puff', p, v, o.size, o.grow, o.life, o.a, o.drag, o.lift || 0), lightAt: (p, o) => o.set(1, 1, 1) };
+const f64 = (a) => new THREE.BufferAttribute(new Float64Array(a), 3), block = (h, mid) => { const g = new THREE.BoxGeometry(2, 2, 2).toNonIndexed(), P = g.attributes.position, a = []; for (let i = 0; i < P.count; i++) a.push(P.getX(i) * h[0] + mid[0], P.getY(i) * h[1] + mid[1], P.getZ(i) * h[2] + mid[2]); const o = new THREE.BufferGeometry(); o.setAttribute('position', f64(a)); return new THREE.Mesh(o, new THREE.MeshBasicMaterial({ side: 2 })); };
+{ const g = new THREE.BufferGeometry(), a = J.panes.flatMap((p) => p.t); g.setAttribute('position', f64(a)); g.setIndex(Array.from({ length: a.length / 3 }, (_, i) => i)); w.glassMesh = new THREE.Mesh(g); } const T = new Loose(w, fx, audio); w.scene.updateMatrixWorld();
+const wear = (o, S) => { o.pts = S.pts.map((x) => V(...x)); o.at = o.pts.map(() => V()); o.h.set(...S.h); o.rad = S.rad; const { x, y, z } = o.h, k = 3 / o.m; o.inv.set(k / (y * y + z * z + 1e-5), k / (x * x + z * z + 1e-5), k / (x * x + y * y + 1e-5)); };
+for (const S of J.things) { const m = block(S.h, [0, 0, 0]); m.matrixAutoUpdate = false; m.matrix.compose(V(...S.p), Q(S.q), V(1, 1, 1)); T.add({ name: S.n, meshes: [m], rot: Q(S.q) }); const o = T.all.at(-1); o.p.set(...S.p); o.p0.copy(o.p); wear(o, S); o.box = w.boxes.find((B) => Math.hypot(B.x - o.p.x, B.y + o.p.z) < 0.09 && B.z1 > o.p.y - o.h.y * 0.5 && B.z0 < o.p.y && B.z1 < o.p.y + o.h.y + o.h.z + 0.1 && Math.max(B.hx, B.hy) < o.rad * 1.15) || null; put('box', o.box ? 1 : 0); }
+seed(3); const papers = new Papers(w, 8); papers.list.forEach((s, i) => { s.o.rotation.y = i * 0.7; s.k = i * 0.9; }); papers.t = 12;
+const drop = (gun, p, q, v) => { const S = gun ? J.gun : J.mag, m = block(S.h, S.mid); m.position.copy(p); m.quaternion.copy(q); m.updateMatrixWorld(true); const o = T.drop(m, v, gun); wear(o, S); };
+const runner = { pos: V(), vel: V() }, rag = { p: Array.from({ length: 15 }, () => V()), o: Array.from({ length: 15 }, () => V()), done: false }; let dt = 1 / 60; seed(5);
+const N = +(process.argv[2] || 1500); for (let i = 0; i < N; i++) {
+  dt = i % 5 === 2 ? 1 / 40 : 1 / 60; const k = Math.floor(i / 12) % 83, x = T.all[k], a = i * 0.37;
+  if (i % 4 === 0) { runner.vel.set(Math.cos(a * 0.1) * 3.4, 0, Math.sin(a * 0.1) * 3.4); runner.pos.copy(x.p).setY(0).addScaledVector(runner.vel, -0.05); put(`drag${i}`, T.walk(runner.pos, runner.vel, dt)); }
+  if (i % 12 === 5) { const o = x.p.clone().add(V(Math.cos(a) * 2, 0.7, Math.sin(a) * 2)), d = x.p.clone().addScaledVector(V(0, x.h.y, 0), 0.2).sub(o).normalize(), h = T.shot(o, d, 20); put(`shot${i}`, h ? h.t : -1, h ? h.normal : V()); if (h) T.strike(h, d); }
+  if (i % 50 === 9) drop(i % 100 === 9, V(4 + (i % 700) * 0.02, 1.2, -12 - (i % 900) * 0.015), new THREE.Quaternion().setFromEuler(new THREE.Euler(a, a * 2, 0.3)), V(Math.cos(a), 0.5, Math.sin(a)));
+  if (i % 90 > 60) { const y = T.all[(k + 20) % 83]; rag.p.forEach((p, j) => { rag.o[j].copy(p); p.set(y.p.x + Math.cos(j) * 0.2, 1.2 - ((i % 30) / 30) * 1.1 + j * 0.02, y.p.z + Math.sin(j) * 0.2); }); T.fall(rag, dt); }
+  if (i % 40 === 11) { const L = { x: x.p.x - 0.4, y: -x.p.z, w: 0.9, vc: 0, c: 1, s: 0, om: i % 80 === 11 ? 4 : -4, S: 1 }; Doors.prototype.shove.call({ g: { things: T } }, L, dt); put(`leaf${i}`, L.om); }
+  if (i % 9 === 3) { const p = T.panes.list[(i * 7) % T.panes.list.length], at = p.B.getCenter(V()), n = V(p.ax === 'x' ? 1 : 0.2, 0.05, p.ax === 'x' ? 0.2 : 1).normalize().multiplyScalar(i % 2 ? 1 : -1); T.panes.cross(at.clone().addScaledVector(n, -3), n, 3.5); }
+  if (i === 400 || i === 1300) { const p = i === 400 ? V(12, 0.4, -22) : V(5, 0.4, -14); papers.push(p, 9, 6); T.blast(p); } if (i === 900) T.reset(); if (i % 60 === 20) papers.push(V(6.4, 0.6, -12.2), 1.1, 1.2);
+  fx.now += dt; T.update(dt); T.dropped.forEach((o) => o.obj.updateMatrixWorld(true)); const s = papers.list[i % 8].o.position; papers.update(dt, [{ pos: i % 100 < 10 ? V(s.x + 0.2, 0, s.z) : V(-50, 0, 0), vel: V(3, 0, 1) }]);
+  if (i % 12 === 0) { T.all.forEach((o, j) => { if (o.moved) put(`thing${i}.${j}`, o.p, o.q); }); put(`awake${i}`, T.awake.length, T.all.length); papers.list.forEach((o, j) => put(`paper${i}.${j}`, o.o.position, o.o.quaternion)); const P = T.panes; put(`glass${i}`, P.list.filter((p) => p.gone).length, P.stayN); P.bits.forEach((o, j) => { if (o.on) put(`shard${i}.${j}`, o.p, o.q); }); }
+}
+done();

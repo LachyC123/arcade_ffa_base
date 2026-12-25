@@ -138,5 +138,10 @@ float4 hwPane(float3 p, float3 view, float3 sun, HW_T Noise, HW_S Ns) {
 	float2 q = float2(p.x + p.y, p.z); float4 a = Texture2DSample(Noise, Ns, q * 0.45), b = Texture2DSample(Noise, Ns, float2(q.x * 2.3, q.y * 0.21)); float pane = Texture2DSample(Noise, Ns, floor(q * float2(1.39, 1.35)) * 0.173).b, dirt = clamp(a.r * 0.75 + b.g * 0.45 - 0.38 + pane * 0.35, 0.06, 0.92), f = pow(max(dot(view, sun), 0.0), 6.0);
 	return float4(lerp(float3(0.62, 0.68, 0.66), float3(1.0, 0.94, 0.82), f) * (0.75 + 3.2 * f), dirt * 0.82);
 }
+/** Broken glass: clear and grey-green, with the dirt of its window, brighter towards the rim of what you see of it. uv.x is 1 on the broken edge, where you look into the glass along its length. */
+float4 hwShard(FMaterialPixelParameters Q, float2 uv, HW_T Noise, HW_S Ns) {
+	float4 a = Texture2DSample(Noise, Ns, float2(uv.y * 7.0, uv.y * 3.0) + hwPlace(Q).xy * 0.05); float dirt = saturate(0.10 + a.r * 0.55), slant = pow(1.0 - saturate(abs(dot(Q.CameraVector, Q.WorldNormal))), 4.0);
+	return uv.x > 0.5 ? float4(0.20, 0.37, 0.30, 0.82) : float4(lerp(float3(0.20, 0.25, 0.23), float3(0.40, 0.36, 0.29), dirt), saturate(0.10 + dirt * 0.42 + slant * 0.5));
+}
 /** The sky outside. d: the way you look. */
 float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); return pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; }

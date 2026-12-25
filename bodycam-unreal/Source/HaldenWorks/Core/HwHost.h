@@ -5,7 +5,7 @@
 #pragma once
 #include "HwMath.h"
 namespace hw {
-class Ragdoll; struct Person;
+class Ragdoll; struct Person; struct Leaf;
 /** One sound. `pos` left alone means it is on the body that wears the camera. `body` sends it through the case of the camera instead of the air. */
 struct Snd { double gain = 1; V3 pos{1e9, 0, 0}; double wet = 0.35, delay = 0, rate = 1, lp = 0, carry = 1; bool body = false; bool placed() const { return pos.x < 1e8; } };
 struct Audio {
@@ -63,6 +63,11 @@ struct Host {
 	/** A gun or a magazine is let go of, and lies where it ends up. `what`: "gun" or "mag". */
 	virtual int drop(const char* what, const M4& at, const V3& vel) { (void)what; (void)at; (void)vel; return -1; }
 	virtual bool where(int id, M4& at) { (void)id; (void)at; return false; }
-	virtual void lift(int id) { (void)id; }
+	/** Moving air close to the floor: a shot, a device going off. */
+	virtual void gust(const V3& p, double reach, double speed) { (void)p; (void)reach; (void)speed; }
+	/** A door sweeps along what lies in its way. */
+	virtual void sweep(Leaf& L) { (void)L; }
+	/** Between rounds: everything back on its shelf, every pane back in its frame. */
+	virtual void tidy() {}
 };
 } // namespace hw
