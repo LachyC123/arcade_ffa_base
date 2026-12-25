@@ -13,6 +13,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "AssetCompilingManager.h"
+#include "ContentStreaming.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -182,7 +183,7 @@ void AHaldenDirector::BeginPlay()
 	In->bReady = true; In->Desk.Load(); for (int32 i = 0; i < 5; i++) In->Desk.Unit += TEXT("0123456789ABCDEF")[FMath::RandRange(0, 15)]; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetViewTarget(this); AddTickPrerequisiteActor(PC); }
 	const TCHAR* Line = FCommandLine::Get(); const bool bTour = FParse::Param(Line, TEXT("HaldenTour")), bWatch = FParse::Param(Line, TEXT("HaldenWatch"));
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && !bTour) { SAssignNew(In->Sheet, SHaldenSheet); In->Sheet->Draw = [this](FHaldenPen& P) { if (!In || !In->bReady) return; if (const APlayerController* PC = GetWorld()->GetFirstPlayerController()) { float X = -1.f, Y = -1.f; if (In->Desk.Page != FHaldenDesk::Play && PC->GetMousePosition(X, Y)) { FVector2D S; GetWorld()->GetGameViewport()->GetViewportSize(S); In->Desk.Mouse = S.X > 1 ? FVector2f(X / float(S.X) * P.W, Y / float(S.Y) * P.H) : FVector2f(-1, -1); } } In->Desk.Paint(P, In->Game); In->Desk.Hot = P.Hot; }; V->AddViewportWidgetContent(In->Sheet.ToSharedRef(), 10); }
-	Turn(FHaldenDesk::Title); Light(FParse::Param(Line, TEXT("HaldenBaked")) || (In->Desk.bBaked && !bTour)); if (bTour) StartTour(true); else if (bWatch) StartWatch(true);
+	if (GEngine) GEngine->Exec(GetWorld(), TEXT("DisableAllScreenMessages")); /* red engine warnings belong in the log, not across the picture */ Turn(FHaldenDesk::Title); Light(FParse::Param(Line, TEXT("HaldenBaked")) || (In->Desk.bBaked && !bTour)); if (bTour) StartTour(true); else if (bWatch) StartWatch(true);
 	UE_LOG(LogHalden, Display, TEXT("Halden Works is running: %d doors, %d people in the file"), (int32)In->Doors->all.size(), (int32)In->Game.people.bodies.size());
 }
 void AHaldenDirector::EndPlay(const EEndPlayReason::Type Why) { FHaldenLens Off; Off.bOn = false; FHaldenLens::Set(Off); if (Speaker) Speaker->Stop(); if (In && In->Sheet) { In->Sheet->Draw = nullptr; if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->RemoveViewportWidgetContent(In->Sheet.ToSharedRef()); } In.Reset(); Super::EndPlay(Why); }
@@ -343,7 +344,7 @@ void AHaldenDirector::Tour(float Dt)
 	I.Wait += Dt; if (I.Wait > 1.0) { I.Took += Dt; I.Drawn++; } const double Settle = I.Stop == 0 ? 12.0 : 4.0; auto Shoot = [&](const TCHAR* End) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenTour") / (S.Name + End), false, false); };
 	// From every place: with the camera of the web game, for comparing, the light itself as numbers, everything on, and with -HaldenGauge the light the web game had there.
 	static const bool bWeb = FParse::Param(FCommandLine::Get(), TEXT("HaldenGauge")); const double T = I.Wait - Settle; auto Now = [&](int32 Step, double At) { if (I.Shots != Step || T < At) return false; I.Shots++; return true; };
-	if (Now(0, 0.0)) { Shoot(TEXT(".png")); UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second; game %.1f ms, drawing orders %.1f and %.1f ms, graphics card %.1f ms"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0; }
+	if (Now(0, 0.0)) { Shoot(TEXT(".png")); { const IRenderAssetStreamingManager& T = IStreamingManager::Get().GetRenderAssetStreamingManager(); UE_LOG(LogHalden, Display, TEXT("%s: surfaces want %lld MB, room for %lld MB, too much by %lld MB"), *S.Name, (long long)(T.GetRequiredPoolSize() >> 20), (long long)(T.GetPoolSize() >> 20), (long long)(T.GetMemoryOverBudget() >> 20)); } UE_LOG(LogHalden, Display, TEXT("%s: %.1f frames a second; game %.1f ms, drawing orders %.1f and %.1f ms, graphics card %.1f ms"), *S.Name, I.Drawn / FMath::Max(I.Took, 0.001), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0; }
 	if (Now(1, 0.3)) bGauge = true; if (Now(2, 0.5)) Shoot(TEXT("_light.png")); if (Now(3, 0.8)) { bGauge = false; Real = 1.f; } if (Now(4, 2.8)) Shoot(TEXT("_real.png"));
 	if (I.Seq > 0) // a movement, a sixtieth of a second from one picture to the next whatever the computer needs for them, and every few of them kept
 	{

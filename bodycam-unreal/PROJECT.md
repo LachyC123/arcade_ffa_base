@@ -66,7 +66,7 @@ All of it comes out of what each of them sees, hears and remembers, with dice th
 Needs Windows, Unreal Engine 5.4 or newer (names were checked against 5.6, the code is built with 5.8), Visual Studio with "Desktop development with C++" and "Game development with C++", about 25 GB free. Blender is optional: with it the setup also breaks up the debris.
 
 1. Double-click `SETUP.bat`. It finds Unreal and Visual Studio, downloads 1.4 GB of free textures (Poly Haven, CC0), builds the code, fills the project and opens it. It can be run again at any time and carries on where it stopped.
-2. Press Play in the editor, or double-click `PLAY.bat` for the game alone.
+2. Press Play in the editor, or double-click `PLAY.bat` once for the game alone (it says that it is loading; with another Unreal project or a second copy open it stops and says so, because two of them fill 16 GB of memory).
 
 Never start the game with `-log`: it opens a black text window, and one click in it freezes the game until a key is pressed there. The log file is written without it.
 
