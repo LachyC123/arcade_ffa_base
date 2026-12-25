@@ -28,13 +28,14 @@ Different from the web game on purpose:
 - The camera is clipped to the chest, not held at the chin: `Pose0::vest()` in `HwPlayer.h` holds where the lens sits, how the arms reach, how far the gun wanders from the middle of the picture and how loosely the clip hangs. It trembles on its clip with steps and shots. The defaults of `Pose0` are the web game's, so the comparison tests still match to the last digit; the bots keep using the eye, not the lens.
 - The picture ends in the round, dark edge of a real lens (`barrel` in `BodyCam.usf`): black only in the corners, soft towards the sides, a little off centre. The lens also sees wider and bends more.
 - The blue side wears washed navy (`Navy` in `make_kit`), because real black cloth in this light was a hole in the picture. Your own sleeves match it.
+- The soldiers live more on their own (`Match::Setup::alive`, which the engine layer always switches on; off, everything is as in the web game). See "The soldiers" below.
 - The sky has thin haze over it; the photograph alone made every damp patch mirror deep blue.
 
 Known faults of the exported building and how they are handled, so nobody hunts for them again:
 - Window and door reveals, tiled and brick walls and columns are partly wound the wrong way. Their materials draw the backs like fronts (`Backs` in `layer_instance`).
 - The outer shell has real gaps at its corners, beside the gate and between hall and bay; the sun came through as rows of dots. Sixteen posts close them (`CLOSED` in `setup_halden.py`).
 
-Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, wall lamps have flat glass. Seen and good: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), the hanging lamp that still burns (`Halden.Bulb`). Only seen in single pictures so far: how the lamps swing.
+4K props, flush window corners (`Frames.fbx`) and ribbed glass on the wall lamps are in. Seen and good: lighter corridor and office (`Halden.Tubes`, `Halden.Bounce`, `Halden.Leak`, `Halden.LensDark`), a duller pistol (`Blunt` in `setup_halden.py`), the hanging lamp that still burns (`Halden.Bulb`). Only seen in single pictures so far: how the lamps swing.
 
 The lines in the code are long, so a `//` put into the middle of one switches off what follows, and the compiler says nothing. That happened three times. `python3 -I Tools/test/hidden_code.py` finds it; run it before every build.
 
@@ -49,6 +50,16 @@ A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in th
 - The telescope is a second camera behind its front glass (`Unreal/HaldenScope`, `Shaders/Scope.ush`): the eye has to be behind it, or the picture goes black from the side as in a real one. It costs a second, small picture while the rifle is in hand: every fifth of a second at the hip, every picture when aimed, every second one when the computer cannot keep up. `Halden.ScopeSize` sets how large, `Halden.ScopeSave` what it does without (to measure, see `-HaldenTry`). The body camera sees it sharp and gives it its own brightness (`Sight` in `BodyCam.usf`).
 - Made by `Tools/export/rifle.py` (parts), `rifle_light.py` (the light taped to the fore-end), `rifle_shape.py` (how it lies on the floor), `rifle_sound.py`. `Tools/test/rifle.cpp` with `rifle.py` beside it draws any moment of it in Blender without Unreal.
 - To look at it: `HaldenTour` stops `50_rifle` to `54_scope_dark`, which photograph shot, loading and change of gun step by step.
+
+## The soldiers
+
+All of it comes out of what each of them sees, hears and remembers, with dice thrown anew every time. Nothing is on a schedule.
+
+- `HwLife.cpp`, `Life` (one for each soldier): lamp on in the dark and off when it gives them away, calls to each other and what follows from the answer, cover while somebody loads, a hand on a barrel that points at a friend, bandages, a sleeve across the brow. The rifle goes on the back and the pistol comes out when it has to be quick; the rifle is drawn from `Body::longM` wherever it is.
+- **Nobody looks through walls** (`Life::sights`). If what they watch is behind a wall, they take the way somebody would have to come from there (`Life::through`) and watch the edge where that way comes into sight. With a wall right in front the gun goes down. At the start of a round they face the way out (`Life::place`). Measured with `life.sh`: gun up against a wall closer than two metres 12 % of the time before, 1 to 2 % now; the rest is turning round and passing by.
+- **The wounded** (`Company::bleeding`, `Body::wounded`): somebody hit in the body or a limb may lie there alive for 7 to 45 seconds, out of the round but moaning, crawling, lifting a hand towards whoever stands over them. They go still by themselves, from another bullet, or because somebody walks over: **T or Space beside them**. With one of theirs you kneel, hand on the chest, one shot (with the rifle you do it standing); with one of yours a hand on the chest, and they hold on longer. Some of the others do the same, most only look. There is no sign on the screen for it.
+- Torso, head and left hand travel instead of jumping (`Body::swung`, `Body::follow`). In the web game a soldier who ran one way and looked almost straight behind flipped from one side to the other in a single picture.
+- `Tools/test/life.sh` plays matches and counts all this; with `JUMPS=1` it lists everything that moves too far in one picture. `Tools/test/floor.sh` stages one of the wounded in front of you and measures hand, gun and body.
 
 ## First run
 

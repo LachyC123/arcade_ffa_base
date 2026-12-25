@@ -38,6 +38,8 @@ public:
 	void startle(double k); double jump() const { double t = jolt.t, k = jolt.k; return t > 4 ? 0 : k * (t < 0.05 ? 0 : t < 0.15 ? smooth((t - 0.05) / 0.10) : 0.8 * std::exp(-(t - 0.15) * 3.6) + 0.2 * std::exp(-(t - 0.15) * 0.8)); } double flinch(double k, const Close* at = nullptr);
 	void fidget(int n); bool touch(Ge what, double dur, const Gest& o = Gest()); void atDoor(Leaf& L, const char* what, double k) override;
 	/** The other gun, please: 1 the rifle, 0 the pistol. False when there is no hand free for it. */
+	struct Swing { bool has = false; double at = 0, v = 0, side = 0; } swingT, swingH; /** How far they are turned to one side, -most to most. Something straight behind them does not throw them from one shoulder to the other: they stay with the side they are on, and swing through when it has really changed. */ double swung(Swing& s, double a, double most, double rate, double dt) const;
+	struct Lag { bool has = false; double at = 0, t = 9, len = 0.3; V3 raw, shown, off; Q4 q, from; } lag; /** The left hand never vanishes from one place and turns up in another: it travels. */ void follow(double dt, const V3& pole, const Hold* H);
 	bool change(int to); bool ditch(); V3 lampAt() const { return gunM * (arm ? rifle::LAMP : V3(0.168, 0.0245, 0)); }
 	/** This one carries the rifle today. */
 	void issue(); double punch() const override { return arm ? rifle::PUNCH : 1; } int left() const { return arm ? (int)std::lround(mag * 1.4) : mag; } bool working() const { return boltLen > 0; } void snipe(const V3* at);
