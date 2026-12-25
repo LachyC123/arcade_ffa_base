@@ -216,11 +216,11 @@ def make_air():
 def make_kit(name, cut=False):
     """What soldiers wear. Wounds are places on the body at rest, so blood stays where it soaked in however they move."""
     g = Graph(name, tangent_space_normal=False, two_sided=cut, **({'blend_mode': enum('BlendMode', 'BLEND_MASKED'), 'opacity_mask_clip_value': .42} if cut else {})); vc = g.node('VertexColor'); at = g.node('VertexInterpolator'); g.wire(g.node('PreSkinnedPosition'), at)
-    pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Rest': at, 'Open': (vc, 'R')}
+    pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Rest': at, 'Open': (vc, 'R'), 'Navy': g.scalar('Navy', 0)}
     for k, d, kind in (('D', 'T_One', 'cutout' if cut else 'color'), ('N', 'T_Flat', 'normal'), ('R', 'T_OneData', 'masks'), ('Weave', 'T_Arms_sleeve_D', 'data'), ('Noise', 'T_Noise', 'data')): pins[k] = g.picture(k, d, kind)
     for i in range(6): pins.update(split(f'W{i}', g.vector(f'W{i}', (0, 0, 0, 0)))); pins.update(split(f'F{i}', g.vector(f'F{i}', (0, 0, -1, 1))))
     both = lambda c: '{ ' + ', '.join(f'float4({c}{i}, {c}{i}w)' for i in range(6)) + ' }'
-    work = f'float2 uv = float2(UV0.x, 1.0 - UV0.y); float4 w[6] = {both("W")}, f[6] = {both("F")}; hwKept = hwKit(Parameters, Rest * 0.01, UV0, hwPlace(Parameters).z, Open, hwPic(D, DSampler, uv).rgb, hwPic(R, RSampler, uv).r, 0.0, UnpackNormalMap(hwPic(N, NSampler, uv)).xyz, Weave, WeaveSampler, Noise, NoiseSampler, w, f);'
+    work = f'float2 uv = float2(UV0.x, 1.0 - UV0.y); float4 w[6] = {both("W")}, f[6] = {both("F")}; hwKept = hwKit(Parameters, Rest * 0.01, UV0, hwPlace(Parameters).z, Open, hwPic(D, DSampler, uv).rgb, hwPic(R, RSampler, uv).r, 0.0, UnpackNormalMap(hwPic(N, NSampler, uv)).xyz, Weave, WeaveSampler, Noise, NoiseSampler, w, f, Navy);'
     g.look(work, pins, f'hwKept.color * hwKept.shade * Baked * {ROOM}', extra=g.room())
     if cut: g.out(g.part(g.code('return hwPic(D, DSampler, float2(UV0.x, 1.0 - UV0.y));', 'CMOT_FLOAT4', {k: pins[k] for k in ('UV0', 'D')}), 'a'), 'MP_OPACITY_MASK')
     g.done('used_with_skeletal_mesh')
@@ -290,7 +290,7 @@ def job_materials():
     for prop, v in P.items():
         for m in v['mats']: prop_instance(prop, m)
     for n, part, cloths in WORN:
-        for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', None, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
+        for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', {'Navy': c == '_black' and part in ('body', 'helmet', 'equipment')}, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
     instance('MI_Pistol', 'M_Prop', {'Dusty': 0}, {'Tint': (.7, .7, .7, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'}); instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)})
     instance('MI_JobCard', 'M_ThingMoves', {'Rough': .93, 'Metal': 0, 'Bump': 0, 'Chips': 0, 'Dusty': 0}, None, {'D': 'T_JobCard'})
     for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})

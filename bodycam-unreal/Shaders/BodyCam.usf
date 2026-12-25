@@ -113,7 +113,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	PIXEL(p); float2 uv = vUv, res = OutSize.xy; float3 lw = float3(0.2126, 0.7152, 0.0722);
 	if (Band.z > 0.5) gBand = smoothstep(Band.x - 0.03, Band.x + 0.03, vUv.y) * smoothstep(Band.y + 0.03, Band.y - 0.03, vUv.y);
 	if (Glitch > 0.001) { float row = floor(uv.y * res.y / 16.0); if (hash(float2(row, floor(Time * 18.0))) < Glitch * 0.35) uv.x += (hash(float2(row, floor(Time * 30.0) + 7.0)) - 0.5) * 0.12 * Glitch; }
-	float2 c = uv - 0.5; float r2 = dot(c, c), ca = 0.007 + 0.02 * Glitch; float2 uvG = lens(uv, Fisheye);
+	float2 c = uv - 0.5; float r2 = dot(c, c), ca = lerp(0.007, 0.011, Real) + 0.02 * Glitch; float2 uvG = lens(uv, Fisheye);
 	float3 col = float3(src(lens(uv, Fisheye * (1.0 - ca))).r, src(uvG).g, src(lens(uv, Fisheye * (1.0 + ca))).b);
 	// Noise reduction smooths, then sharpening leaves thin halos on hard edges. The glass is softer in the corners.
 	float2 px = 1.3 * OutSize.zw; float3 mean = (src(uvG + float2(px.x, 0)) + src(uvG - float2(px.x, 0)) + src(uvG + float2(0, px.y)) + src(uvG - float2(0, px.y))) * 0.25;
@@ -135,7 +135,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev), most = 9.0 * exp2(ev); g1 = max(g1 - lift, 0.0); g2 = max(g2 - lift, 0.0); g1 /= 1.0 + lumOf(g1) / most; g2 /= 1.0 + lumOf(g2) / most; // what the glass throws back of a bright window: a veil, never a coloured patch
 	col += g1 * float3(0.0030, 0.0035, 0.0034) + g2 * float3(0.0029, 0.0026, 0.0027); col *= exposure * exp2(-Dazed);
 	float2 cast = Exposure.Load(int3(0, 0, 0)).ba; float3 wb = exp2(-0.42 * Real * float3(cast.x, 0.0, cast.y)); col *= wb / lumOf(wb);
-	col *= lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)); col = lerp(tone(col), saturate(tone(min(col, 2.6)) / 0.938), Real); // a small sensor is full early, and then it is simply white
+	col *= lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)) * lerp(1.0, 0.50, Real * smoothstep(0.80, 1.07, length(sp))); /* the barrel of the lens just shows in the corners */ col = lerp(tone(col), saturate(tone(min(col, 2.6)) / 0.938), Real); // a small sensor is full early, and then it is simply white
 	float l = dot(col, lw); col = lerp(l.xxx, col, 0.93) * lerp(float3(0.965, 1.012, 1.02), float3(1.02, 1.0, 0.965), smoothstep(0.10, 0.85, l));
 	col = lerp(12.92 * col, 1.055 * pow(max(col, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, col));
 	// What noise reduction leaves behind is soft: clumps two pixels wide, larger in colour, worst in the dark.

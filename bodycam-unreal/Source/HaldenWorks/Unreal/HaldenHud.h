@@ -23,8 +23,8 @@ public:
 
 struct FHaldenDesk
 {
-	enum EPage { Title, Play, Pause, Report } Page = Title; bool bBomb = false, bAlways = false, bBlood = true, bSoft = false, bSubs = true, bBaked = false; int32 Size = 3, Target = 4, Level = 1; float Look = 1.f, Loud = 0.9f;
-	enum EButton { None, Go, Leave, Quit, Elim = 10, Bomb, Teams = 20, Rounds = 30, Bots = 40, Score = 50, Blood = 60, Flash = 70, Words = 80, Speed = 90, Volume = 100, Lamps = 110 };
+	enum EPage { Title, Play, Pause, Report } Page = Title; bool bBomb = false, bAlways = false, bBlood = true, bSoft = false, bSubs = true, bBaked = false, bVideo = false; int32 Size = 3, Target = 4, Level = 1; float Look = 1.f, Loud = 0.9f;
+	enum EButton { None, Go, Leave, Quit, Elim = 10, Bomb, Teams = 20, Rounds = 30, Bots = 40, Score = 50, Blood = 60, Flash = 70, Words = 80, Speed = 90, Volume = 100, Lamps = 110, Video = 120 };
 	bool bLoading = false; FString Unit; int32 Hot = 0; FVector2f Mouse = FVector2f(-1, -1); float Up = 1.f, Aspect = 1.78f; // of the lens, to put a name over somebody's head
 	void Load(); void Save() const; void Press(int32 Button);
 	void Paint(FHaldenPen& P, const hw::Rules& G) const;

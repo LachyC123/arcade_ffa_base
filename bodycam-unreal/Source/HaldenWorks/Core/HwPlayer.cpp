@@ -17,7 +17,7 @@ static const Snd CLOSE(double gain, double rate = 1) { return {.gain = gain, .we
 Player::Player(Game& game, const BodyData& arms) : g(game), world(game.world), rig(arms) { own = player = true; game.me = this; reset(); }
 void Player::reset(const V3& at, double yaw0) {
 	yaw = aimYaw = lastYaw = yaw0; pitch = aimPitch = ads = crouch = lean = sprint = ready = deadT = exert = stride = breath = string = actT = speed = idleT = trig = lensBusy = one = settle = turned = fright = used = numb = limp = buckle = wind = pinned = gasp = sinceFix = 0; health = 100; stress = 0.12; sinceShot = sinceDanger = 99; rest = 1; dead = headshot = wantCrouch = aiming = going = pull = false; act = nullptr; ammo = MAG; mags = 6; chambered = magIn = true; regripWait = rand(0.35, 0.7); zone = nullptr;
-	std::fill(ch, ch + 6, 0.f); std::fill(cg, cg + 6, 0.f); ln = {70, 10}; hu = {190, 19}; kn = {120, 13}; if (shell) shell->hide(); lostGun = -1; pos = at; vel = V3(); slip = {}; eye = V3();
+	std::fill(ch, ch + 6, 0.f); std::fill(cg, cg + 6, 0.f); ln = {70, 10}; hu = {190, 19}; kn = {120, 13}; if (shell) shell->hide(); lostGun = -1; pos = at; vel = V3(); slip = {}; eye = V3(); hang = pose0.clip; clipP.x = clipP.v = clipR.x = clipR.v = 0; if (pose0.loose > 0) { const double u = rand(-0.018, 0.018), l = rand(-0.020, 0.020), t = rand(-0.022, 0.022); hang = hang + V3(u, l, t); } // put on by hand, every time a little differently
 	sp = {{260, 15}, {300, 16}, {300, 20}, {420, 19}, {420, 21}, {300, 16}}; // camera shake
 	gs = {{170, 17}, {170, 17}, {330, 19}, {230, 15}, {210, 17}, {190, 15}}; // gun on the arms
 	// Recoil gets its own, much stiffer set: peak muzzle rise at ~50 ms, home by ~220 ms with a small dip below the target.
@@ -151,7 +151,7 @@ void Player::fire() {
 	// the muzzle climbs; the slide slams shut and tips it forward again. Then the arms bring it back down.
 	knocks.push_back({0, 2.3 * F, 0.95 * F, 0.15 * F, side * 0.4 * F, side * 0.5 * F, 0.36 * F}); knocks.push_back({SLIDE_OPEN, 5.1 * F, 0.70 * F, 0.55 * F, (side * 1.2 - 0.4) * F, (side * 1.5 - 1.2) * F, 0.34 * F}); if (!last) { double j = stuck ? 0.35 : 1; knocks.push_back({SLIDE_SHUT, -1.25 * F * j, -0.30 * F * j, -0.12 * F * j, 0, side * -0.4 * F * j, 0}); }
 	// The chest takes a sharp knock a few milliseconds long, then the body rocks back.
-	{ double r = rand(0.6, 1), s = chance(0.5) ? -1 : 1; shk.p.kick(r * s * 1.75 * loose); } { double r = rand(0.4, 1), s = chance(0.5) ? -1 : 1; shk.r.kick(r * s * 1.9 * loose); } shk.z.kick(0.75 * loose); sp.p.kick(0.80 * loose); sp.r.kick(rand(-0.75, 0.75) * loose); sp.yw.kick(rand(-0.55, 0.55) * loose); sp.y.kick(-0.16 * loose); sp.z.kick(0.24 * loose);
+	{ double r = rand(0.6, 1), s = chance(0.5) ? -1 : 1; shk.p.kick(r * s * 1.75 * loose); } { double r = rand(0.4, 1), s = chance(0.5) ? -1 : 1; shk.r.kick(r * s * 1.9 * loose); } shk.z.kick(0.75 * loose); sp.p.kick(0.80 * loose); sp.r.kick(rand(-0.75, 0.75) * loose); sp.yw.kick(rand(-0.55, 0.55) * loose); sp.y.kick(-0.16 * loose); sp.z.kick(0.24 * loose); clipP.kick(0.55 * loose * pose0.loose); clipR.kick((side > 0 ? 0.40 : -0.40) * loose * pose0.loose);
 	climb += 0.022 * loose; aimPitch += 0.022 * loose; aimYaw += (rand(-0.010, 0.010) - 0.002) * loose; heat = std::min(1.0, heat + 0.16); g.bullet(o, d, *this);
 }
 /** A boot comes down: s which side, F how hard. */
@@ -160,7 +160,7 @@ void Player::footfall(double s, double F, bool run, bool quiet) {
 	sp.y.kick(-0.26 * hard - 0.05); sp.p.kick(-0.30 * hard + rand(-0.12, 0.12) * F); sp.r.kick(s * 0.26 * F + rand(-0.2, 0.2) * F); sp.x.kick(s * 0.09 * F); sp.yw.kick(s * 0.14 * F); gs.y.kick(-0.24 * hard); gs.r.kick(s * 0.35 * F); gs.x.kick(s * 0.09 * F);
 	a.play("step", {.gain = 0.42 * std::pow(F, 0.8), .wet = 0.35, .rate = lerp(1, 0.9, sprint) * rand(0.96, 1.04)}); a.jolt(0.2 * hard, run ? 0.4 : 0.12); if (speed > 1.6) { a.knock("cloth", 0.45 * F, 1.2); if (chance(0.55)) { double r = rand(0.9, 1.15), d = rand(0.01, 0.06); a.play("gear", {.gain = 0.38 * F, .wet = 0.08, .delay = d, .rate = r}); } } if (chance(0.09)) a.play("glass", {.gain = 0.35 * F});
 	if (world.wetAt(pos) > 0.3) { double x = rand(-0.12, 0.12), z = rand(-0.12, 0.12); g.fx.ripple(pos.x + x, pos.z + z, clamp(0.55 * F, 0.25, 1.1)); a.play("splash", {.gain = 0.34 * F, .wet = 0.4, .rate = rand(0.85, 1.15)}); } g.noise(pos, run ? 10 : crouch > 0.5 ? 1.6 : quiet ? 2.4 : 4.2, "step", this); if (run) { slip.r += rand(-0.010, 0.010) - s * 0.001; slip.p -= rand(0, 0.006); slip.y += rand(-0.006, 0.006); g.fx.scuff(pos); }
-	slip.r = clamp(slip.r, -0.16, 0.16); slip.p = clamp(slip.p, -0.11, 0.05);
+	slip.r = clamp(slip.r, -0.16, 0.16); slip.p = clamp(slip.p, -0.11, 0.05); clipP.kick(-0.30 * F * pose0.loose); clipR.kick(s * 0.26 * F * pose0.loose);
 }
 
 // -------------------------------------------------------------- per frame
@@ -169,7 +169,7 @@ void Player::update(double dt, const Input& in) {
 	if (dead) return deathCam(dt); if (health < 99 && g.fx.on && (dripT -= dt) < 0) { dripT = rand(0.7, 2.6); double x = rand(-0.1, 0.1), z = rand(-0.1, 0.1); g.fx.fling({pos.x + x, 0.95, pos.z + z}, vel * 0.7, rand(0.0016, 0.003)); }
 	// --- look: gun first, camera second
 	const double adsK = lerp(1, 0.62, ads); aimYaw -= in.lookX * adsK; aimPitch = clamp(aimPitch - in.lookY * adsK, -1.25, 1.2); if (climb > 0) { double r = std::min(climb, climb * dt * 5 + dt * 0.012); climb -= r; aimPitch -= r * 0.72; }
-	const double dzY = lerp(0.17, 0.045, ads), dzP = lerp(0.10, 0.03, ads), eY = angDiff(aimYaw, yaw), eP = aimPitch - pitch, wantY = eY - clamp(eY, -dzY, dzY) + eY * 0.05, wantP = eP - clamp(eP, -dzP, dzP) + eP * 0.10;
+	const double* W4 = pose0.roam; const double dzY = lerp(W4[0], W4[1], ads), dzP = lerp(W4[2], W4[3], ads), eY = angDiff(aimYaw, yaw), eP = aimPitch - pitch, wantY = eY - clamp(eY, -dzY, dzY) + eY * 0.05, wantP = eP - clamp(eP, -dzP, dzP) + eP * 0.10;
 	// A heavy critically-damped chase; the residue is what makes the gun lead the frame.
 	camVY = damp(camVY, wantY * 13.5, 24, dt); camVP = damp(camVP, wantP * 12.5, 24, dt); yaw += camVY * dt; pitch = clamp(pitch + camVP * dt, -1.15, 1.1);
 	{ double over = angDiff(aimYaw, yaw); if (std::abs(over) > 0.46) yaw += over - sign(over) * 0.46; double overP = aimPitch - pitch; if (std::abs(overP) > 0.32) pitch += overP - sign(overP) * 0.32; } lookYaw = yaw;
@@ -232,14 +232,15 @@ void Player::update(double dt, const Input& in) {
 	// Going: the body leans in before the feet do. Stopping: it carries on for a moment and rocks back.
 	nod = ln.step(dt, clamp(aF > 0 ? -aF * 0.0042 : aF * 0.0022, -0.06, 0)); fright = std::max(0.0, fright - dt * (0.5 + fright * 2.2)); used = std::max(0.0, used - dt * 0.09); const double hx = hu.step(dt, std::max(fright, pinned * 0.34)), kx = std::max(0.0, kn.step(dt, buckle * 0.9)); sinceFix += dt;
 	eye = pos; eye.y = height + ch[1] + breathe * 0.0035 - hx * 0.060 - kx * 0.20 - std::abs(nod) * 0.08; eye.addK(right, lean * 0.36 + ch[0]).addK(fwd, 0.06 + sprint * 0.05 - bal.z * 0.75 + ch[2] - nod * 0.45).addK(right, bal.x * 0.75); eye.y -= hypot2(bal.x, bal.z) * 0.30;
-	camQ = Q4::yxz(pitch, yaw, -lean * 0.16); camM = M4::comp(eye, camQ); tilt = damp(tilt, clamp(-vR * 0.011 - aR * 0.0022, -0.05, 0.05), 6, dt);
+	camQ = Q4::yxz(pitch, yaw, -lean * 0.16); camM = M4::comp(eye, camQ); lensP = eye + camQ * pose0.lens; lensM = M4::comp(lensP, camQ); tilt = damp(tilt, clamp(-vR * 0.011 - aR * 0.0022, -0.05, 0.05), 6, dt);
 	if (lensFix) { slip.r = damp(slip.r, 0, 5, dt); slip.p = damp(slip.p, 0, 5, dt); slip.y = damp(slip.y, 0, 5, dt); } lensBusy = std::max(0.0, lensBusy - dt * 2);
 	if (act && !act->body.empty()) track(act->body, actT, bod); else for (float& b : bod) b = (float)damp(b, 0, 7, dt); if (act && !act->cam.empty()) track(act->cam, actT, camOff); else for (float& c : camOff) c = (float)damp(c, 0, 9, dt); if (wiping > 0) { wiping -= dt; g.pipe.smudge = damp(g.pipe.smudge, 0.04, 9, dt); }
 	const double hurt = (100 - health) / 100, tr = stress * 0.0026 + pinned * 0.0022 + 0.0006, wob = lensBusy * 0.02;
-	g.cam.q = Q4::yxz(pitch + sp.p.x * 0.9 + shk.p.x + nod + breathe * 0.0036 + slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - sprint * 0.05 + bod[0] + camOff[0] + bal.z * 0.62 + ch[4] * 1.15 - hx * 0.055 - kx * 0.16 - hurt * 0.035 + breathe * hurt * 0.010 - rear * 0.022 - crouch * W * 0.018,
-		yaw + ch[3] * 0.55 + hips * lerp(0.085, 0.05, ads) + bod[1] + camOff[1] - bal.x * 0.35 + sp.yw.x * 0.9 + slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr,
-		-lean * 0.21 + sp.r.x * 0.9 + shk.r.x + tilt + slip.r + noise1(T * 0.37, 5) * 0.010 + ch[5] * 0.85 + noise1(T * 12, 9) * wob + bod[2] + camOff[2] - bal.x * 0.85);
-	g.cam.p = eye + camQ * V3(sp.x.x * 0.8 + camOff[3], sp.y.x * 0.8 + camOff[4], sp.z.x * 0.5 + shk.z.x + camOff[5]); g.cam.up();
+	if (pose0.loose > 0) { clipP.step(dt); clipR.step(dt); }
+	g.cam.q = Q4::yxz(pitch + hang.x + clipP.x + sp.p.x * 0.9 + shk.p.x + nod + breathe * 0.0036 + slip.p + noise1(T * 0.5, 1) * 0.006 + noise1(T * 9, 2) * tr + noise1(T * 14, 8) * wob - sprint * 0.05 + bod[0] + camOff[0] + bal.z * 0.62 + ch[4] * 1.15 - hx * 0.055 - kx * 0.16 - hurt * 0.035 + breathe * hurt * 0.010 - rear * 0.022 - crouch * W * 0.018,
+		yaw + hang.y + ch[3] * 0.55 + hips * lerp(0.085, 0.05, ads) + bod[1] + camOff[1] - bal.x * 0.35 + sp.yw.x * 0.9 + slip.y + noise1(T * 0.42, 3) * 0.007 + noise1(T * 8, 4) * tr,
+		-lean * 0.21 + hang.z + clipR.x + sp.r.x * 0.9 + shk.r.x + tilt + slip.r + noise1(T * 0.37, 5) * 0.010 + ch[5] * 0.85 + noise1(T * 12, 9) * wob + bod[2] + camOff[2] - bal.x * 0.85);
+	g.cam.p = lensP + camQ * V3(sp.x.x * 0.8 + camOff[3], sp.y.x * 0.8 + camOff[4], sp.z.x * 0.5 + shk.z.x + camOff[5]); g.cam.up();
 	poseGun(dt, T, load, breathe, ph); if (shell) shell->live(*this, dt);
 }
 void Player::actions(double dt, const Input& in, double) {
@@ -281,9 +282,9 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	pulse = std::fmod(pulse + dt * lerp(1.15, 2.5, load), 1); auto bump = [](double x) { return std::exp(-(x * x)); }; const double beat = (bump((pulse - 0.10) / 0.045) + 0.55 * bump((pulse - 0.32) / 0.055)) * lerp(0.0007, 0.0034, load);
 	double x = lerp(P0.hip.x, P0.ads.x, a), y = lerp(P0.hip.y, P0.ads.y, a), z = lerp(P0.hip.z, P0.ads.z, a), pi = 0, yw = lerp(0.02, 0, a), ro = lerp(0.05, 0, a);
 	// sprint: gun comes in and down across the chest
-	x = lerp(x, -0.02, s); y = lerp(y, -0.215, s); z = lerp(z, -0.30, s); pi = lerp(pi, -0.62, s); yw = lerp(yw, 0.62, s); ro = lerp(ro, 0.22, s);
+	x = lerp(x, -0.02, s); y = lerp(y, -0.215 - P0.lens.y * 0.6, s); z = lerp(z, -0.30, s); pi = lerp(pi, -0.62, s); yw = lerp(yw, 0.62, s); ro = lerp(ro, 0.22, s);
 	{ double r = smooth(clamp((rest - 0.15) / 0.85, 0, 1)); x += 0.002 * r; y -= 0.022 * r; z += 0.018 * r; pi -= 0.13 * r; yw += 0.08 * r; ro += 0.06 * r; double h = hu.x; y -= 0.020 * h; z += 0.038 * h; pi -= 0.05 * h; double nb = smooth(clamp(numb * 1.25 - 0.25, 0, 1)); y -= 0.045 * nb; pi -= 0.16 * nb; ro += 0.16 * nb; } // tired arms let it hang; a fright pulls it in
-	{ double c = smooth(ready); x = lerp(x, 0.03, c); y = lerp(y, -0.20, c); z = lerp(z, -0.235, c); pi = lerp(pi, 0.86, c); yw = lerp(yw, 0.12, c); ro = lerp(ro, 0.1, c); }
+	{ double c = smooth(ready); x = lerp(x, 0.03, c); y = lerp(y, -0.20 - P0.lens.y * 0.6, c); z = lerp(z, -0.235, c); pi = lerp(pi, 0.86, c); yw = lerp(yw, 0.12, c); ro = lerp(ro, 0.1, c); }
 	x += gs.x.x + R[0] + (cg[0] * 0.75 - ch[0] + noise1(T * 0.7, 11) * 0.0035 * sw) * lerp(1, 0.55, a) + std::sin(ph) * 0.02 * s; y += gs.y.x * 0.6 + rc.y.x + R[1] + (cg[1] * 0.75 - ch[1] + breathe * 0.0022) * lerp(1, 0.55, a) + std::abs(std::sin(ph)) * 0.03 * s; z += gs.z.x + rc.z.x + R[2] - nod * 0.3;
 	{ double l = lerp(1, 0.6, a), S8 = side8, R8 = rear8; x -= S8 * 0.011 * l; ro += -S8 * 0.045 * l; yw += S8 * 0.014 * l + std::sin(ph) * 0.007 * S8 * sw; z += R8 * 0.010 * l; pi += R8 * 0.012 * l + std::cos(ph * 2) * 0.004 * R8 * sw; y -= crouch * w * 0.006; } // carried along: it trails a step to the side and is pulled in going back
 	const double slow = T * 0.62, fig = 0.0102 * sw; // a lazy, never-repeating figure of eight
@@ -292,7 +293,7 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	yw += gs.yw.x + rc.yw.x + R[4] + (std::sin(slow * 1.05 + noise1(T * 0.17, 19) * 2) * 0.8 + noise1(T * 0.71, 14)) * fig + noise1(T * 9.3, 15) * trem + std::sin(ph) * 0.009 * w * sw;
 	ro += gs.r.x + rc.r.x + R[5] + noise1(T * 0.45, 16) * 0.014 * sw + std::sin(ph) * 0.016 * w;
 	// The gun swings about the shoulders with the free aim, a little less than it rotates. The bore converges on what the eye is looking at, then the disturbance is added.
-	const double fY = angDiff(aimYaw, yaw), fP = aimPitch - pitch, sg = lerp(0.72, 1, a); const V3 at = camM * (Q4::yxz(fP * sg, fY * sg, 0) * V3(x, y, z)), dir = normV(eye.with(aimDir, 14) - at);
+	const double fY = angDiff(aimYaw, yaw), fP = aimPitch - pitch, sg = lerp(0.72, 1, a); const V3 at = lensM * (Q4::yxz(fP * sg, fY * sg, 0) * V3(x, y, z)), dir = normV(lensP.with(aimDir, 14) - at);
 	gunQ = Q4::yxz(std::asin(clamp(dir.y, -1, 1)), std::atan2(-dir.x, -dir.z), -lean * 0.13) * Q4::yxz(pi, yw, -ro) * Q4::axis(UP, PI / 2); gunM = M4::comp(at, gunQ); trig = std::max(0.0, trig - dt * 8); gun.update(dt); gun.round = brass; gun.w = gunM;
 	// --- arms: shoulders sit behind and below the lens and follow the reach
 	const M4& M = gunM; const double by = yaw + fY * 0.45; Bone& root = rig.root; root.q = Q4::yxz(-(pitch * 0.55 + fP * 0.3), by + PI, lean * 0.1);

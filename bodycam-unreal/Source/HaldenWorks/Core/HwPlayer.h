@@ -27,7 +27,17 @@ struct Struck { enum { NONE, HIT, MISS } k = NONE; double t = 0, dmg = 0, miss =
 struct DamageO { Person* by = nullptr; bool head = false, blast = false; const char* part = "body"; };
 
 /** Where the pistol rests relative to the lens, and where the shoulders are behind it. */
-struct Pose0 { V3 hip{0.03, -0.158, -0.42}, ads{0, -0.105, -0.465}, chest{0, -0.10, 0.066}, elbow{0.5, -1, 0}; };
+struct Pose0 {
+	V3 hip{0.03, -0.158, -0.42}, ads{0, -0.105, -0.465}, chest{0, -0.10, 0.066}, elbow{0.5, -1, 0};
+	/** Where the lens sits, seen from between the eyes of whoever wears it, and which way its clip lets it face: up, left, tilted. Nought in the web game, where the picture is taken at the height of the chin. */
+	V3 lens, clip;
+	/** How far the gun may wander from the middle of the picture before the chest has to follow: sideways at the hip and with raised sights, then the same up and down. */
+	double roam[4] = {0.17, 0.045, 0.10, 0.03};
+	/** How loose the clip is: it trembles for a moment after every step and every shot. */
+	double loose = 0;
+	/** A camera clipped to the front of a vest: lower than the shoulders, so the arms come past it from both sides, a little left of the zip, never quite level. */
+	static Pose0 vest() { Pose0 o; o.hip = {0.034, -0.140, -0.415}; o.ads = {0.006, -0.098, -0.455}; o.elbow = {0.42, -1, 0.12}; o.lens = {-0.035, -0.085, -0.060}; o.clip = {0.045, 0, 0.018}; o.roam[0] = 0.20; o.roam[1] = 0.095; o.roam[2] = 0.12; o.roam[3] = 0.060; o.loose = 1; return o; }
+};
 constexpr int MAG = 8;
 class Player : public Person {
 public:
@@ -50,7 +60,7 @@ public:
 	void damage(double n, const V3& from, const DamageO& o = {}); void setTorch(bool on, bool quiet = false); void begin(Act a); void abort(); void reload(); void check_(); void fire(); void habit(bool first = false); void copy();
 	void update(double dt, const Input& in); double trkAt(int i) const { return trk[i]; } bool doing(const char* n) const { return act && act->name == n; }
 private:
-	float ch[6] = {}, cg[6] = {}, trk[6] = {}, camOff[6] = {}, bod[3] = {}; double camVY = 0, camVP = 0, sprintT = 0, busyArms = 0, stepT = 0, tilt = 0, dripT = 0.3, lastAY = 0, lastAP = 0, pulse = 0, finger = 0; int sideStep = 0; bool hadAim = false, hasHold = false, hasMag = false; M4 magHome, magLocal, camM; Q4 camQ; std::vector<std::array<double, 7>> knocks;
+	float ch[6] = {}, cg[6] = {}, trk[6] = {}, camOff[6] = {}, bod[3] = {}; double camVY = 0, camVP = 0, sprintT = 0, busyArms = 0, stepT = 0, tilt = 0, dripT = 0.3, lastAY = 0, lastAP = 0, pulse = 0, finger = 0; int sideStep = 0; bool hadAim = false, hasHold = false, hasMag = false; M4 magHome, magLocal, camM, lensM; V3 lensP, hang; Spring clipP{3200, 22}, clipR{2700, 19}; Q4 camQ; std::vector<std::array<double, 7>> knocks;
 	Frames frames() const { return {gunM, camM, g.cam.m, gunQ, camQ, g.cam.q}; }
 	HandPose handNow0() const { return act && !gripped && hasHold ? handNow(hold, frames()) : POSE().grip; }
 	void die(); void event(const std::string& n); void dropMag(bool fromHand); void recoil(double dt); void footfall(double s, double F, bool run, bool quiet); void actions(double dt, const Input& in, double load); void doorHand(); void poseGun(double dt, double T, double load, double breathe, double ph); double reach(int side, const V3& p) { Rig::Arm& A = rig.arms[side]; A.U->up(); return std::max(0.0, A.U->at().dist(p) - (A.a + A.b) * 0.965); } void deathCam(double dt);
