@@ -1,4 +1,4 @@
-#include "HwRules.h"
+#include "HwLife.h"
 namespace hw {
 /** How quickly they notice, react and settle their sights, and how much they think (`tac`). */
 extern const Level LEVELS[3] = {{0.62, 1.7, 1.75, 0.75, 0.35}, {1, 1.08, 1.12, 0.95, 0.8}, {1.5, 0.7, 0.72, 1.15, 1}};
@@ -11,6 +11,7 @@ Soldier::Soldier(Game& game, Match& match, const std::string& model, const V3& a
 /** What they are like decides how brave they are, how well they shoot and how they go about it. */
 void Soldier::settleIn(std::unique_ptr<Mind> in) { mind = std::move(in); man = mind->man; nerve = clamp(0.22 + mind->push * 0.62 + rand(-0.08, 0.16), 0.2, 1); skill *= 1 + mind->hand; }
 
+bool Soldier::torchOn() const { return life && life->lamp; }
 /** Everyone who is not on this side and still up. */
 void Soldier::sense(double dt) {
 	lost += dt; alertT = std::max(0.0, alertT - dt); if ((senseT -= dt) > 0) return; const double step1 = rand(0.09, 0.13); const World& w = world; senseT = step1; Person* best = nullptr; double bs = 1e9, bd = 0;
@@ -34,11 +35,11 @@ void Soldier::engage(Person& e) {
 void Soldier::brain(double dt) {
 	// Being shot at makes everybody a little shorter, for a while.
 	stateT += dt; fear = clamp(fear - dt * 0.03, 0, 1); if (!goal) creep = false; squat = std::max(0.0, squat - dt); low = damp(low, creep || squat > 0 ? 0.95 : speed < 2 ? fl.heat * 0.42 * (1.15 - nerve * 0.5) : 0, squat > 0 ? 10 : creep ? 7 : 3, dt); hurtSlow = std::max(0.0, hurtSlow - dt * 0.5); shotT -= dt; react -= dt; pauseT = std::max(0.0, pauseT - dt); supT -= dt; breakT -= dt; wantLean = 0;
-	waiting = m.phase == Match::PREP; if (waiting) { if (!scanFrom) scanFrom = yaw; getReady(dt); steer(dt, 0); homeYaw = *scanFrom; orient(dt, nullptr, false, false); return; } nod = 0;
+	waiting = m.phase == Match::PREP; if (waiting) { if (!scanFrom) scanFrom = yaw; getReady(dt); if (life) life->ready(dt); steer(dt, 0); homeYaw = *scanFrom; orient(dt, nullptr, false, false); return; } nod = 0;
 	sense(dt); if (target && (target->dead || m.phase == Match::POST)) { target = nullptr; state = Mood::GUARD; goal.reset(); nest.reset(); pauseT = rand(0.4, 1.0); stateT = 0; }
 	Will W1; std::optional<Will> R; if (haul) R = rescue(*this, dt); else if (shut) R = smother(*this, dt); std::optional<Will> C; if (!R && scram) C = dive(dt); if (R) W1 = *R; else if (C) W1 = *C; else if (target) W1 = fight(dt); else if (m.phase == Match::LIVE) W1 = duty(dt); else W1.aim = alertT > 0;
-	double want = W1.want; bool aim = W1.aim; if (hurtSlow > 0) want *= 1 - hurtSlow * 0.6; if (pauseT > 0) want = 0;
-	steer(dt, want); if (!W1.looks && speed < 0.35) { W1.look = sweep(); W1.looks = true; }
+	if (life) life->step(dt, W1); double want = W1.want; bool aim = W1.aim; if (hurtSlow > 0) want *= 1 - hurtSlow * 0.6; if (pauseT > 0) want = 0;
+	steer(dt, want); if (!W1.looks && speed < 0.35) { W1.look = sweep(); W1.looks = true; } if (life) { life->sights(dt, W1); aim = aim && W1.aim; }
 	nurse(dt, !target && alertT <= 0); aim = manners(dt, aim); orient(dt, W1.looks ? &W1.look : nullptr, aim, !!target);
 }
 /** What people do around each other: the muzzle goes down when a friend walks through it, eyes go to whoever has just been hit, and back to the one behind. */
@@ -108,7 +109,7 @@ void Soldier::call(const char* what) {
 	const double now = g.time; const int s = m.side(*this); if (now < callT || now < m.callT[s] || m.phase != Match::LIVE) return; callT = now + rand(7, 12); m.callT[s] = now + rand(2.6, 4.5);
 	if (now < m.talk[s]) return; m.talk[s] = now + 2.2; g.say(this, what);
 }
-void Soldier::reload() { if (rl > 0) return; Body::reload(); if (target || alertT > 4) call("load"); }
+void Soldier::reload() { if (rl > 0) return; Body::reload(); if (target || alertT > 4) call(life && arm ? "rload" : "load"); if (life && (target || alertT > 4)) m.co->loading(*this, rl); }
 
 /** Someone is, or was just, in front of us. */
 Will Soldier::fight(double dt) {
@@ -137,7 +138,7 @@ bool Soldier::away() {
 }
 /** They are gone from sight. Go round, wait for them to come back out, or go and look. */
 Will Soldier::lose() {
-	Person* T = target; const V3 p = last; const double tac = lv.tac; const bool busy1 = !m.others(*this, *T).empty(); const double r = rnd(); target = nullptr; state = Mood::GUARD; goal.reset(); if (nest) oldNest = nest->p; nest.reset(); if (left() < 5) reload();
+	Person* T = target; const V3 p = last; const double tac = lv.tac; const bool busy1 = !m.others(*this, *T).empty(); const double r = rnd(); target = nullptr; state = Mood::GUARD; goal.reset(); if (nest) oldNest = nest->p; nest.reset(); if (life) life->lostSight(p); if (left() < 5) reload();
 	const Mind& M1 = *mind; if (r < tac * (busy1 ? 0.2 + M1.sly * 0.65 : 0.06 + M1.sly * 0.5) && m.flank(*this, *T, p)) return Will(0, p, true);
 	if (r > 1 - tac * (0.14 + M1.care * 0.55)) { hold = Chase{p, rand(2, 5) * (0.6 + M1.care)}; call("hold"); m.count("hold"); } else { chase = Chase{p, g.time}; chaseT = 0; } return Will(0, p, true);
 }
@@ -168,7 +169,7 @@ Will Soldier::duty(double dt) {
 	if (pal && alertT <= 0 && lost > 4 && !rush && !atWork && !(J && J->check)) { Body* f = pal; pal = nullptr; if (f->pos.dist(pos) < 9 && f->down && chance(0.55)) { V3 a = (pos - f->mid).setY(0).norm().mul(0.62).add(f->mid).setY(0); if (world.walkable(a.x, a.z)) { Job K; K.p = a; K.at = f; K.near1 = 0.3; K.hold = rand(2.8, 4); K.slow = true; K.check = f; job = std::make_shared<Job>(K); goal.reset(); arrived = false; m.count("check"); return Will(0, false); } } }
 	// Second thoughts, for no particular reason.
 	if (ears > 0) { ears -= dt; low = damp(low, 0.55, 5, dt); return Will(0, alertT > 0 || M1.care > 0.65); }
-	const auto why = J && goal && !rush ? M1.doubt(dt, *J) : Mind::D_NONE; if (why == Mind::D_LISTEN) { ears = rand(0.8, 2.4); m.count("listen"); glance.yaw = rand(-0.9, 0.9); glance.pitch = 0.05; glance.t = ears * 0.8; return Will(0, true); } if (why == Mind::D_BACK) { backT = 0; pauseT = rand(0.2, 0.8); } if (why == Mind::D_OTHER) { job.reset(); m.count("other"); return Will(0, alertT > 0); }
+	const auto why = J && goal && !rush ? M1.doubt(dt, *J) : Mind::D_NONE; if (why == Mind::D_LISTEN) { ears = rand(0.8, 2.4); m.count("listen"); glance.yaw = rand(-0.9, 0.9); glance.pitch = 0.05; glance.t = ears * 0.8; if (life) life->halt(ears); return Will(0, true); } if (why == Mind::D_BACK) { backT = 0; pauseT = rand(0.2, 0.8); } if (why == Mind::D_OTHER) { job.reset(); m.count("other"); return Will(0, alertT > 0); }
 	if (J && J->tail && M1.tailing(dt, *J)) { job = std::make_shared<Job>(m.job(*this)); goal.reset(); arrived = false; return Will(speed > 1 ? 1.7 : 0, false); }
 	if (!J) { job = std::make_shared<Job>(m.job(*this)); goal.reset(); gaze.reset(); holdT = 0; arrived = false; return Will(0, alertT > 0); }
 	auto held = [&] { return J->hold >= 0 ? J->hold : rand(1, 4); }; auto with = [&](double w1, bool aim) { Will o(w1, aim); if (const V3* e = J->eyes()) { o.look = *e; o.looks = true; } return o; };
@@ -179,7 +180,7 @@ Will Soldier::duty(double dt) {
 		if (B) return Will(stay ? 0 : pace * B->slow, B->look, true); Will o(stay ? 0 : pace, careful || corner); if (corner) { o.look = *corner; o.looks = true; } return o;
 	}
 	if (J->check) { // down beside him, two fingers on the neck, and up again
-		holdT -= dt; const bool up1 = holdT < 0.5; low = damp(low, up1 ? 0 : 1, up1 ? 3 : 14, dt); kneel = damp(kneel, up1 ? 0 : 0.4, 5, dt); if (!J->did && low > 0.6) { J->did = true; g.say(this, "wake"); Gest o; o.who = J->check; touch(Ge::CHECK, 1.5, o); nodT = 0; } if (J->did && !gest && !J->said) { J->said = true; shakeT = 0.9; g.say(this, "gone"); } if (shakeT > 0) { shakeT -= dt; glance.yaw = std::sin(shakeT / 0.9 * PI * 3) * 0.22; glance.pitch = 0.3; glance.t = 0.1; } if (holdT < 0 || (alertT > 0 && !J->safe)) { kneel = 0; job.reset(); } return with(0, false);
+		holdT -= dt; const bool up1 = holdT < 0.5; low = damp(low, up1 ? 0 : 1, up1 ? 3 : 14, dt); kneel = damp(kneel, up1 ? 0 : 0.4, 5, dt); if (!J->did && low > 0.6) { J->did = true; g.say(this, "wake"); Gest o; o.who = J->check; touch(Ge::CHECK, 1.5, o); nodT = 0; } if (J->did && !gest && !J->said) { J->said = true; if (J->check->wounded) { m.count("with him"); g.say(this, "pull"); holdT = rand(3, 6); const double more = rand(8, 18); J->check->rag->linger += more; J->check->rag->cap += more; } else { shakeT = 0.9; g.say(this, "gone"); } } if (shakeT > 0) { shakeT -= dt; glance.yaw = std::sin(shakeT / 0.9 * PI * 3) * 0.22; glance.pitch = 0.3; glance.t = 0.1; } if (holdT < 0 || (alertT > 0 && !J->safe)) { kneel = 0; job.reset(); } return with(0, false);
 	}
 	if (J->work != Work::NONE) { low = damp(low, 1, 7, dt); kneel = damp(kneel, 0.4, 5, dt); if (!m.working(*this, J->work, dt)) { job.reset(); kneel = 0; } return with(0, false); }
 	kneel = 0; if ((holdT -= dt) < 0) { job.reset(); goal.reset(); } if (J->crouch && !goal) low = damp(low, 0.8, 4, dt);
@@ -194,7 +195,7 @@ Will Soldier::keepWatch(double dt, const Job& J) {
 	if (!calm) G.low = false;
 	if (goal) { if (follow()) goal.reset(); } else if ((G.step -= dt) < 0) { G.step = J.crouch ? rand(5, 9) : rand(2.8, 6.5); const double an = rand(6.283), d = rand(0.5, 1.15); const V3 a(pos.x + std::cos(an) * d, 0, pos.z + std::sin(an) * d); if (world.walkable(a.x, a.z) && world.clear(eye, {a.x, 1.4, a.z})) go(a); }
 	if (G.low && (wallT -= dt) < 0) { wallT = rand(5, 11); if (auto W1 = wall()) { Gest o; o.p = W1->p; o.n = W1->n; touch(Ge::WALL, rand(1.5, 4), o); } }
-	if (G.low && (G.hand -= dt) < 0) { G.hand = rand(6, 14); if (chance(0.55) || J.crouch) { const Ge w = chance(0.5) ? Ge::RADIO : Ge::CAM; touch(w, rand(0.7, 1.4)); } else { const int F[3] = {C_ROLL, C_SCAN, C_LEG}; fidget(F[(int)(rnd() * 3)]); } }
+	if (G.low && (G.hand -= dt) < 0) { G.hand = rand(6, 14); if (life && chance(0.6) && life->idle()) {} else if (chance(0.55) || J.crouch) { const Ge w = chance(0.5) ? Ge::RADIO : Ge::CAM; touch(w, rand(0.7, 1.4)); } else { const int F[3] = {C_ROLL, C_SCAN, C_LEG}; fidget(F[(int)(rnd() * 3)]); } }
 	double base; if (const V3* e = J.eyes()) base = toward(pos, *e); else { if (!G.base) G.base = homeYaw.value_or(yaw); base = *G.base; }
 	return Will(goal ? 0.85 : 0, ahead(pos, base + G.to), !G.low);
 }
@@ -202,7 +203,7 @@ Will Soldier::keepWatch(double dt, const Job& J) {
 void Soldier::getReady(double dt) {
 	if (tapFor && m.left < tapAt) { Person* o = tapFor; tapFor = nullptr; if (!o->dead && o->pos.dist(pos) < 1.15) { fid.n = -1; fuss = 2; eyeOn = o; eyeT = 1; Gest G; G.who = o; if (touch(Ge::TAP, 0.62, G)) { m.count("tap"); g.later(m.left + 0.05, [this] { if (!dead) g.say(this, "go"); }); } } }
 	if (!fuss) fuss = rand(0.1, 1.3); fuss = *fuss - dt; if (*fuss < 0 && !gest && fid.n < 0) {
-		fuss = rand(0.5, 1.8); const double r = rnd(); if (r < 0.26) { const Ge w = chance(0.5) ? Ge::CAM : Ge::RADIO; touch(w, rand(0.7, 1.4)); } else if (r < 0.72) { std::vector<int> F; for (int n : {C_ROLL, C_ARMS, C_LEG, C_FRET, C_SCAN}) if (n != lastFid) F.push_back(n); fidget(pick(F)); } else { std::vector<Person*> L; for (Person* x : m.mates(*this)) if (x->pos.dist(pos) < 7) L.push_back(x); if (!L.empty()) { eyeOn = pick(L); eyeT = rand(0.9, 1.7); nodT = chance(0.6) ? 0.8 : 0; } } if (fid.n >= 0) lastFid = fid.n;
+		fuss = rand(0.5, 1.8); if (life && chance(0.35) && life->idle()) fuss = *fuss + 1.6; else { const double r = rnd(); if (r < 0.26) { const Ge w = chance(0.5) ? Ge::CAM : Ge::RADIO; touch(w, rand(0.7, 1.4)); } else if (r < 0.72) { std::vector<int> F; for (int n : {C_ROLL, C_ARMS, C_LEG, C_FRET, C_SCAN}) if (n != lastFid) F.push_back(n); fidget(pick(F)); } else { std::vector<Person*> L; for (Person* x : m.mates(*this)) if (x->pos.dist(pos) < 7) L.push_back(x); if (!L.empty()) { eyeOn = pick(L); eyeT = rand(0.9, 1.7); nodT = chance(0.6) ? 0.8 : 0; } } } if (fid.n >= 0) lastFid = fid.n;
 	}
 	if (nodT > 0) { nodT -= dt; const double u = 1 - nodT / 0.8; nod = std::sin(u * PI * 3) * 0.13 * std::sin(u * PI); } else nod = 0;
 	glance.t = 1; glance.yaw = 0; if ((eyeT -= dt) > 0) glance.yaw = clamp(angDiff(toward(pos, eyeOn->pos), aimYaw), -1.2, 1.2);
@@ -215,13 +216,13 @@ bool Soldier::lane(const V3& at) { const V3 o(eye.x, eye.y - 0.2, eye.z); V3 d =
 void Soldier::hear(const V3& p, const char* kind, double d, Person* src) {
 	const std::string k = kind; const bool shot = k == "shot", ours = src && src->team == team;
 	if (shot && !ours && !target) { startle((alertT > 0 ? 0.28 : 0.6) * clamp(1.25 - d / 34, 0.2, 1)); if (!peer.on && !down && d < 34 && chance(0.7)) { peer.on = true; peer.t = rand(0.14, 0.5); peer.dur = rand(0.35, 1.2); peer.p = p; } }
-	if (down || !src || ours || src->team.empty() || k == "voice") return; const double err = shot ? 0.07 : 0.14; alertT = std::max(alertT, shot ? 7.0 : 4.0); const V3 b{rand(-1, 1) * d * err, 0, rand(-1, 1) * d * err}; m.heard(*this, *src, p + b, shot ? 0 : 2);
-	if (!target && d < 12) homeYaw = toward(pos, p); if (k == "step" && d < 11 && !target && g.time > listenT) { listenT = g.time + rand(9, 20); if (chance(0.35)) for (Person* f : m.mates(*this)) if (f->pos.dist(pos) < 6) { g.say(this, "hear"); break; } }
+	if (life && shot && ours && !down && d < 3 && !target) startle(0.24 * (1.2 - d / 3)); if (down || !src || ours || src->team.empty() || k == "voice") return; const double err = shot ? 0.07 : 0.14; alertT = std::max(alertT, shot ? 7.0 : 4.0); const V3 b{rand(-1, 1) * d * err, 0, rand(-1, 1) * d * err}; m.heard(*this, *src, p + b, shot ? 0 : 2);
+	if (!target && d < 12) homeYaw = toward(pos, p); if (k == "step" && d < 11 && !target && g.time > listenT) { listenT = g.time + rand(9, 20); if (chance(0.35)) for (Person* f : m.mates(*this)) if (f->pos.dist(pos) < 6) { g.say(this, "hear"); if (life) life->heard(p); break; } }
 }
 /** A bullet close by, or into the wall beside them. The body has ducked before the head knows; what comes next depends on who it is. */
 void Soldier::suppress(double d, Person* from1, const Close* at) {
-	if (down) return; if (from1 && from1->team == team) { if (d < 0.7) flinch(0.30 - d * 0.25, at); return; }
-	const double n = nerve, k = flinch((at && at->wall ? 1.0 - d * 0.42 : 1.1 - d * 0.5) - n * 0.15, at), now = g.time; alertT = 9; if (d > 1.2) { fear = clamp(fear + 0.05, 0, 1); if (target || goal || scram) return; }
+	if (down) return; if (from1 && from1->team == team) { if (d < 0.7) { flinch(0.30 - d * 0.25, at); if (life) life->friendly(*from1); } return; }
+	if (life) life->shotAt(); const double n = nerve, k = flinch((at && at->wall ? 1.0 - d * 0.42 : 1.1 - d * 0.5) - n * 0.15, at), now = g.time; alertT = 9; if (d > 1.2) { fear = clamp(fear + 0.05, 0, 1); if (target || goal || scram) return; }
 	if (now > swearT && chance(0.16)) { swearT = now + rand(6, 14); g.say(this, pick({"near", "near", "curse"})); }
 	fear = clamp(fear + 0.2 * (1.2 - n * 0.6), 0, 1); fireErr = std::min(0.06, fireErr + 0.022); if (!(at && at->wall) || chance(0.35)) ducked = true; react = std::max(react, k * rand(0.05, 0.28) * (1.25 - n * 0.6)); if (haul && chance(0.30 * (1.3 - n))) letGo(*this);
 	if (target) { if (!nest) { if (chance(0.4 + 0.4 * lv.tac)) { think = 0; fear = std::max(fear, 0.52); } else if (!goal) dropT = std::max(dropT, rand(0.5, 1.9)); } return; } // cover, or down on one knee and shoot back
@@ -231,5 +232,5 @@ void Soldier::suppress(double d, Person* from1, const Close* at) {
 	goal.reset(); chase = Chase{from1->pos, now}; chaseT = 0; if (cool < 0.55) { squat = rand(0.4, 1.5) * (1.3 - n * 0.5); pauseT = std::max(pauseT, squat * rand(0.5, 1)); } else pauseT = std::max(pauseT, rand(0.08, 0.35)); // flat against the floor for a moment, or straight at them
 }
 void Soldier::fallDown(const Blow& hit1, bool lost2) { letGo(*this); Body::fallDown(hit1, lost2); }
-void Soldier::afterHit(const Mark&, const V3&, Person* from1) { letGo(*this); alertT = 10; think = 0; ducked = true; hold.reset(); if (from1 && from1->team != team) { hurtBy = from1; if (!target) { last = from1->pos; chase = Chase{from1->pos, g.time}; chaseT = 0; homeYaw = toward(pos, from1->pos); } } if (working()) job.reset(); }
+void Soldier::afterHit(const Mark&, const V3&, Person* from1) { letGo(*this); alertT = 10; think = 0; ducked = true; hold.reset(); if (life) life->hit(from1); if (from1 && from1->team != team) { hurtBy = from1; if (!target) { last = from1->pos; chase = Chase{from1->pos, g.time}; chaseT = 0; homeYaw = toward(pos, from1->pos); } } if (working()) job.reset(); }
 } // namespace hw

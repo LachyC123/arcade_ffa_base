@@ -1,4 +1,4 @@
-#include "HwRules.h"
+#include "HwLife.h"
 namespace hw {
 static V3 at(double x, double y) { return {x, 0, -y}; }
 static const char* const NAMES[2][5] = {{"Marek", "Orlov", "Danko", "Levin", "Levin"}, {"Sergei", "Petrov", "Sokol", "Varga", "Dragan"}};
@@ -12,7 +12,7 @@ template <class T> static T* oneOf(const std::vector<T*>& l) { const double r = 
 
 Match::Match(Rules& game, const Setup& s) : g(game), w(game.world), o(s), lens(game.world) {
 	for (int t1 = 0; t1 < 2; t1++) { std::vector<int> l; for (int k = 0; k < TRAITS; k++) l.push_back(k); shuffle(l); for (int k = 0; k < TRAITS; k++) sorts[t1][k] = l[(size_t)k]; for (int k = 0; k < PLANS; k++) fav[t1][k] = PLAN0[k]; }
-	Player& P = *g.me; P.team = "blue"; P.name = "You"; stat(P); for (int i = 1; i < o.size; i++) stat(NAMES[0][i - 1], 0); for (int i = 0; i < o.size; i++) stat(NAMES[1][i], 1);
+	Player& P = *g.me; P.team = "blue"; P.name = "You"; stat(P); for (int i = 1; i < o.size; i++) stat(NAMES[0][i - 1], 0); for (int i = 0; i < o.size; i++) stat(NAMES[1][i], 1); if (o.alive) co = std::make_shared<Company>(*this);
 }
 void Match::begin() { start(); }
 Stat& Match::stat(const std::string& n, int team) { for (Stat& s : stats) if (s.name == n) return s; Stat s; s.name = n; s.team = team; stats.push_back(s); return stats.back(); }
@@ -35,12 +35,14 @@ void Match::start() {
 	}
 	// The calmest of a side carries the rifle, most of the time, keeps further back with it and takes their time.
 	if (o.rifles) for (int s = 0; s < 2; s++) { Soldier* best = nullptr; double bk = 1e9; for (auto& b : bots) if (side(*b) == s) { const double k = b->mind->push - b->mind->care * 0.4 + rand(0, 0.35); if (k < bk) { bk = k; best = b.get(); } } if (best && chance(0.88)) { best->issue(); Mind& M = *best->mind; M.push *= 0.45; M.care = std::min(1.0, M.care + 0.2); M.trig *= 0.7; best->skill = std::min(1.15, best->skill + 0.12); } }
+	if (co) { co->clear(); for (auto& b : bots) { b->life = std::make_shared<Life>(*b, *this); b->life->place(home(1 - side(*b))); } }
 	// The last one lines up behind a friend, a hand's reach away, and goes with them.
 	for (int s = 0; s < 2; s++) {
 		std::vector<Person*> L; for (auto& b : bots) if (side(*b) == s) L.push_back(b.get()); Person* m1 = oneOf(L); Soldier* me = soldier(m1); const Spawn& S = SPAWN[south(s) ? 0 : 1]; Person* f = nullptr; if (s == 0 && (L.size() < 2 || chance(0.45))) f = g.me; else { std::vector<Person*> Q; for (Person* x : L) if (x != m1) Q.push_back(x); f = oneOf(Q); } if (!me || !f) continue;
+		const double fy = co ? (f->player ? f->facing() : soldier(f)->yaw) : 0; const V3 back(-std::sin(fy), 0, -std::cos(fy)); // behind them, whichever way they face
 		for (double k : {0.10, -0.12, 0.3, -0.3}) {
-			const V3 a(f->pos.x + k, 0, f->pos.z + (S.north ? 0.80 : -0.80)); if (!w.walkable(a.x, a.z)) continue; bool full = false; for (auto& x : bots) if (x.get() != me && x.get() != f && x->pos.dist(a) < 0.75) { full = true; break; } if (full || (!f->player && s == 0 && g.me->pos.dist(a) < 0.8)) continue;
-			me->pos = a; me->home = a; me->yaw = me->aimYaw = me->lookYaw = me->seek = S.north ? PI : 0; me->tapFor = f; me->tapAt = rand(0.75, 1.3); if (chance(0.35 + me->mind->pack * 0.6)) me->mind->pal = f; break;
+			const V3 a = co ? V3(f->pos.x + back.x * 0.8 - back.z * k, 0, f->pos.z + back.z * 0.8 + back.x * k) : V3(f->pos.x + k, 0, f->pos.z + (S.north ? 0.80 : -0.80)); if (!w.walkable(a.x, a.z)) continue; bool full = false; for (auto& x : bots) if (x.get() != me && x.get() != f && x->pos.dist(a) < 0.75) { full = true; break; } if (full || (!f->player && s == 0 && g.me->pos.dist(a) < 0.8)) continue;
+			me->pos = a; me->home = a; me->yaw = me->aimYaw = me->lookYaw = me->seek = co ? fy : S.north ? PI : 0; me->tapFor = f; me->tapAt = rand(0.75, 1.3); if (chance(0.35 + me->mind->pack * 0.6)) me->mind->pal = f; break;
 		}
 	}
 	fate.clear(); g.crowd.clear(); for (auto& b : bots) g.crowd.push_back(b.get()); guest.reset(); refresh(); for (auto& b : old) { b->retired = true; if (g.doors) g.doors->forget(b.get()); } gone = std::move(old);
@@ -58,7 +60,7 @@ void Match::end(int team, const std::string& why) {
 	g.later(0.25, [this, mine] { g.audio.play("sting", {.gain = mine ? 0.55 : 0.45, .wet = 0.2, .rate = mine ? 1 : 0.72}); }); if (std::max(score[0], score[1]) >= o.target || round >= o.target * 2 + 2) over = true;
 }
 void Match::update(double dt, const Input& in) {
-	Player& P = *g.me; t += dt; left -= dt; input = in; refresh();
+	Player& P = *g.me; t += dt; left -= dt; input = in; refresh(); if (co) co->update(dt);
 	if (phase == PREP) {
 		if (left <= 0) { phase = LIVE; t = 0; left = LIVE_T[o.bomb]; for (int s = 0; s < 2; s++) { std::vector<Person*> L; for (auto& b : bots) if (side(*b) == s && !b->dead) L.push_back(b.get()); if (Soldier* h = soldier(oneOf(L))) g.later(rand(0.05, 0.35), [h] { if (!h->down) h->touch(Ge::GO, 0.55); }); } g.audio.play("blip", {.gain = 0.5, .wet = 0}); if (round == 1) g.later(1.5, [this] { if (g.tips) g.tips(); }); }
 	} else if (phase == LIVE) {
@@ -170,11 +172,12 @@ void Match::down(Person& x, Person* by, bool head) {
 	if (foe) { learn(s, by->pos, true, 1.3, x.name); learn(s, x.pos, false, 1, x.name); fate[by->name].kills++; } { Fate& F = fate[x.name]; F.died = true; F.at = t; }
 	if (foe && phase == LIVE) for (Person* q : mates(x)) if (Soldier* m = soldier(q); m && !m->target && m->pos.dist(x.pos) < 16 && w.clear(m->eye, x.eye)) { m->alertT = 10; const double dx = rand(-1.5, 1.5), dz = rand(-1.5, 1.5); heard(*m, *by, {by->pos.x + dx, 0, by->pos.z + dz}, 0); }
 	if (phase == LIVE) for (Person* q : mates(x)) if (Soldier* m = soldier(q); m && (m->pos.dist(x.pos) < 5 || (m->pos.dist(x.pos) < 16 && w.clear(m->eye, x.eye)))) m->lost1(x);
+	if (co) { bool seen = false; for (Person* q : mates(x)) if (!q->player && (q->pos.dist(x.pos) < 5 || (q->pos.dist(x.pos) < 16 && w.clear(q->eye, x.eye)))) seen = true; co->fell(x, seen); }
 	if (watch && watch->who == &x) watch->t = 3.4;
 }
 /** Somebody always says something when a person drops: the ones who saw it, and the one who did it. */
 void Match::word(Person& x, Person* by) {
-	std::vector<Person*> seen; for (Person* y : mates(x)) if (!y->player && (y->pos.dist(x.pos) < 14 || w.clear(y->eye, x.eye))) seen.push_back(y); std::stable_sort(seen.begin(), seen.end(), [&](Person* p, Person* q) { return p->pos.dist(x.pos) < q->pos.dist(x.pos); }); Person* m = seen.empty() ? nullptr : seen[0]; const int s = side(x); if (!m && s == 0) for (Person* y : mates(x)) if (!y->player) { m = y; break; }
+	std::vector<Person*> seen; for (Person* y : mates(x)) if (!y->player && (y->pos.dist(x.pos) < 14 || w.clear(y->eye, x.eye))) seen.push_back(y); std::stable_sort(seen.begin(), seen.end(), [&](Person* p, Person* q) { return p->pos.dist(x.pos) < q->pos.dist(x.pos); }); Person* m = seen.empty() ? nullptr : seen[0]; const int s = side(x); if (!m && s == 0 && !co) for (Person* y : mates(x)) if (!y->player) { m = y; break; }
 	if (m && chance(0.8)) { talk[s] = std::max(talk[s], g.time + 1.8); const bool boss = x.name == "Sergei"; g.later(rand(0.45, 1.1), [this, m, boss] { if (m->dead) return; SayO h; h.rank = 2; if (boss && chance(0.7)) g.say(m, "sergei", h); else { const char* k = pick({"lost", "lost", "curse"}); g.say(m, k, h); } }); if (s == 1 && chance(0.35)) g.later(rand(2.2, 4), [this, m] { if (!m->dead && phase == LIVE) g.say(m, "angry"); }); }
 	if (by && side(*by) != s && !by->dead && chance(0.55)) g.later(rand(0.4, 1.1), [this, by] { if (!by->dead) g.say(by, by->player ? "down" : "killed"); });
 }

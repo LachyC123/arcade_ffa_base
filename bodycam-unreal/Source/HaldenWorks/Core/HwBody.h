@@ -6,7 +6,7 @@
 namespace hw {
 enum class Mood { IDLE, GUARD, ENGAGE, DOWN };
 /** What a left hand can be busy with. */
-enum class Ge { DOOR, GUARD, HURT, WALL, TAP, CHECK, GO, RADIO, CAM, HAUL, SHUT };
+enum class Ge { DOOR, GUARD, HURT, WALL, TAP, CHECK, GO, RADIO, CAM, HAUL, SHUT, HALT, POINT, PUSH, WRAP, WIPE, LID }; // the last six only in a match with `alive`: a raised fist, a finger, a hand on somebody's barrel, a bandage, a sleeve across the brow, a helmet pushed back up
 struct Gest { Ge what = Ge::GO; double t = 0, dur = 0, side = 0, shut = 0, gap = 0; const Palm* palm = nullptr; V3 p, n; Person* who = nullptr; bool off = false, hit = false, fist = false; };
 /** Where a bullet met a body: how far along, what it does, and which part. */
 struct Mark { bool yes = false; double t = 0, dmg = 0; int i = 1; bool head = false, limb = false; };
@@ -21,7 +21,7 @@ public:
 	enum { C_CROUCH, C_FRET, C_IDLE, C_LIMP, C_LOOK, C_NERVOUS, C_ROLL, C_RUN, C_SCAN, C_ARMS, C_LEG, C_SPRINT, C_WALK, C_FAST, CLIPS };
 	// ---- state, under the names the web game uses
 	V3 mid{0, 1, 0}, home, last; double headR = 0.110, health = 100, aimYaw = 0, aimPitch = 0, lookPitch = 0, stateT = 0, aware = 0, raise = 0, low = 0, fear = 0, nerve = 0.5, skill = 1, think = 0, seenT = 99, lost = 99, shotT = 0, react = 0, wait = 0, kneel = 0, seed = 0, hurtSlow = 0, armour = 0, turnK = 1, exert = 0, br = 0, ph = 0, psi = 0, free_ = 0, seek = 0, dist = 99, fireErr = 0, rl = 0, rlen = 1, spurt = 0, wantLean = 0, nod = 0, shotAt = -9, downT = 0, hk = 0;
-	bool visor = false, armed = true, seen = false, running = false, behind = false, back = false, turning = false, gunSeen = true; int burst = 0, fired = 0, mag = 7, lap = 0, idleClip = C_IDLE; Mood state = Mood::IDLE; Person* killer = nullptr; Body* helper = nullptr; bool open = false; V3 openTo; Person* openBy = nullptr; // for somebody lying: who sees to them, and who could see them fall
+	bool visor = false, armed = true, seen = false, running = false, behind = false, back = false, turning = false, gunSeen = true; int burst = 0, fired = 0, mag = 7, lap = 0, idleClip = C_IDLE; Mood state = Mood::IDLE; Person* killer = nullptr; Body* helper = nullptr; bool wounded = false; double downAim = 0; /** That was the last of it: at once, or after `tail` seconds. */ void finish(double tail); /* wounded: out of the fight but not gone; downAim: how far below level they point at something on the floor */ bool open = false; V3 openTo; Person* openBy = nullptr; int kept = 7; bool slung = false; double slingK = 0, chk = 0, chkT = 0, swapT = -1, swapLen = 1; int swapTo = 0; M4 slingM, longM; /* two guns: rounds in the one that is not in hand, where the rifle hangs on the back and where it is drawn; chk: the gun tilted towards the eyes for a look at it */ // for somebody lying: who sees to them, and who could see them fall
 	struct Six { Spring p{120, 11}, y{120, 11}, r{120, 11}, g{240, 15}, gy{150, 14}, s{210, 15}, lf{70, 11}, ls{70, 11}; } sp; Manner man; Flinch fl; Swing head, trunk, hip; struct Jolt { double t = 9, k = 0; } jolt; struct Glance { double t = 0, yaw = 0, pitch = 0; } glance; struct Peer { bool on = false; double t = 0, dur = 0; V3 p; } peer; struct Fidget { int n = -1; double t = 0, dur = 0; } fid;
 	std::unique_ptr<Gest> gest; std::unique_ptr<Ragdoll> phys; double ease = 0; std::optional<V3> goal, way; World::Path path; size_t pi = 1; std::optional<double> homeYaw; struct Sore { Bone* b = nullptr; int s = 0; V3 p; double t = 0; } sore; // s: 0 left arm, 1 right arm, 2 left leg, 3 right leg, 4 body
 	struct GaitOf { double at = 0, len = 1.4; bool back = false; }; const GaitOf* gaitOf = nullptr; // somebody whose steps are counted elsewhere
@@ -37,6 +37,8 @@ public:
 	void strafe(); void press(Person& P);
 	void startle(double k); double jump() const { double t = jolt.t, k = jolt.k; return t > 4 ? 0 : k * (t < 0.05 ? 0 : t < 0.15 ? smooth((t - 0.05) / 0.10) : 0.8 * std::exp(-(t - 0.15) * 3.6) + 0.2 * std::exp(-(t - 0.15) * 0.8)); } double flinch(double k, const Close* at = nullptr);
 	void fidget(int n); bool touch(Ge what, double dur, const Gest& o = Gest()); void atDoor(Leaf& L, const char* what, double k) override;
+	/** The other gun, please: 1 the rifle, 0 the pistol. False when there is no hand free for it. */
+	bool change(int to); bool ditch(); V3 lampAt() const { return gunM * (arm ? rifle::LAMP : V3(0.168, 0.0245, 0)); }
 	/** This one carries the rifle today. */
 	void issue(); double punch() const override { return arm ? rifle::PUNCH : 1; } int left() const { return arm ? (int)std::lround(mag * 1.4) : mag; } bool working() const { return boltLen > 0; } void snipe(const V3* at);
 	void shoot(const V3* at = nullptr); Mark hitTest(const V3& o, const V3& d, double reach) const; void hit(const Mark& h, const V3& o, const V3& d, Person* from); void nurse(double dt, bool calm);
@@ -45,8 +47,8 @@ public:
 	bool busy(Ge a) const { return gest && !gest->off && gest->what == a; }
 protected:
 	void turn(Bone& b, double yaw, const V3& right, double pitch, const V3& fw, double roll); void injure(const Mark& h, const V3& point); void stumble(const Mark& h, const V3& d, const V3& point); void balance(double dt); void settle(double dt); void carry() { if (armed && hasRel) gunM = rig.hand[1]->w * gunRel; } double apart(double dt); V3 elbow(int s) { V3 S = rig.upper[s]->at(), H = rig.hand[s]->at(); return (rig.fore[s]->at() - S.lerp(H, 0.5)).norm(); }
-	struct Load { double dip = 0, k = 0, well = 0, seat = 0; }; Load reloading(double dt); double boltAt = 0, boltLen = 0; bool cycle(double dt, Reach& to); Reach pouch(const Load& L, const V3& right, const V3& fw, const M4& M); Reach cradle(double k, const V3& left, const V3& fw, const Reach* lh); bool gesture(double dt, const V3& right, const V3& fw, Reach& out);
-	double W[CLIPS] = {}, rv = 0, square = 0, lean = 0, bow = 1, off = 0, tip = 0, rlk = 0, dk = 0, tuck = 0, stuck = 0, af = 0, as = 0, stepAt = -1; bool going = false, rlDone = false, hasRel = false; V3 pv; M4 gunRel, magHome; struct Was { Q4 q; V3 p; }; std::vector<Was> pre; struct From { Q4 r; V3 p; Q4 last; bool has = false; }; std::vector<From> from;
+	struct Load { double dip = 0, k = 0, well = 0, seat = 0; }; Load reloading(double dt); double boltAt = 0, boltLen = 0; bool cycle(double dt, Reach& to); void changing(double dt); void sling(double dt); bool relearn = false; M4 slingFrom; Reach pouch(const Load& L, const V3& right, const V3& fw, const M4& M); Reach cradle(double k, const V3& left, const V3& fw, const Reach* lh); bool gesture(double dt, const V3& right, const V3& fw, Reach& out);
+	double W[CLIPS] = {}, rv = 0, square = 0, lean = 0, bow = 1, off = 0, tip = 0, rlk = 0, dk = 0, tuck = 0, stuck = 0, af = 0, as = 0, stepAt = -1; bool going = false, rlDone = false, hasRel = false; V3 pv; M4 gunRel, magHome; struct Was { Q4 q; V3 p; }; std::vector<Was> pre; struct From { Q4 r; V3 p; Q4 last; bool has = false, skip = false; }; std::vector<From> from;
 };
 /** The shoulder strap of a vest is a real place on it: where it is now, which way it runs and which way the head is (deeds.js). */
 V3 strapOf(Body& o, double side, V3* run = nullptr, V3* head = nullptr);

@@ -3,7 +3,7 @@
 #pragma once
 #include "HwBody.h"
 namespace hw {
-class Match; class Soldier;
+class Match; class Soldier; class Life;
 // ------------------------------------------------------------ what they do with a building (tactics.js)
 inline double flat(const V3& a, const V3& b) { return hypot2(a.x - b.x, a.z - b.z); }
 /** Rounds the way the web game does: halves go up. */
@@ -36,7 +36,7 @@ struct Agreed { int k = P_FREE; std::vector<V3> at; };
 enum class Work { NONE, PICK, PLANT, DEFUSE };
 /** Something to do when nobody is in sight. */
 struct Job {
-	V3 p, look; bool looks = false; Body* at = nullptr; double hold = -1, near1 = 0, wait = -1, again = 0; bool run = false, slow = false, sneak = false, crouch = false, stay = false, free_ = false, flee = false, safe = false, did = false, said = false; Work work = Work::NONE; Person *flank = nullptr, *tail = nullptr; Body* check = nullptr;
+	V3 p, look; bool looks = false; Body* at = nullptr; double hold = -1, near1 = 0, wait = -1, again = 0; bool run = false, slow = false, sneak = false, crouch = false, stay = false, free_ = false, flee = false, safe = false, did = false, said = false, wrap = false; Work work = Work::NONE; Person *flank = nullptr, *tail = nullptr; Body* check = nullptr;
 	const V3* eyes() const { return at ? &at->mid : looks ? &look : nullptr; } void see(const V3& v) { look = v; looks = true; }
 };
 /** Freshest thing somebody could act on. */
@@ -71,6 +71,8 @@ public:
 	std::optional<Gaze> gaze; std::optional<double> scanFrom, fuss;
 	double senseT = 0, holdT = 0, chaseT = 0, scanAt = 0, work = 0, alertT = 0, pauseT = 0, block = 0, blockT = 0, backT = 0, wallT = 0, supT = 0, breakT = 0, callT = 0, squat = 0, dropT = 0, ears = 0, shakeT = 0, nodT = 0, eyeT = 0, tapAt = 0, listenT = 0, swearT = 0, mindedAt = -9, friendT = 0, fought = 0, lay = -1; int sup = 0, tries = 0, lastFid = -1; bool creep = false, arrived = false, tried = false, ducked = false;
 	Soldier(Game& g, Match& m, const std::string& model, const V3& at, double yaw, bool helmet, bool goggles, const std::string& team, const std::string& name, int level, int n);
+	/** What they do besides fighting (HwLife.h). Only in a match with `alive`. */
+	std::shared_ptr<Life> life; bool torchOn() const override;
 	/** The person inside. */
 	void settleIn(std::unique_ptr<Mind> mind);
 	Person* foe() override { return target ? target : Body::foe(); }

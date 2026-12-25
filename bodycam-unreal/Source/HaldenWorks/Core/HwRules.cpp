@@ -1,7 +1,7 @@
 #include "HwRules.h"
 namespace hw {
 Rules::~Rules() { match.reset(); }
-void Rules::open(const Match::Setup& s) { match.reset(); crowd.clear(); clearTimers(); tidy(); hud = Hud(); shots = 0; distance = 0; cutting.reset(); reboot(0); pipe.dazed = 0; me->contact = false; me->team = "blue"; me->calledIn = true; match = std::make_unique<Match>(*this, s); match->begin(); }
+void Rules::open(const Match::Setup& s) { match.reset(); crowd.clear(); clearTimers(); tidy(); hud = Hud(); shots = 0; distance = 0; cutting.reset(); reboot(0); pipe.dazed = 0; me->contact = false; me->team = "blue"; me->calledIn = true; wounds = s.alive; match = std::make_unique<Match>(*this, s); match->begin(); }
 void Rules::tidy() { host.tidy(); if (doors) doors->reset(); fx.tidy(); }
 /** Black for a moment, then the next clip. */
 void Rules::cut() { cutting = Cut{0.24, true}; audio.play("click", {.gain = 0.5, .wet = 0}); }
@@ -26,7 +26,7 @@ void Rules::callout() {
 }
 void Rules::glance(double dt, bool key) { Hud& H = hud; if (key && !H.was) H.t = 4.5; H.was = key; H.held = key ? H.held + dt : 0; H.t = std::max(0.0, H.t - dt); H.on = H.always || key || H.t > 0; H.board = H.held > 0.3; }
 void Rules::step(double dt, Input in) {
-	time += dt; ring(); hud.captions.erase(std::remove_if(hud.captions.begin(), hud.captions.end(), [this](const Hud::Caption& c) { return c.until <= time; }), hud.captions.end()); Player& P = *me; Match* M = match.get(); if (M && M->phase == Match::PREP) { in.moveX = in.moveY = 0; in.fire = false; } if (in.shout) shout(); hud.hint.clear(); P.update(dt, in); for (size_t i = 0; i < crowd.size(); i++) soldier(crowd[i])->update(dt);
+	time += dt; ring(); hud.captions.erase(std::remove_if(hud.captions.begin(), hud.captions.end(), [this](const Hud::Caption& c) { return c.until <= time; }), hud.captions.end()); Player& P = *me; Match* M = match.get(); if (M && M->phase == Match::PREP) { in.moveX = in.moveY = 0; in.fire = false; } if (in.shout && wounds && P.beside()) in.shout = in.use = false; if (in.shout) shout(); hud.hint.clear(); P.update(dt, in); for (size_t i = 0; i < crowd.size(); i++) soldier(crowd[i])->update(dt);
 	if (M) { M->update(dt, in); glance(dt, in.board); if (cutting && (cutting->t -= dt) < 0) { if (cutting->swap) { cutting = Cut{0.16, false}; M->start(); } else cutting.reset(); } hud.black = cutting ? 1 : 0; }
 	if (doors) doors->update(dt); ChestCam* eye1 = P.dead ? (M && M->watch ? &M->lens : &P.shell->cam) : nullptr; if (eye1) pipe.cover = {eye1->edge[0], eye1->edge[1], eye1->cover}; else pipe.cover.z = 0; if (talk) talk->update(dt); pipe.glitch = damp(pipe.glitch, 0, 5, dt); pipe.flash = damp(pipe.flash, 0, 26, dt); pipe.dazed = damp(pipe.dazed, 0, 4.6, dt);
 }

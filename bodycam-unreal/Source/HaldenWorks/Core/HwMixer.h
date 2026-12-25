@@ -8,7 +8,7 @@ namespace hw {
 class Bank {
 public:
 	struct Take { size_t at = 0, n = 0; double gain = 1; int text = 0; }; using Lines = std::map<std::string, std::vector<Take>>;
-	double rate = 0; Lines s; std::map<std::string, Lines> v; std::vector<std::string> en; bool load(std::vector<uint8_t> file); TapeP clip(const Take& t) const; bool wide = false;
+	double rate = 0; Lines s; std::map<std::string, Lines> v; std::vector<std::string> en; bool load(std::vector<uint8_t> file); /** A second file of the same kind behind the first. */ bool more(std::vector<uint8_t> file); TapeP clip(const Take& t) const; bool wide = false;
 private:
 	std::vector<uint8_t> bytes;
 };

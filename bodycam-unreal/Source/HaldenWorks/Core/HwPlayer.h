@@ -62,10 +62,12 @@ public:
 	void reset(const V3& at = V3(0, 0, 6), double yaw0 = 0);
 	double armsBusy() const { return busyArms; } double punch() const override { return arm ? rifle::PUNCH : 1; }
 	void shock(double k) { stress = clamp(stress + k, 0, 1); sinceDanger = 0; }
-	V3 aimAt() const override { return {eye.x, eye.y - 0.10, eye.z}; } double crouching() const override { return crouch; } bool torchOn() const override { return torch.on; } double facing() const override { return yaw + PI; } void patted(Person&) override { tapped(); } Body* flesh() override { return shell ? shell->flesh() : nullptr; }
+	V3 aimAt() const override { return {eye.x, eye.y - 0.10, eye.z}; } double crouching() const override { return crouch; } bool torchOn() const override { return torch.on; } double facing() const override { return yaw + PI; } void patted(Person&) override { tapped(); } void nudged(Person&) override { if (dead) return; gs.p.kick(-3.4); gs.r.kick(1.6); gs.y.kick(-0.7); aimPitch -= 0.05; sp.p.kick(-0.25); g.audio.knock("cloth", 1.0, 0.95); g.audio.knock("tick", 0.8, 0.9); } Body* flesh() override { return shell ? shell->flesh() : nullptr; }
 	Struck hitTest(const V3& o, const V3& d, double reach) const;
 	void quake(double k); void heardShot(Person* src); void nearMiss(double d, const V3* from = nullptr, const V3* to = nullptr); void curse(double k); void closeStrike(double d); void startle(double k, double from = 0); void tapped(); void atDoor(Leaf& L, const char* what, double k) override;
 	void damage(double n, const V3& from, const DamageO& o = {}); void setTorch(bool on, bool quiet = false); void begin(Act a); void abort(); void reload(); void check_(); void fire(); void habit(bool first = false); void copy(); void change(int to);
+	/** Down on one knee beside whoever lies there and is not dead: false when there is nobody. For one of ours a hand on the chest; for one of theirs that, and a shot. */
+	bool beside(); Body* beside1 = nullptr; double stoop = 0; bool wasLow = false; double wasPitch = 0; void besideHand(double dt);
 	void update(double dt, const Input& in); double trkAt(int i) const { return trk[i]; } bool doing(const char* n) const { return act && act->name == n; }
 private:
 	float ch[6] = {}, cg[6] = {}, trk[6] = {}, camOff[6] = {}, bod[3] = {}; double camVY = 0, camVP = 0, sprintT = 0, busyArms = 0, stepT = 0, tilt = 0, dripT = 0.3, lastAY = 0, lastAP = 0, pulse = 0, finger = 0; int sideStep = 0; bool hadAim = false, hasHold = false, hasMag = false; M4 magHome, magLocal, camM, lensM; V3 lensP, hang; Spring clipP{3200, 22}, clipR{2700, 19}; Q4 camQ; std::vector<std::array<double, 7>> knocks; std::vector<std::array<double, 9>> blows;

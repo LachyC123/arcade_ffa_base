@@ -90,8 +90,9 @@ void Ragdoll::fight(double h, double S, V3* F) {
 }
 /** On the ground and not gone yet: breath that gets slower, a hand that finds the wound, a knee drawn up, the head lifted and let go. Some try to pull themselves along. */
 void Ragdoll::last(double h, V3* F) {
-	const double late = t - T - 0.75; if (late < 0 || late > linger || p[PEL].y > 0.42) return; const double u = late / linger, wk = std::pow(1 - u, 0.7) * std::min(1.0, late * 2); Gasp& G = gasp;
+	const double late = t - T - 0.75; if (late < 0 || late > linger || p[PEL].y > 0.42) return; const double u = late / linger, wk = std::pow(1 - u, hurt ? 0.38 : 0.7) * std::min(1.0, late * 2); Gasp& G = gasp;
 	if (!gasping) { gasping = true; V3 c = normV((p[CH] - p[PEL]).setY(0)); bool prone = normV((p[HL] - p[HR]).cross(p[CH] - p[PEL])).y < -0.35; G = Gasp(); G.br = rand(1); G.leg = chance(0.5) ? 0 : 1; G.kt = rand(1.5, 2.6); G.k0 = rand(1); G.ht = rand(1.8, 3.2); G.h0 = rand(1); G.prone = prone; G.dir = c; G.crawl = prone && !held && linger > 2.6 && chance(0.6); G.side = chance(0.5) ? 0 : 1; }
+	if (hurt && (G.turn -= h) < 0) { G.turn = rand(3, 7.5) * (1 + u); const bool go = G.prone && !sees && u < 0.8 && chance(0.6); if (go && !G.crawl) { G.ct = G.late = 0; G.grip = false; } G.crawl = go; } if (hurt && sees && G.crawl) G.crawl = false; // a stretch, a rest, another stretch
 	if (held) G.crawl = false; auto swell = [](double x) { x = fract(x); if (x >= 0.55) return 0.0; double s = std::sin(x / 0.55 * PI); return s * s; };
 	G.br += h * lerp(1.15, 0.42, u); const double br = std::max(0.0, std::sin(G.br * 6.283)) * (0.35 + 0.65 * wk); F[CH].y += br * 13; F[SL].y += br * 9; F[SR].y += br * 9; F[HD].y += swell(late / G.ht + G.h0) * wk * 21; // the chest still works
 	const int n = G.leg, H = n ? HR : HL, K = n ? KR : KL, A = n ? AR : AL; const double kn = swell(late / G.kt + G.k0) * wk; V3 a = normV((p[H] - p[A]).setY(0)); F[A].addK(a, kn * 20); F[A].y += kn * 5; F[K].y += kn * (G.prone ? 8 : 25); if (G.prone) F[K].addK(sideOf(n), kn * 14);
@@ -100,7 +101,9 @@ void Ragdoll::last(double h, V3* F) {
 		if (G.ct >= 1) { G.ct = 0; G.side ^= 1; G.grip = false; G.late = 0; }
 		else if (G.ct <= 0.42 && !G.grip) { bool out = ahead < -0.02; a = p[sh].with(G.dir, out ? 0.12 : 0.47).with(lat, out ? 0.44 : 0.10); a.y = 0.09; reach(F, W, a, 210 * std::max(0.35, wk), 10); F[E1].addK(lat, 26 * wk).addK(G.dir, 22 * wk); F[E1].y += 11; F[sh].y += 5; } // round the outside, elbow wide, and flat on the floor ahead
 		else { if (!G.grip) { G.grip = true; G.at = V3(p[W]).setY(0.045); } reach(F, W, G.at, 260, 16); const double pull = (ahead > -0.12 ? 1 : 0) * std::sin((G.ct - 0.42) / 0.58 * PI) * 25 * wk; for (int i : {CH, SL, SR, PEL, HL, HR, KL, KR}) F[i].addK(G.dir, pull * (i >= KL ? 0.7 : 1)); }
-	} else { a = p[CH].with(UP, G.prone ? -0.02 : RAD[CH] + 0.03); a.lerp(p[PEL], clamp(-wound.y * 1.6, 0.1, 0.8)); reach(F, woundHand, a, 62 * wk, 11); }
+	} else { a = p[CH].with(UP, G.prone ? -0.02 : RAD[CH] + 0.03); a.lerp(p[PEL], clamp(-wound.y * 1.6, 0.1, 0.8)); reach(F, woundHand, a, 62 * wk, 11);
+		if (hurt && sees) { // somebody is standing there: the head comes up, the other hand goes out in front of it, the heels push away
+			const int W = woundHand == WL ? WR : WL, sh = W == WL ? SL : SR; const V3 d = normV(see - p[sh]); const double far1 = see.dist(p[sh]), up1 = clamp(late * 0.8, 0, 1) * std::pow(wk, 0.5); a = p[sh].with(d, std::min(0.46, far1)); a.y += std::sin(late * 21) * 0.008; reach(F, W, a, 150 * up1, 12); F[HD].addK(normV(see - p[HD]), 11 * up1); F[HD].y += 7 * up1; const V3 away = normV((p[PEL] - see).setY(0)); for (int i : {PEL, HL, HR, CH, SL, SR, HD}) F[i].addK(away, kn * 9); } }
 }
 /** Hanging from somebody's hand by a strap: the place on the vest goes where the hand goes, and the rest comes after it. */
 void Ragdoll::tow(Tow& H) { V3 a; double s = 0; for (auto& x : H.w) { a.addK(p[x.first], x.second); s += x.second * x.second / MASS[x.first]; } a = H.at - a; H.off = a.len(); if (H.off > 0.05) a.mul(0.05 / H.off); for (auto& x : H.w) p[x.first].addK(a, x.second / MASS[x.first] / s * 0.55 * H.k); }
