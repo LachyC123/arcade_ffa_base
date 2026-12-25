@@ -2,6 +2,7 @@
 // It also holds the tubes in the corridor, so that how much light they give can be turned up and down while the game runs.
 #pragma once
 #include "HaldenBridge.h"
+#include "Core/HwAir.h"
 #include "Core/HwHang.h"
 
 class AActor; class UPrimitiveComponent; class URectLightComponent; class USceneComponent; class USpotLightComponent; class UStaticMeshComponent;
