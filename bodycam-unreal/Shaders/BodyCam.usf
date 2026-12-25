@@ -94,6 +94,12 @@ float3 src(float2 uv) {
 	}
 	float3 now = pic(Src, uv).rgb; return gBand < 0.999 ? lerp(pic(Prev, uv).rgb, now, gBand) : now;
 }
+// The glass throws a round picture on a square sensor: the corners look at the inside of the barrel, and towards it the light runs out. Cheap lenses do not
+// sit exactly in the middle, and the edge is not the same for every colour. Rim: how small the round picture is, 0 leaves it out.
+float Rim; float3 barrel(float2 sp) {
+	float far = length((sp - float2(0.014, -0.010)) * float2(1.0, 1.05)) + 0.006 * (blot(sp * 3.0 + 40.0) - 0.5); float3 at = far * float3(1.006, 1.0, 0.992); float outer = lerp(1.16, 0.905, saturate(Rim * 0.5));
+	return lerp(1.0, smoothstep(outer, outer - 0.215, at) * 0.996 + 0.004, saturate(Rim * 4.0) * Real);
+}
 float3 tone(float3 x) { x = max(x * 0.90 - 0.0012, 0.0); return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)); }
 // What the cover glass and the cheap lens do with light much brighter than the rest: streaks across the direction a thumb last wiped, specks of dust lit
 // from the side, and the violet rim around burnt-out windows. In units of the scene.
@@ -135,7 +141,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	float2 back = 1.0 - uvG; float3 g1 = pic(Local, lerp(0.5, back, 0.62)).rgb / Around, g2 = pic(Local, lerp(0.5, back, 1.35)).rgb / Around; float lift = 3.0 * exp2(ev), most = 9.0 * exp2(ev); g1 = max(g1 - lift, 0.0); g2 = max(g2 - lift, 0.0); g1 /= 1.0 + lumOf(g1) / most; g2 /= 1.0 + lumOf(g2) / most; // what the glass throws back of a bright window: a veil, never a coloured patch
 	col += g1 * float3(0.0030, 0.0035, 0.0034) + g2 * float3(0.0029, 0.0026, 0.0027); col *= exposure * exp2(-Dazed);
 	float2 cast = Exposure.Load(int3(0, 0, 0)).ba; float3 wb = exp2(-0.42 * Real * float3(cast.x, 0.0, cast.y)); col *= wb / lumOf(wb);
-	col *= lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)) * lerp(1.0, 0.50, Real * smoothstep(0.80, 1.07, length(sp))); /* the barrel of the lens just shows in the corners */ col = lerp(tone(col), saturate(tone(min(col, 2.6)) / 0.938), Real); // a small sensor is full early, and then it is simply white
+	col *= lerp(1.0, 0.42, smoothstep(0.10, 0.62, r2 * 1.35)) * barrel(sp); col = lerp(tone(col), saturate(tone(min(col, 2.6)) / 0.938), Real); // a small sensor is full early, and then it is simply white
 	float l = dot(col, lw); col = lerp(l.xxx, col, 0.93) * lerp(float3(0.965, 1.012, 1.02), float3(1.02, 1.0, 0.965), smoothstep(0.10, 0.85, l));
 	col = lerp(12.92 * col, 1.055 * pow(max(col, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, col));
 	// What noise reduction leaves behind is soft: clumps two pixels wide, larger in colour, worst in the dark.
