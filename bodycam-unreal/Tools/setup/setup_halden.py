@@ -277,7 +277,7 @@ def job_materials():
     for mat in sorted({m['mat'] for m in L['meshes']} - set(T['surfaces']) - {'glass'}): thing_instance(mat)
     for mat in ('door', 'steel', 'bright'): thing_instance(mat, True)
     stone = {'D': 'granular_concrete_d', 'N': 'granular_concrete_n', 'ARM': 'granular_concrete_r'}; k = 1 / .55
-    instance('MI_B_chunk', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.32, 1.46, 1.82, 1), 'LeftA': (.40, .385, .33, 1), 'LeftB': (.125, .165, .135, 1)}, stone); instance('MI_B_brick', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.30, .50, .36, 1), 'LeftA': (.33, .315, .285, 1), 'LeftB': (.36, .35, .325, 1)}, stone)
+    instance('MI_B_chunk', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.32, 1.46, 1.82, 1), 'LeftA': (.40, .385, .33, 1), 'LeftB': (.125, .165, .135, 1)}, stone); instance('MI_B_brick', 'M_Broken', None, {'Lay': (k, k, 0, 0), 'Tint': (1.30, .50, .36, 1), 'LeftA': (.215, .205, .185, 1), 'LeftB': (.25, .238, .215, 1)}, stone)
     k = 1 / T['surfaces']['rubble']['sA']; instance('MI_B_rubble', 'M_Broken', None, {'Lay': (k, k, 0, 1 - k), 'Tint': (.74, .73, .72, 1)}, {'D': 'concrete_debris_d', 'N': 'concrete_debris_n', 'ARM': 'concrete_debris_r'})
     for prop, v in P.items():
         for m in v['mats']: prop_instance(prop, m)

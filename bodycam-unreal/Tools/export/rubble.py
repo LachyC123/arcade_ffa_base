@@ -97,10 +97,10 @@ def broken(P, F, brick, seed):
     for k in range(3): vf += np.bincount(F[:, k], ~flat[G], len(P)); vn += np.bincount(F[:, k], minlength=len(P)); vm += np.bincount(F[:, k], (beds if brick else painted)[G], len(P))
     stone, mark = vf / np.maximum(vn, 1), vm / np.maximum(vn, 1); k = min(1., big / .16)
     if brick: x = (rough(q * 60, 1) - .5) * .0022 + (noise(q * 14, 5) - .5) * .002 + stone * ((facets(q * 28, 9) - .55) * .020 + (facets(q * 75, 10) - .5) * .006); wear, deep = .0055, .016
-    else: x = (rough(q * 45, 1) - .5) * .0014 + stone * ((facets(q * 9, 13) - .55) * .034 * k + (facets(q * 24 + noise(q * 9, 6)[:, None] * .4, 17) - .5) * .013 * min(1., big / .1) + (facets(q * 66, 19) - .5) * .0045 * min(1., big / .06) + pebbles(q * 62, 11) * .0014 * min(1., big / .1)); wear, deep = .0045 * k + .0008, .034 * k
+    else: x = (rough(q * 45, 1) - .5) * .0014 + stone * ((facets(q * 12, 13) - .55) * .022 * k + (facets(q * 27 + noise(q * 9, 6)[:, None] * .4, 17) - .5) * .019 * min(1., big / .12) + (facets(q * 66, 19) - .5) * .0065 * min(1., big / .06) + pebbles(q * 62, 11) * .0014 * min(1., big / .1)); wear, deep = .0045 * k + .0008, .034 * k
     low = np.clip(rough(q * (24 if brick else 13), 21, 2) - .56, 0, 1) * 3.2; e = wear * (.35 + 1.5 * noise(q * 21, 31)); x -= np.clip(1 - d / np.maximum(e * 2.2, 1e-4), 0, 1) ** 2 * e  # worn edges, then whole bites out of them
     bite = np.clip(low, 0, 1) * deep * np.clip(1 - d / (deep * 2.4), 0, 1) ** 1.3; x -= bite * (.7 + .6 * facets(q * 30, 41)); gone = np.clip(bite / .004, 0, 1); stone = np.maximum(stone, gone); left = mark * (1 - gone)
-    if brick: m = np.clip((rough(q * 17, 51) - .46) * 9, 0, 1) * left; x += m * (.0035 + .003 * noise(q * 90, 53)); left = m
+    if brick: m = np.clip((rough(q * 19, 51, 4) - .5) * 7, 0, 1) * left; x += m * (.0022 + .003 * noise(q * 90, 53)); left = m
     else: left = left * np.clip((rough(q * 6, 51) - .33) * 6 + .3, 0, 1)
     x = np.clip(x, -.22 * thick.min(), .012); x = np.where(P[:, 2] < .012, np.minimum(x, 0), x); P = P + soft * x[:, None]; P[:, 2] = np.maximum(P[:, 2], min(lo[2], 0.0005)); around = spread(x[:, None], E, 6)[:, 0]; open_ = np.clip(.72 + (x - around) * 120, .3, 1)
     return P, F, U, np.stack([left, stone, np.full(len(P), r.random()), open_], 1)
