@@ -123,13 +123,13 @@ def split(name, node): return {name: node, name + 'w': (node, 'A')}
 
 def make_layers():
     """Walls, floors and ceilings: two scanned surfaces with a worn border, paint, damp, dirt, cracks and water."""
-    g = Graph('M_Layers', tangent_space_normal=False, two_sided=True); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Far': g.node('PixelDepth')}
+    g = Graph('M_Layers', tangent_space_normal=False, two_sided=False); pins = {'UV0': g.node('TextureCoordinate', coordinate_index=0), 'Far': g.node('PixelDepth')}
     for k, d, kind in (('A', 'T_One', 'color'), ('An', 'T_Flat', 'normal'), ('Ar', 'T_OneData', 'masks'), ('B', 'T_One', 'color'), ('Bn', 'T_Flat', 'normal'), ('Br', 'T_OneData', 'masks'), ('C', 'T_One', 'color'), ('Noise', 'T_Noise', 'data'), ('Mask', 'T_FloorMask', 'data'), ('Paint', 'T_FloorPaint', 'data')): pins[k] = g.picture(k, d, kind)
     for k, v in (('Scale', (1, 1, 1, 1)), ('TintA', (1, 1, 1, 1)), ('TintB', (1, 1, 1, 1)), ('TintC', (1, 1, 1, 1)), ('Blend', (.6, .05, .06, .8)), ('Extra', (0, 0, 0, .8)), ('Rect', L['mask'])): pins.update(split(k, g.vector(k, v)))
-    pins['AntiTile'] = g.scalar('AntiTile', 1); pins['Joints'] = g.scalar('Joints', 0)
+    pins['AntiTile'] = g.scalar('AntiTile', 1); pins['Joints'] = g.scalar('Joints', 0); pins['Backs'] = g.scalar('Backs', 0)
     for i in range(8): pins[f'R{i}'] = g.shared(f'Ring{i}')
     tx = ', '.join(f'{k}, {k}Sampler' for k in ('A', 'An', 'Ar', 'B', 'Bn', 'Br', 'C', 'Noise', 'Mask', 'Paint'))
-    work = 'float4 rings[8] = { ' + ', '.join(f'R{i}' for i in range(8)) + ' }; ' + f'hwKept = hwLayers(Parameters, hwPlace(Parameters), UV0, Far * 0.01, {tx}, float4(Scale, Scalew), TintA, TintB, TintC, float4(Blend, Blendw), float4(Extra, Extraw), AntiTile, Joints, float4(Rect, Rectw), rings);'
+    work = 'float4 rings[8] = { ' + ', '.join(f'R{i}' for i in range(8)) + ' }; ' + f'hwKept = hwLayers(Parameters, hwPlace(Parameters), UV0, Far * 0.01, {tx}, float4(Scale, Scalew), TintA, TintB, TintC, float4(Blend, Blendw), float4(Extra, Extraw), AntiTile, Joints, float4(Rect, Rectw), rings); if (Parameters.TwoSidedSign < 0 && Backs < 0.5) { hwKept.color = 0; hwKept.rough = 1; hwKept.spec = 0; }'
     g.look(work, pins, f'hwKept.color * Baked * lerp({ROOM}, hwBaked(Texture2DSample(LM, LMSampler, UV1).rgb), UseLM)', shade=False, extra={'UV1': g.node('TextureCoordinate', coordinate_index=1), 'LM': g.picture('LM', 'T_LM_hall', 'data'), 'UseLM': g.scalar('UseLM', 0), **g.room()}); g.done()
 
 def make_thing(name, moves=False, **kw):
@@ -235,10 +235,11 @@ def instance(name, parent, scalars=None, vectors=None, textures=None, two_sided=
     MEL.update_material_instance(mi); return mi
 
 def layer_instance(mat, lm):
+    # Walls and ceilings are single sheets. Their backs are drawn too, black: through the hair-thin gaps where two meet you would see daylight otherwise. The sides of windows and doorways (reveal) are laid the wrong way round in the level, so theirs are drawn like the front.
     s = T['surfaces'][mat]; b, c = s.get('b') or s['a'], s.get('c') or s['a']; n = f'MI_{mat}_{lm or "room"}'
-    return instance(n, 'M_Layers', {'AntiTile': 0 if s.get('tile') else 1, 'Joints': 1 if s.get('joints') else 0, 'UseLM': 1 if lm else 0},
+    return instance(n, 'M_Layers', {'AntiTile': 0 if s.get('tile') else 1, 'Joints': 1 if s.get('joints') else 0, 'UseLM': 1 if lm else 0, 'Backs': 1 if mat == 'reveal' else 0},
         {'Scale': (1 / s['sA'], 1 / s['sB'], 1 / s.get('sC', 1), s.get('n', 1)), 'TintA': s['tA'], 'TintB': s['tB'], 'TintC': s.get('tC') or s['tA'], 'Blend': s['blend'], 'Extra': (s.get('band', 0), s.get('puddle', 0), 1 if s.get('hazard') else 0, s.get('grime', .8)), 'Rect': L['mask']},
-        {'A': s['a'] + '_d', 'An': s['a'] + '_n', 'Ar': s['a'] + '_r', 'B': b + '_d', 'Bn': b + '_n', 'Br': b + '_r', 'C': c + '_d', **({'LM': 'T_LM_' + lm} if lm else {})})
+        {'A': s['a'] + '_d', 'An': s['a'] + '_n', 'Ar': s['a'] + '_r', 'B': b + '_d', 'Bn': b + '_n', 'Br': b + '_r', 'C': c + '_d', **({'LM': 'T_LM_' + lm} if lm else {})}, mat.startswith(('wall', 'ceil')) or mat == 'reveal')
 def thing_instance(mat, moves=False):
     if mat == 'sill': return instance('MI_sill', 'M_Thing', {'Rough': .62, 'Metal': .35, 'Dusty': 1, 'Bump': 0}, None, {'D': 'T_Sill'})
     d = T['details'][mat]; c = d.get('chip'); parent = 'M_Stencil' if d.get('over') else 'M_Sign' if d.get('atlas') else 'M_ThingMoves' if moves else 'M_Thing'

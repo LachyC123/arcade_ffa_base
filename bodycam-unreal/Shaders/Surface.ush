@@ -64,7 +64,7 @@ HwLook hwLayers(FMaterialPixelParameters Q, float3 p, float2 uv0, float away, HW
 		n = normalize(n + float3(push.x, -push.y, 0) * gWet);
 	}
 	if (fine > 0.01) n = hwLift(p, n, gLift * (1.0 - gWet) * fine);
-	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); if (Q.TwoSidedSign < 0) { o.color = 0; o.rough = 1; o.spec = 0; } /* the inside of a wall, seen through a hair-thin gap between two of them: dark, not daylight */ o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
+	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
 }
 
 /** Years in an empty factory: paint has faded, and dust lies on everything that faces up or stands near the floor. z: height above the floor. d1, d2: the noise, read at xy * .83 + z * .31 and at xy * 4.7 + z * (2.3, 1.7), metres. */
