@@ -117,7 +117,8 @@ void FHaldenLoose::Show(int32 Yours)
 		const hw::Thing& X = *U; if (!X.dropped) continue; FGun* G = Guns.FindByPredicate([&](const FGun& A) { return A.Id == X.id; }); const EKind Kind = X.name == "gun" ? Pistol : X.name == "rifle" ? Rifle : X.name == "box" ? RifleMag : PistolMag; const bool bNew = !G;
 		if (bNew) { Dropped++; G = Guns.FindByPredicate([&](const FGun& A) { return A.Id < 0 && A.Kind == Kind; }); }
 		if (!G) { G = &Guns.AddDefaulted_GetRef(); G->Kind = Kind; TArray<UStaticMesh*> Of; if (Kind == Pistol) Of.Append(Parts, 6); else if (Kind == Rifle) { Of.Append(Bits, Halden::FRifle::LYING); Of.Add(Taped); } else Of.Add(Kind == RifleMag ? Bits[Halden::FRifle::Mag] : Parts[4]); for (UStaticMesh* S : Of) { UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Under); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetStaticMesh(S); C->SetBoundsScale(2.f); C->bAffectDynamicIndirectLighting = false; C->RegisterComponent(); Owner->AddInstanceComponent(C); G->Bits.Add(C); } }
-		G->bUsed = true; if (bNew) { G->Id = X.id; for (int32 i = 0; i < G->Bits.Num(); i++) G->Bits[i]->SetVisibility(i + 1 < G->Bits.Num() || G->Bits.Num() == 1 || X.id == Yours); } // the lamp is the last of them if (bNew || !Same(G->P, X.p, G->Q, X.q)) { G->P = X.p; G->Q = X.q; Place(*G, X); }
+		G->bUsed = true; if (bNew) { G->Id = X.id; for (int32 i = 0; i < G->Bits.Num(); i++) G->Bits[i]->SetVisibility(i + 1 < G->Bits.Num() || G->Bits.Num() == 1 || X.id == Yours); } // the lamp is the last of them
+		if (bNew || !Same(G->P, X.p, G->Q, X.q)) { G->P = X.p; G->Q = X.q; Place(*G, X); }
 	}
 	for (FGun& G : Guns) if (!G.bUsed && G.Id >= 0) { G.Id = -1; for (UStaticMeshComponent* C : G.Bits) C->SetVisibility(false); }
 
