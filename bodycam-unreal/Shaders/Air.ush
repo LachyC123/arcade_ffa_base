@@ -18,7 +18,7 @@ float hwBeam(float3 p, HwLit L) { float3 t = p - L.torch.xyz; float l = length(t
 float4 hwPuff(FMaterialPixelParameters Parameters, float2 uv0, float behind, HW_T Noise, HW_S Ns, HW_T Sun, HW_S Ss, HwLit L) {
 	float3 made = float3(hwGiven(0), hwGiven(1), hwGiven(2)), c = float3(hwGiven(4), hwGiven(5), hwGiven(6)), p = hwPlace(Parameters), view = -Parameters.CameraVector; float thick = hwGiven(3), seed = hwGiven(7), age = hwGiven(8), big = hwGiven(9), kind = hwGiven(10);
 	float2 q = float2(uv0.x, 1.0 - uv0.y) - 0.5; float r = length(q) * 2.0;
-	float3 more = made * (float3(1.0, 0.92, 0.80) * 1.9 * hwPhase(view, L.sun) * hwSunAt(p, Sun, Ss, L) + float3(0.92, 0.96, 1.0) * 4.2 * hwBeam(p, L)); float3 b = p - L.burst.xyz; float3 shot = float3(1.0, 0.66, 0.36) * L.burst.w / (0.10 + dot(b, b));
+	float3 more = made * (float3(1.0, 0.92, 0.80) * 1.9 * hwPhase(view, L.sun) * hwSunAt(p, Sun, Ss, L) + float3(0.92, 0.96, 1.0) * 1.9 * hwBeam(p, L)); float3 b = p - L.burst.xyz; float3 shot = float3(1.0, 0.58, 0.27) * 0.45 * L.burst.w / (0.12 + dot(b, b));
 	if (kind > 1.5) { float a = thick * smoothstep(1.0, 0.45, r * r); return float4((c + more + shot * made) * (0.7 + 0.9 * smoothstep(0.5, 0.0, length(q * 2.0 - float2(-0.2, 0.35)))), a); }
 	if (kind > 0.5) return float4(c + more, thick * smoothstep(1.0, 0.15, r));
 	float n = Texture2DSample(Noise, Ns, q * 0.55 + seed).r * 0.65 + Texture2DSample(Noise, Ns, q * 1.7 + seed * 3.0).g * 0.5, f = Texture2DSample(Noise, Ns, q * 3.1 + seed * 7.0 + age * 0.12).b * 0.6 + Texture2DSample(Noise, Ns, q * 6.3 - seed * 5.0).r * 0.4;

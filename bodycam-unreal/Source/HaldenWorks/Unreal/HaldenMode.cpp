@@ -52,7 +52,7 @@ struct FHaldenHost : hw::Host
 struct AHaldenDirector::FInside
 {
 	FHaldenHost Host; hw::Audio Audio; hw::Air Fx; hw::Rules Game{ Host, Audio, Fx }; FHaldenAir Air; std::unique_ptr<hw::Doors> Doors; hw::Player* Player = nullptr; FHaldenBody Arms; FHaldenCrew Crew; FHaldenDesk Desk; TSharedPtr<SHaldenSheet> Sheet; std::vector<std::unique_ptr<hw::Body>> Waiting; // behind the menu
-	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; // of the match that photographs itself
+	std::map<const hw::Body*, double> Seen; double Loaded = 0; int32 WatchAt = -1; double WatchT = 0; bool bStart = false; const hw::Person* Close = nullptr; double Side = 0; hw::V3 MarkAt, MarkOut; bool bMark = false; int32 Shots = 0, ShotAt = -1; // of the match that photographs itself
 	struct FDriver { size_t K = 0, At = 0; int32 Goal = -1, N = 0; hw::World::Path Way; } Driver; hw::Input Drive(); void Beside(); hw::V3 Home[8]; bool bCut = true, bReady = false, bBaked = false;
 	// What the web game baked: the light arriving from six sides, on a grid over the building. Only for the "baked light" setting.
 	TArray<uint8> Grid; double GX = 0, GY = 0, DX = 1, DY = 1; int32 NX = 0, NY = 0;
@@ -218,7 +218,7 @@ void AHaldenDirector::Tick(float Dt)
 
 void AHaldenDirector::Show(float Dt)
 {
-	FInside& I = *In; hw::Player& P = *I.Player; hw::Rules& G = I.Game; const bool bTitle = I.Desk.Page == FHaldenDesk::Title, bArms = P.showArms && !bTitle && !I.Close; const FVector Eye = Halden::Spot(G.cam.p); Camera->SetWorldLocationAndRotation(Eye, Halden::View(G.cam.q));
+	FInside& I = *In; hw::Player& P = *I.Player; hw::Rules& G = I.Game; const bool bTitle = I.Desk.Page == FHaldenDesk::Title, bArms = P.showArms && !bTitle && !I.Close && !I.bMark; const FVector Eye = Halden::Spot(G.cam.p); Camera->SetWorldLocationAndRotation(Eye, Halden::View(G.cam.q));
 	if (const UGameViewportClient* V = GetWorld()->GetGameViewport()) { FVector2D S; V->GetViewportSize(S); if (S.X > 1 && S.Y > 1) { const double A = S.X / S.Y, Up = FMath::Min(FMath::DegreesToRadians(80.0), 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(118.0) / 2.0) / A)), Wide = 2.0 * FMath::Atan(FMath::Tan(Up / 2.0) * A); I.Desk.Up = float(FMath::Tan(Up / 2.0)); I.Desk.Aspect = float(A); Camera->SetFieldOfView(float(FMath::RadiansToDegrees(Wide))); } }
 
 	Arms->SetVisibility(bArms); if (bArms) I.Arms.Pose(P.rig, Eye);
@@ -288,7 +288,7 @@ void AHaldenDirector::Tour(float Dt)
 }
 
 // ------------------------------------------------------------------ a match that plays itself, for looking at the soldiers: you stand where you start and see it through, first your own camera, then theirs
-void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; }
+void AHaldenDirector::StartWatch(bool bQuitAfter) { if (!In || !In->bReady) return; In->Stop = -1; Turn(FHaldenDesk::Title); In->WatchAt = 0; In->WatchT = -9.0; In->bQuit = bQuitAfter; In->bStart = false; In->Close = nullptr; In->bMark = false; In->Shots = 0; In->ShotAt = -1; In->Driver = FInside::FDriver(); In->Took = 0; In->Drawn = 0; In->Crew.bMeasure = true; }
 /** Somebody at the controls while nobody is: walks from place to place, aims at who comes into view, fires, reloads. Only here; the others in the match think for themselves as always. */
 hw::Input AHaldenDirector::FInside::Drive()
 {
@@ -301,6 +301,7 @@ hw::Input AHaldenDirector::FInside::Drive()
 /** The other camera: at arm's length and a bit, in front of one of them, wherever there is room for it. */
 void AHaldenDirector::FInside::Beside()
 {
+	if (bMark) { hw::Cam& C = Game.cam; const hw::V3 Up = std::fabs(MarkOut.y) > 0.7 ? hw::V3(0.6, 0, 0.45) : hw::V3(0, 0.12, 0); C.p = MarkAt + MarkOut * (std::fabs(MarkOut.y) > 0.7 ? 1.05 : 0.45) + Up; hw::V3 D = MarkAt - C.p; D.norm(); C.q = hw::Q4::axis(hw::V3(0, 1, 0), std::atan2(-D.x, -D.z)) * hw::Q4::axis(hw::V3(1, 0, 0), std::asin(D.y)); C.up(); return; }
 	if (!Close) return; hw::Body* B = nullptr; for (hw::Person* X : Game.crowd) if (X == Close && !X->retired) B = X->flesh(); if (!B) { Close = nullptr; bCut = true; return; }
 	const bool bHands = WatchAt % 4 == 2 && B->rig.hand[1]; const hw::V3 At = bHands ? B->rig.hand[1]->at() : B->mid + hw::V3(0, 0.12, 0); hw::Cam& C = Game.cam; bool bRoom = false; const hw::Zone* Here = Game.world.zoneAt(B->pos); for (double Far : { bHands ? 0.95 : 1.9, bHands ? 0.8 : 1.3 }) for (double A : { Side, Side + 0.7, Side - 0.7, Side + 1.5, Side - 1.5, Side + 2.4, Side - 2.4, Side + 3.1 }) { if (bRoom) break; const double Y = B->yaw + A; const hw::V3 Out(std::sin(Y), 0, std::cos(Y)); C.p = At + Out * Far + hw::V3(0, 0.18, 0); const hw::V3 Behind = At + Out * (Far + 0.3) + hw::V3(0, 0.2, 0); bRoom = Game.world.zoneAt(Behind) == Here && Game.world.clear(At, Behind) && Game.world.clear(C.p, At); } if (!bRoom) { Close = nullptr; bCut = true; return; }
 	hw::V3 D = At - C.p; D.norm(); C.q = hw::Q4::axis(hw::V3(0, 1, 0), std::atan2(-D.x, -D.z)) * hw::Q4::axis(hw::V3(1, 0, 0), std::asin(D.y)); C.up();
@@ -308,10 +309,16 @@ void AHaldenDirector::FInside::Beside()
 void AHaldenDirector::Watch(float Dt)
 {
 	FInside& I = *In; if (I.bStart) { I.bStart = false; FHaldenDesk& D = I.Desk; const FHaldenDesk Was = D; D.Size = 5; D.Target = 2; D.bBomb = false; Press(FHaldenDesk::Go); D.Size = Was.Size; D.Target = Was.Target; D.bBomb = Was.bBomb; I.Player->setTorch(true, true); } // one frame after the picture of the menu
-	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) return; I.WatchT += Dt; if (I.WatchT > -1.3) { I.Took += Dt; I.Drawn++; } if (I.WatchT < 0) return; // the first half second after a picture is the picture being written, not the game
+	if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) return;
+	auto Shoot = [&](const TCHAR* Part) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("shot%d_%s.png"), I.Shots, Part), true, false); }; // a shot from close by: the flash itself, right after it, and what hangs in the air
+	if (I.ShotAt >= 0) { I.ShotAt++; if (I.ShotAt == 2) Shoot(TEXT("b")); else if (I.ShotAt == 14) { Shoot(TEXT("c")); I.ShotAt = -1; I.Shots++; } } else if (I.Shots < 5 && I.WatchAt > 1 && I.WatchT > -1.2 && I.WatchT < -0.7 && !I.Player->dead && !I.bMark && I.Fx.lampK > 0 && (I.Fx.lamp - I.Game.cam.p).len() < (I.Close ? 5.0 : 2.2)) { I.ShotAt = 0; Shoot(I.Close ? TEXT("a_beside") : TEXT("a")); }
+	I.WatchT += Dt; if (I.WatchT > -1.3) { I.Took += Dt; I.Drawn++; } if (I.WatchT < 0) return; // the first half second after a picture is the picture being written, not the game
 	I.WatchT = I.WatchAt == 0 ? -5.0 : -1.8;
-	const TCHAR* What = I.Desk.Page == FHaldenDesk::Title ? TEXT("title") : I.Close ? TEXT("beside") : I.Player->dead ? TEXT("theirs") : TEXT("own"); UE_LOG(LogHalden, Display, TEXT("Watch %02d, %s: %.1f frames a second, %d people; graphics card %.1f ms"), I.WatchAt, What, I.Drawn / FMath::Max(I.Took, 0.001), int32(I.Game.crowd.size()), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0;
+	const TCHAR* What = I.Desk.Page == FHaldenDesk::Title ? TEXT("title") : I.bMark ? TEXT("mark") : I.Close ? TEXT("beside") : I.Player->dead ? TEXT("theirs") : TEXT("own"); UE_LOG(LogHalden, Display, TEXT("Watch %02d, %s: %.1f frames a second, %d people; graphics card %.1f ms"), I.WatchAt, What, I.Drawn / FMath::Max(I.Took, 0.001), int32(I.Game.crowd.size()), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))); I.Took = 0; I.Drawn = 0;
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("HaldenWatch") / FString::Printf(TEXT("%02d_%s.png"), I.WatchAt, What), true, false); if (I.WatchAt == 0) I.bStart = true;
-	const bool bWas = !!I.Close; I.Close = nullptr; if (!bWas && I.WatchAt > 0 && I.Game.match) { std::vector<hw::Person*> L; for (hw::Person* X : I.Game.crowd) if (!X->retired && X->flesh() && X != I.Player) L.push_back(X); if (!L.empty()) { I.Close = L[size_t(I.WatchAt * 7 / 2) % L.size()]; I.Side = (I.WatchAt / 2) % 3 * 1.1 - 0.5; } } I.bCut = true;
-	if (++I.WatchAt > 44 || I.Desk.Page == FHaldenDesk::Report) { I.WatchAt = -1; I.Close = nullptr; I.Crew.Tell(); I.Air.Check(this); UE_LOG(LogHalden, Display, TEXT("Watch done: Saved/HaldenWatch")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }
+	const bool bWas = I.Close || I.bMark; I.Close = nullptr; I.bMark = false;
+	if (!bWas && I.WatchAt % 6 == 1) { double Most = 0; for (const hw::Air::Stain& X : I.Fx.stains) if (X.on && X.w * X.h > Most) { Most = X.w * X.h; I.MarkAt = X.p; I.MarkOut = X.z; I.bMark = true; } if (I.bMark) UE_LOG(LogHalden, Display, TEXT("Watch: the largest stain is %.2f m2, %d made so far"), Most, I.Fx.stainsN); }
+	if (!bWas && !I.bMark && (I.WatchAt % 6 == 3 || I.WatchAt % 6 == 1) && I.Fx.holesN > 0) { const hw::Air::Hole& X = I.Fx.holes[(I.Fx.holesN - 1) % hw::Air::HOLES]; if (X.on) { I.MarkAt = X.p; I.MarkOut = X.q * hw::V3(0, 0, 1); I.bMark = true; } }
+	if (!bWas && !I.bMark && I.WatchAt > 0 && I.Game.match) { std::vector<hw::Person*> L; for (hw::Person* X : I.Game.crowd) if (!X->retired && X->flesh() && X != I.Player) L.push_back(X); if (!L.empty()) { I.Close = L[size_t(I.WatchAt * 7 / 2) % L.size()]; I.Side = (I.WatchAt / 2) % 3 * 1.1 - 0.5; } } I.bCut = true;
+	if (++I.WatchAt > 44 || I.Desk.Page == FHaldenDesk::Report) { I.WatchAt = -1; I.Close = nullptr; I.bMark = false; I.Crew.Tell(); I.Air.Check(this); UE_LOG(LogHalden, Display, TEXT("Watch done: Saved/HaldenWatch")); if (I.bQuit) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }
 }

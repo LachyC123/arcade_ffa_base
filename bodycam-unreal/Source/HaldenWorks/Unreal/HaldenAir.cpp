@@ -53,7 +53,7 @@ void FHaldenAir::Open(AActor* Owner, USceneComponent* Under, UMaterialParameterC
 	// Every speck of dust is placed by the shader around the lens; here it only gets its numbers. The cards are big so that they always count as in view.
 	FRandomStream R(7); for (int32 i = 0; i < MOTES; i++) { Motes.At[i] = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(12.0)); float* D = Motes.Own(i); for (int32 k = 0; k < 4; k++) D[k] = R.FRand(); D[4] = i < FARONES ? 0.f : 1.f; } Motes.Send();
 
-	Lamp = NewObject<UPointLightComponent>(Owner, TEXT("Shot")); Lamp->SetupAttachment(Under); Lamp->SetMobility(EComponentMobility::Movable); Lamp->IntensityUnits = ELightUnits::Candelas; Lamp->Intensity = 0.f; Lamp->AttenuationRadius = 3800.f; Lamp->SourceRadius = 5.f; Lamp->LightColor = FColor(0xff, 0xb8, 0x78); Lamp->IndirectLightingIntensity = 0.f; Lamp->VolumetricScatteringIntensity = 0.f; Lamp->SetVisibility(false); Lamp->RegisterComponent(); Owner->AddInstanceComponent(Lamp); // its light is gone again before anything that gathers light over time could follow
+	Lamp = NewObject<UPointLightComponent>(Owner, TEXT("Shot")); Lamp->SetupAttachment(Under); Lamp->SetMobility(EComponentMobility::Movable); Lamp->IntensityUnits = ELightUnits::Candelas; Lamp->Intensity = 0.f; Lamp->AttenuationRadius = 3800.f; Lamp->SourceRadius = 9.f; Lamp->SoftSourceRadius = 12.f; Lamp->LightColor = FColor(0xff, 0xc6, 0x90); Lamp->IndirectLightingIntensity = 0.f; Lamp->VolumetricScatteringIntensity = 0.f; Lamp->SetVisibility(false); Lamp->RegisterComponent(); Owner->AddInstanceComponent(Lamp); // its light is gone again before anything that gathers light over time could follow
 }
 
 /** From a place in metres to the sun's picture: how far across, how far down, how far away. */
@@ -90,7 +90,7 @@ void FHaldenAir::Show(const hw::Air& A, const hw::Doors* Doors, const hw::Cam& C
 	{
 		const hw::Puff& O = A.puffs[i]; if (O.life <= 0) continue; const double K = FMath::Min(1.0, 1.0 - O.life / O.max), S = O.size + O.grow * (1.0 - FMath::Cube(1.0 - K)), Thick = O.a * FMath::Pow(1.0 - K, 1.6) * FMath::Min(1.0, K * 14.0); if (Thick < 0.002) continue; const bool bLine = O.hot || O.grow <= 0; double Share = 1.0; const double Least = (Halden::Way(O.p - Eye) | Ahead) * 0.0012;
 		if (bLine) Share = Streak(i, O.p, O.v, S, Least); else { const double C = FMath::Cos(O.rot), N = FMath::Sin(O.rot); Puffs.Put(i, (Right * C + Up * N) * S, (Up * C - Right * N) * S, -Ahead, Halden::Spot(O.p)); }
-		float* D = Puffs.Own(i); const hw::V3 Made = O.hot ? hw::V3() : O.tint; D[0] = Made.x; D[1] = Made.y; D[2] = Made.z; D[3] = float(bLine ? Thick * FMath::Pow(Share, 0.35) : Thick); D[4] = O.c.x; D[5] = O.c.y; D[6] = O.c.z; D[7] = float(O.seed * 0.99); D[8] = float(K); D[9] = float(S); D[10] = bLine ? 1.f : 0.f;
+		float* D = Puffs.Own(i); const hw::V3 Made = O.hot ? hw::V3() : O.tint; D[0] = Made.x; D[1] = Made.y; D[2] = Made.z; D[3] = float(bLine ? Thick * FMath::Pow(Share, 0.35) : Thick * 0.55); D[4] = O.c.x; D[5] = O.c.y; D[6] = O.c.z; D[7] = float(O.seed * 0.99); D[8] = float(K); D[9] = float(S); D[10] = bLine ? 1.f : 0.f;
 	}
 	for (int32 k = 0; k < hw::Air::DROPS; k++)
 	{
