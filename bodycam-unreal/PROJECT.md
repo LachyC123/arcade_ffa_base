@@ -25,13 +25,16 @@ Different from the web game on purpose:
 - Bullet marks are drawn for what was hit: craters in plaster, concrete and brick, torn holes in steel, splinters in wood (`Tools/export/holes.py`, `hwHole` in `Shaders/Air.ush`). More things count as steel (shutters, machines, cabinets, radiators).
 - The debris is broken concrete and brick modelled in Blender (`Tools/export/rubble.py`), not smooth blocks.
 - What comes close to the lens goes soft, as with a small fixed lens (`closeUp` in `BodyCam.usf`).
+- The camera is clipped to the chest, not held at the chin: `Pose0::vest()` in `HwPlayer.h` holds where the lens sits, how the arms reach, how far the gun wanders from the middle of the picture and how loosely the clip hangs. It trembles on its clip with steps and shots. The defaults of `Pose0` are the web game's, so the comparison tests still match to the last digit; the bots keep using the eye, not the lens.
+- The picture ends in the round, dark edge of a real lens (`barrel` in `BodyCam.usf`): black only in the corners, soft towards the sides, a little off centre. The lens also sees wider and bends more.
+- The blue side wears washed navy (`Navy` in `make_kit`), because real black cloth in this light was a hole in the picture. Your own sleeves match it.
 - The sky has thin haze over it; the photograph alone made every damp patch mirror deep blue.
 
 Known faults of the exported building and how they are handled, so nobody hunts for them again:
 - Window and door reveals, tiled and brick walls and columns are partly wound the wrong way. Their materials draw the backs like fronts (`Backs` in `layer_instance`).
 - The outer shell has real gaps at its corners, beside the gate and between hall and bay; the sun came through as rows of dots. Sixteen posts close them (`CLOSED` in `setup_halden.py`).
 
-Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, the blue team is very dark in shade, corridor and office a little dark, the back of the pistol is quite shiny, wall lamps have flat glass, hanging lamps do not swing yet.
+Still to do on the look: 4K textures (need free disk space on the laptop), window frame corners stick out a little, corridor and office a little dark, the back of the pistol is quite shiny, wall lamps have flat glass, hanging lamps do not swing yet.
 
 ## First run
 
@@ -45,7 +48,7 @@ If something fails, the reasons are in `Saved/halden_build.txt`, `Saved/halden_s
 Weak graphics card: `PLAY.bat -Baked` uses the light that was baked for the web game instead of live light.
 Bounced light and reflections run one step below the top, because the step costs a third of the speed and hardly shows. `-HaldenEpic` on the command line leaves them at the top.
 
-Console (key below Esc): `HaldenPicture 0/1` Unreal's clean picture or the body cam; `HaldenReal 0..1` the web game's camera, or everything real footage has on top of it (default 1); `HaldenFrames 30` records 30 pictures a second like a real body camera, 0 every one drawn (default); `HaldenLight 0/1` live or baked light; `HaldenAt 13 8 10` stand there; `HaldenTour` photographs the places in `Import/data/tour.json` into `Saved/HaldenTour`, each twice: `name.png` with the web game's camera for comparing, `name_real.png` with everything on. In `tour.json`, `shoot` breaks that many panes of glass first, `bullets` puts that many shots into the wall ahead, `keep` leaves things as the last stop left them. `-HaldenStops=03,30` photographs only these.
+Console (key below Esc): `HaldenPicture 0/1` Unreal's clean picture or the body cam; `HaldenReal 0..1` the web game's camera, or everything real footage has on top of it (default 1); `HaldenFrames 30` records 30 pictures a second like a real body camera, 0 every one drawn (default; the menu has the same choice under "Recording"); `Halden.LensRim` how strong the dark lens edge is (1.3; 0 none, 2 heavy), `Halden.LensBend` how much straight lines bend (0.62), `Halden.LensHigh` how much it sees from top to bottom in degrees (85); `HaldenLight 0/1` live or baked light; `HaldenAt 13 8 10` stand there; `HaldenTour` photographs the places in `Import/data/tour.json` into `Saved/HaldenTour`, each twice: `name.png` with the web game's camera for comparing, `name_real.png` with everything on. In `tour.json`, `shoot` breaks that many panes of glass first, `bullets` puts that many shots into the wall ahead, `keep` leaves things as the last stop left them. `-HaldenStops=03,30` photographs only these.
 
 ## Compare first, then improve
 
@@ -67,7 +70,7 @@ The props are already the full-detail originals (Nanite), not the slimmed web on
 
 ## Decisions that hold
 
-- No crosshair, health bar, ammo counter or hit markers. No blood or overlay around the edges of the screen. A small HUD only while its key is held.
+- No crosshair, health bar, ammo counter or hit markers. No blood or overlay around the edges of the screen; the dark edge of the lens is wanted, as long as people at the sides stay visible. A small HUD only while its key is held.
 - One shot to the head always kills. Faces are blurred at all times.
 - Made-up factory "Halden Works", made-up camera "VANTA BODY 4", no real brands.
 - Voices are Russian, with English subtitles for the own side only. Blood is restrained. PC first, no touch controls.
