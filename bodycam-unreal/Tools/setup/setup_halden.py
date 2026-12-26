@@ -484,7 +484,7 @@ def job_map():
 
 def job_data():
     """What a packaged game has to carry along."""
-    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', *(f'data/{b}.bin' for b in ('bank', 'made', 'echo', 'voice', 'rifle')), 'gun/pistol.json', 'gun/rifle.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
+    for n in ('data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', *(f'data/{b}.bin' for b in ('bank', 'made', 'echo', 'voice', 'voice_more', 'rifle')), 'gun/pistol.json', 'gun/rifle.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')

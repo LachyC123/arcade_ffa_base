@@ -80,7 +80,7 @@ bool Player::beside() {
 }
 /** The glove stays on the chest while it moves under it. */
 void Player::besideHand(double dt) {
-	Act& A = *act; const Ragdoll& R = *beside1->rag; if (!A.on || actT > A.dur - 0.45) return; const V3 c = R.p[CH]; V3 f = V3(c.x - eye.x, 0, c.z - eye.z).norm(); const V3 at = c + V3(0, 0.245, 0) - f * 0.03; f.y = -0.20; /* on the vest, not in it */ const Q4 iq = camQ.inv(); HandPose P = handPose(CAM, camM.inv() * at.with(normV(f), -0.07), iq * f, iq * V3(0, -1, 0), F_OPEN, TH_OPEN); P.lift = 0.15; A.keys[1].pose = A.keys[2].pose = P; (void)dt;
+	Act& A = *act; const Ragdoll& R = *beside1->rag; if (!A.on || actT > A.dur - 0.45) return; const V3 c = R.p[CH]; V3 f = V3(c.x - eye.x, 0, c.z - eye.z).norm(); const V3 at = c + V3(0, 0.245, 0) - f * 0.03; f.y = -0.20; /* on the vest, not in it */ const Q4 iq = camQ.inv(); HandPose P = handPose(CAM, camM.inv() * at.with(normV(f), -0.07), iq * f, iq * V3(0, -1, 0), F_OPEN, TH_OPEN); P.lift = 0; A.keys[1].pose = A.keys[2].pose = P; (void)dt;
 }
 void Player::damage(double n, const V3& from, const DamageO& o) {
 	if (dead) return; Audio& a = g.audio; Fx& fx = g.fx; std::string part = o.part; bool head = o.head; health = head ? 0 : health - n; headshot = head || o.blast; shock(0.4); pinned = 1; g.pipe.glitch = head ? 1 : 0.8;
@@ -246,7 +246,7 @@ void Player::update(double dt, const Input& in0) {
 	inHands = arm; Audio& a = g.audio; cool = std::max(0.0, cool - dt); sinceShot += dt; sinceDanger += dt; if (sinceShot > 1.4) string = std::max(0.0, string - dt * 3);
 	if (dead) return deathCam(dt); if (health < 99 && g.fx.on && (dripT -= dt) < 0) { dripT = rand(0.7, 2.6); double x = rand(-0.1, 0.1), z = rand(-0.1, 0.1); g.fx.fling({pos.x + x, 0.95, pos.z + z}, vel * 0.7, rand(0.0016, 0.003)); }
 	if (beside1) { // the view goes down to them, and the feet find the right distance by themselves
-		if (!doing("beside") || !beside1->rag) { beside1 = nullptr; wantCrouch = wasLow; } else { const V3 c = beside1->rag->p[CH]; const double k = actT < act->dur - 0.45 ? 1 - std::exp(-dt * 7) : 0, dx = c.x - eye.x, dz = c.z - eye.z, d = hypot2(c.x - pos.x, c.z - pos.z); if (d > 0.2) aimYaw += angDiff(std::atan2(-dx, -dz), aimYaw) * k; aimPitch += (std::atan2(c.y + 0.03 - eye.y, std::max(0.3, hypot2(dx, dz))) - aimPitch) * k; const V3 hd = beside1->rag->p[HD]; V3 ax = V3(hd.x - c.x, 0, hd.z - c.z).norm(), out(ax.z, 0, -ax.x); if (out.x * (pos.x - c.x) + out.z * (pos.z - c.z) < 0) out = out * -1;
+		if (!doing("beside") || !beside1->rag) { beside1 = nullptr; wantCrouch = wasLow; } else { const V3 c = beside1->rag->p[CH]; const double k = actT < act->dur - 0.45 ? 1 - std::exp(-dt * (7 + 13 * stoop)) : 0, dx = c.x - eye.x, dz = c.z - eye.z, d = hypot2(c.x - pos.x, c.z - pos.z); if (d > 0.2) aimYaw += angDiff(std::atan2(-dx, -dz), aimYaw) * k; aimPitch += (std::atan2(c.y + 0.03 - eye.y, std::max(0.3, hypot2(dx, dz))) - aimPitch) * k; const V3 hd = beside1->rag->p[HD]; V3 ax = V3(hd.x - c.x, 0, hd.z - c.z).norm(), out(ax.z, 0, -ax.x); if (out.x * (pos.x - c.x) + out.z * (pos.z - c.z) < 0) out = out * -1;
 			const double off1 = act->on ? 0.50 : 1.15, along = (pos.x - c.x) * ax.x + (pos.z - c.z) * ax.z; V3 to = c + out * off1 - ax * 0.06; if (along < 0.1 || !act->on) { V3 str = V3(pos.x - c.x, 0, pos.z - c.z).norm(); to = c + str * off1; } if (!world.walkable(to.x, to.z)) to = c + V3(pos.x - c.x, 0, pos.z - c.z).norm() * off1; // beside them, never over the face
 			const double mx = to.x - pos.x, mz = to.z - pos.z; in.moveY = clamp((-std::sin(yaw) * mx - std::cos(yaw) * mz) * 3.2, -0.8, 1); in.moveX = clamp((std::cos(yaw) * mx - std::sin(yaw) * mz) * 3.2, -1, 1); in.sprint = false; if (actT > act->dur - 0.45) { in.moveY = 0; aimPitch += (wasPitch - aimPitch) * (1 - std::exp(-dt * 7)); } }
 	}
@@ -256,7 +256,9 @@ void Player::update(double dt, const Input& in0) {
 	const double* W4 = pose0.roam; const double dzY = lerp(W4[0], W4[1], ads), dzP = lerp(W4[2], W4[3], ads), eY = angDiff(aimYaw, yaw), eP = aimPitch - pitch, wantY = eY - clamp(eY, -dzY, dzY) + eY * 0.05, wantP = eP - clamp(eP, -dzP, dzP) + eP * 0.10;
 	// A heavy critically-damped chase; the residue is what makes the gun lead the frame.
 	camVY = damp(camVY, wantY * 13.5, 24, dt); camVP = damp(camVP, wantP * 12.5, 24, dt); yaw += camVY * dt; pitch = clamp(pitch + camVP * dt, -1.15, 1.1);
-	{ double over = angDiff(aimYaw, yaw); if (std::abs(over) > 0.46) yaw += over - sign(over) * 0.46; double overP = aimPitch - pitch; if (std::abs(overP) > 0.32) pitch += overP - sign(overP) * 0.32; } lookYaw = yaw;
+	{ double over = angDiff(aimYaw, yaw); if (std::abs(over) > 0.46) yaw += over - sign(over) * 0.46; double overP = aimPitch - pitch; if (std::abs(overP) > 0.32) pitch += overP - sign(overP) * 0.32; }
+	if (beside1 && stoop > 0) { const double k = 1 - std::exp(-dt * 16 * stoop); yaw += angDiff(aimYaw - 0.20 * stoop, yaw) * k; pitch += (aimPitch + 0.22 * stoop - pitch) * k; } // over somebody the chest turns all the way to them and a little past, or your own arm crosses the lens
+	lookYaw = yaw;
 
 	// --- stance and movement
 	const double mv = std::min(1.0, hypot2(in.moveX, in.moveY)); const bool canRun = in.sprint && limp < 0.75 && buckle <= 0 && in.moveY > 0.4 && !wantCrouch && !doing("cuff"); const V3 fwd{-std::sin(yaw), 0, -std::cos(yaw)}, right{-fwd.z, 0, fwd.x};
@@ -392,7 +394,7 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	gunQ = Q4::yxz(std::asin(clamp(dir.y, -1, 1)), std::atan2(-dir.x, -dir.z), -lean * 0.13) * Q4::yxz(pi, yw, -ro) * Q4::axis(UP, PI / 2); gunM = M4::comp(at, gunQ); trig = std::max(0.0, trig - dt * 8); if (arm) feed(dt); else { gun.update(dt); gun.round = brass; } gun.w = rfl.w = gunM;
 	// --- arms: shoulders sit behind and below the lens and follow the reach
 	const M4& M = gunM; const double by = yaw + fY * 0.45 - (arm ? carry.blade * (1 - s * 0.6) : 0); Bone& root = rig.root; root.q = Q4::yxz(-(pitch * 0.55 + fP * 0.3), by + PI, lean * 0.1);
-	root.p = eye + Q4::yxz(pitch * 0.55, by, 0) * (P0.chest + V3(0, rc.push.x * 0.25 + hu.x * 0.030, rc.push.x)) - root.q * V3(0, 1.428, 0); root.world();
+	root.p = eye + Q4::yxz(pitch * 0.55, by, 0) * (P0.chest + V3(0, rc.push.x * 0.25 + hu.x * 0.030, rc.push.x)) - root.q * V3(0, 1.428, 0); if (stoop > 0) root.p.addK(camQ * V3(-0.03, -0.10, 0.06), stoop); root.world();
 	if (doing("door")) doorHand(); else if (beside1 && doing("beside")) besideHand(dt); HandAt* hand = nullptr; if (act) { sampleAct(rig, *act, actT, frames(), hold); hasHold = true; hold.k = 1; hand = &hold; } else if (!gripped) rig.fingers(0, POSE().grip.h); gripped = !act;
 	// Bring the shoulders forward if either hand would overreach.
 	const Hold* const own = arm ? rifle::OWN : OWN_GRIP; rifle::Work right1; Reach busy; if (arm) { right1 = rifle::work(act && act->stroke >= 0 ? act->stroke : 0, act && act->stroke >= 0 ? actT / act->dur : 0, own[1]); busy.p = M * right1.p; busy.q = rig.handQuat(1, gunQ * right1.f, gunQ * right1.s); busy.k = 1; }
