@@ -20,9 +20,9 @@ void FHaldenBody::Leave(const TCHAR* Name)
 	for (int32 i = 0; i < Bone.Num(); i++) if (i == At || (Parent[i] >= 0 && Gone[Parent[i]])) Gone[i] = true; // parents always come before their children
 }
 
-void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Anchor, double Scale)
+void FHaldenBody::Pose(hw::Rig& Rig, const FVector& Middle, double Scale)
 {
-	if (!Mesh || !Bone.Num()) return; Rig.root.world(); // the fingers and all else that was only turned, not placed: the browser does this on its own before it draws
+	if (!Mesh || !Bone.Num() || !Mesh->GetSkinnedAsset()) return; const FVector Anchor = Middle - Mesh->GetSkinnedAsset()->GetBounds().Origin; Rig.root.world(); // the fingers and all else that was only turned, not placed: the browser does this on its own before it draws
 	Mesh->SetWorldLocationAndRotation(Anchor, FQuat::Identity);
 	if (Mesh->BoneSpaceTransforms.Num() != Bone.Num()) return;
 	for (int32 i = 0; i < Bone.Num(); i++)

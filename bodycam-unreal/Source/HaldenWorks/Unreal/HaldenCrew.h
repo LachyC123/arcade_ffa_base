@@ -12,7 +12,7 @@ public:
 	void Open(AActor* InOwner, USceneComponent* InUnder, const hw::V3* InHome, const Halden::FRifle* InLong, TArray<TObjectPtr<UObject>>& Keep);
 	struct FWho { hw::Body* Body; bool bCamo; };
 	/** One frame: these people and nobody else. Your own body is one of them, `Me`, when it is to be seen or to throw a shadow. */
-	void Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& Eye);
+	void Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& Eye, bool bStoop);
 	/** A wound on somebody's clothes: where at rest (metres in Unreal's axes, w how wide), and which way it runs down (w how far). */
 	void Wound(const hw::Body* Of, int32 Slot, const FVector4& At, const FVector4& Runs);
 	/** Told about every piece that is on screen and where it is. */

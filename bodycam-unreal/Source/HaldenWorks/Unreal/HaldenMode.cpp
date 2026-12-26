@@ -278,7 +278,7 @@ void AHaldenDirector::Show(float Dt)
 	for (int32 i = 0; i < Leaves.Num(); i++) { const hw::Leaf& L = *I.Doors->all[(size_t)i]; Leaves[i]->SetWorldLocationAndRotation(FVector(L.x, -L.y, 0) * 100.0, FRotator(0.0, -FMath::RadiansToDegrees(L.angle()), 0.0)); I.Room(Leaves[i], FVector(L.x, -L.y, 1.0) * 100.0); }
 
 	TArray<FHaldenCrew::FWho> All; if (bTitle) for (auto& B : I.Waiting) All.Add({ B.get(), false }); else for (hw::Person* X : G.crowd) if (hw::Body* B = X->flesh(); B && !X->retired) All.Add({ B, X->team == "red" });
-	I.Air.Show(I.Fx, I.Doors.get(), G.cam, P); I.Loose.Show(P.lostGun); I.Lights.Show(Dt, I.Fx, I.bBaked); I.Crew.Show(All, bTitle || I.Close ? nullptr : static_cast<hw::Fallen*>(P.shell.get()), Eye);
+	I.Air.Show(I.Fx, I.Doors.get(), G.cam, P); I.Loose.Show(P.lostGun); I.Lights.Show(Dt, I.Fx, I.bBaked); I.Crew.Show(All, bTitle || I.Close ? nullptr : static_cast<hw::Fallen*>(P.shell.get()), Eye, P.stoop > 0.06);
 
 	const hw::Match* M = bTitle ? nullptr : G.match.get(); const bool bBombs = M && M->o.bomb, bBox = bBombs && M->dev.seen; for (UDecalComponent* K : Marks) K->SetVisibility(bBombs);
 	for (int32 i = 0; i < Bomb.Num(); i++) { Bomb[i]->SetVisibility(bBox && (i != 2 || M->lampOn())); if (bBox) { Bomb[i]->SetWorldTransform(FTransform(Halden::Turn(hw::Q4::axis(hw::V3(0, 1, 0), M->dev.yaw)), Halden::Spot(M->dev.p), FVector(1.15))); I.Room(Bomb[i], Halden::Spot(M->dev.p) + FVector(0, 0, 40)); } }
@@ -297,7 +297,7 @@ void AHaldenDirector::Faces()
 		const hw::V3 A = Lens * F; if (A.z > -0.1) continue; L.push_back({ D, A });
 	}
 	std::sort(L.begin(), L.end(), [](const FOne& A, const FOne& B) { return A.D < B.D; }); P.faceN = 0; const double Up = I.Desk.Up, Wide = Up * I.Desk.Aspect;
-	for (const FOne& O : L) { if (P.faceN >= 11) break; const double Z = -O.At.z, X = O.At.x / Z / Wide, Y = O.At.y / Z / Up; if (FMath::Abs(X) > 1.3 || FMath::Abs(Y) > 1.3) continue; hw::Pipe::V4& T = P.faces[P.faceN++]; T.x = X * 0.5 + 0.5; T.y = Y * 0.5 + 0.5; T.z = 0.156 / Z * (1 + 0.13 / Z) / Up * 0.5 + 0.0018; T.w = 1; }
+	for (const FOne& O : L) { if (P.faceN >= 11) break; const double Z = -O.At.z, X = O.At.x / Z / Wide, Y = O.At.y / Z / Up; if (FMath::Abs(X) > 1.3 || FMath::Abs(Y) > 1.3) continue; hw::Pipe::V4& T = P.faces[P.faceN++]; T.x = X * 0.5 + 0.5; T.y = Y * 0.5 + 0.5; T.z = 0.156 / Z * (1 + 0.13 / Z) / Up * 0.5 + 0.0018; T.w = FMath::Max(Z * 100.0 - 27.0, 1.0); } // w: nearer than this, cm, and it is something in front of the face
 }
 
 void AHaldenDirector::Lens(float Dt)

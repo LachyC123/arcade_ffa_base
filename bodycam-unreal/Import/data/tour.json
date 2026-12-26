@@ -353,6 +353,27 @@
    "baked": 0,
    "rifle": 1,
    "play": "floor"
+  },
+  {
+   "name": "58_look_down",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": -52,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "59_look_down_rifle",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": -52,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1
   }
  ]
 }

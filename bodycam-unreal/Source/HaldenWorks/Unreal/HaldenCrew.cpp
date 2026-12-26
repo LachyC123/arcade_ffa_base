@@ -69,7 +69,7 @@ void FHaldenCrew::Hide(FLook& L) { if (!L.bOn) return; L.bOn = false; L.Mesh->Se
 
 void FHaldenCrew::Place(FLook& L, hw::Body& B, bool bGun)
 {
-	const FVector At = Halden::Spot(B.pos); if (!L.bOn) { L.bOn = true; L.Mesh->SetVisibility(true); } L.Pose.Pose(B.rig, At); if (bMeasure) { FString Where; const double By = L.Pose.Stretch(Where); const int32 k = B.down ? 1 : 0; Seen[k]++; if (By > Worst[k]) { Worst[k] = By; Of[k] = L.Nick + TEXT(" ") + Where; } } if (Light) Light(L.Mesh, At + FVector(0, 0, 100));
+	const FVector At = Halden::Spot(B.pos); if (!L.bOn) { L.bOn = true; L.Mesh->SetVisibility(true); } { const bool bFlat = B.down; const FVector Middle = Halden::Spot(B.rig.spine1->at()); const float Wide = bFlat ? 5.f : 2.5f; if (L.Mesh->BoundsScale != Wide) L.Mesh->SetBoundsScale(Wide); L.Pose.Pose(B.rig, Middle); /* somebody lying down reaches a metre to every side of their chest */ } if (bMeasure) { FString Where; const double By = L.Pose.Stretch(Where); const int32 k = B.down ? 1 : 0; Seen[k]++; if (By > Worst[k]) { Worst[k] = By; Of[k] = L.Nick + TEXT(" ") + Where; } } if (Light) Light(L.Mesh, At + FVector(0, 0, 100));
 	if (!L.Gun.Num()) return; const bool bHeld = bGun && B.armed && B.gunSeen, bShown = bHeld && !B.arm, bBack = bGun && (B.slung || B.slingK > 0.0), bLong = (bHeld && B.arm) || bBack; const hw::Pistol& W = B.gun; const hw::V3 Across(0, 0, 1);
 	const hw::M4 Bits[5] = { hw::M4::comp(Home[0], hw::Q4()), hw::M4::comp(Home[1] + hw::V3(-W.back(), 0, 0), hw::Q4()), hw::M4::comp(Home[2], hw::Q4::axis(Across, W.hammer())), hw::M4::comp(Home[3], hw::Q4::axis(Across, W.trigger())), hw::M4::comp(Home[4], hw::Q4()) };
 	for (int32 i = 0; i < L.Gun.Num(); i++) { const bool bSee = bShown && (i != 4 || W.mag); L.Gun[i]->SetVisibility(bSee); if (bSee) { L.Gun[i]->SetWorldTransform(Halden::Set(B.gunM * Bits[i])); if (Light) Light(L.Gun[i], At + FVector(0, 0, 120)); } }
@@ -79,7 +79,7 @@ void FHaldenCrew::Place(FLook& L, hw::Body& B, bool bGun)
 	for (int32 i = 0; i < L.Rifle.Num(); i++) { hw::M4 To; const bool bSee = Long->At(i, B.rfl, To) && bLong && (bThem || i != Halden::FRifle::Light); L.Rifle[i]->SetVisibility(bSee); if (bSee) { L.Rifle[i]->SetWorldTransform(Halden::Set((bBack ? B.longM : B.gunM) * To)); if (Light) Light(L.Rifle[i], At + FVector(0, 0, 120)); } }
 }
 
-void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& Eye)
+void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& Eye, bool bStoop)
 {
 	Lens = Eye;
 	for (TUniquePtr<FLook>& L : Looks) L->bUsed = false; TArray<FLook*> Has; Has.SetNumZeroed(All.Num());
@@ -102,7 +102,7 @@ void FHaldenCrew::Show(const TArray<FWho>& All, hw::Fallen* Me, const FVector& E
 		Own->Pose.Leave(TEXT("Spine1")); Own->Mesh->SetCastShadow(false); Own->Mesh->bAffectDynamicIndirectLighting = false; // from the chest down, for anyone who looks down; the arms in front of the lens are drawn on their own
 	}
 	// Up and about, the whole of you is only there as a shadow. On the floor it is a body like any other.
-	const bool bUp = Me->visible && Me->veiled, bDown = Me->visible && !Me->veiled; if (bUp) Place(*Own, *Me, false); else Hide(*Own); if (!bUp && !bDown) { Hide(*Shade); return; }
+	const bool bUp = Me->visible && Me->veiled, bDown = Me->visible && !Me->veiled; if (bUp && !bStoop) Place(*Own, *Me, false); else Hide(*Own); /* bent over somebody, the lens hangs where your own knees are drawn */ if (!bUp && !bDown) { Hide(*Shade); return; }
 	if (Shade->Mesh->bHiddenInGame != bUp) { Shade->Mesh->SetCastHiddenShadow(bUp); Shade->Mesh->SetHiddenInGame(bUp); for (const auto* Set : { &Shade->Gun, &Shade->Rifle }) for (UStaticMeshComponent* G : *Set) { G->SetCastHiddenShadow(bUp); G->SetHiddenInGame(bUp); } Shade->Mesh->SetAffectDynamicIndirectLighting(!bUp); Shade->Pose.Whole(); if (bUp) { Shade->Pose.Leave(TEXT("L_Clavicle")); Shade->Pose.Leave(TEXT("R_Clavicle")); } } // the arms in front of the lens throw their own shadow; a second pair around them would only darken them
 	if (Shade->Who != Me) Start(*Shade, { Me, false }); Place(*Shade, *Me, bDown);
 }

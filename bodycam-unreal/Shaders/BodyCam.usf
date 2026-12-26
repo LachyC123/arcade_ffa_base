@@ -94,11 +94,15 @@ float2 lens(float2 uv, float k) { // barrel distortion that keeps the corners of
 	float asp = OutSize.x * OutSize.w; float2 p = (uv - 0.5) * float2(asp, 1.0); float r2 = dot(p, p), rc = 0.25 * (asp * asp + 1.0);
 	p *= (1.0 + k * r2 + 0.35 * k * r2 * r2) / (1.0 + k * rc + 0.35 * k * rc * rc); return p / float2(asp, 1.0) + 0.5;
 }
+bool closer(float2 uv, float near) { return ConvertFromDeviceZ(deviceZ(saturate(uv))) < near; }
 float3 src(float2 uv) {
 	float asp = OutSize.x * OutSize.w;
 	for (int i = 0; i < FaceN; i++) { // faces, always in squares
 		float4 f = Faces[i]; float2 d = (uv - f.xy) * float2(asp, 1.0);
-		if (length(d * float2(1.0, 0.82)) < f.z) { float cell = max(f.z * 0.36, 5.0 * OutSize.w); d = (floor(d / cell) + 0.5) * cell; uv = f.xy + d / float2(asp, 1.0); }
+		if (length(d * float2(1.0, 0.82)) < f.z && !closer(uv, f.w)) { // your gun or sleeve between the lens and the face stays as it is, and lends none of its colour
+			float cell = max(min(f.z * 0.36, 0.022 + f.z * 0.13), 5.0 * OutSize.w); d = (floor(d / cell) + 0.5) * cell; float2 mid = f.xy + d / float2(asp, 1.0), next = float2(cell / asp, cell);
+			uv = !closer(mid, f.w) ? mid : !closer(mid - next, f.w) ? mid - next : !closer(mid + float2(-next.x, next.y), f.w) ? mid + float2(-next.x, next.y) : !closer(mid + float2(0, next.y * 2.0), f.w) ? mid + float2(0, next.y * 2.0) : mid;
+		}
 	}
 	float3 now = pic(Src, uv).rgb; return gBand < 0.999 ? lerp(pic(Prev, uv).rgb, now, gBand) : now;
 }
@@ -138,7 +142,7 @@ void LensPS(float4 p : SV_POSITION, out float4 o : SV_Target0) {
 	col = lerp(col, bloom, min(haze, 0.9));
 	if (Real > 0.001) col += grease(uvG, sp, col) * Real;
 	if (WetLens > 0.5) { // blood on the glass, far too close to be in focus
-		float soak = 0.0; for (int i = 0; i < 12; i++) { float4 d = Drops[i]; if (d.w < 0.02) continue; float2 e = sp - d.xy; if (dot(e, e) > d.z * d.z * 4.0) continue; if (e.y > 0.0) e.y *= 0.72; float r = length(e) * (0.78 + 0.44 * blot(sp * 24.0 + d.xy * 40.0)); soak = max(soak, d.w * smoothstep(d.z * 1.3, d.z * 0.5, r) * (0.72 + 0.28 * smoothstep(0.0, d.z, r))); }
+		float soak = 0.0; for (int i = 0; i < 12; i++) { float4 d = Drops[i]; if (d.w < 0.02) continue; float2 e = sp - d.xy; float R = d.z + 0.030 * Real, thin = lerp(1.0, saturate(2.4 * d.z * d.z / (R * R)), Real); if (dot(e, e) > R * R * 4.0) continue; if (e.y > 0.0) e.y *= 0.72; float r = length(e) * (0.78 + 0.44 * blot(sp * 24.0 + d.xy * 40.0)); soak = max(soak, d.w * thin * smoothstep(R * 1.3, R * lerp(0.5, 0.05, Real), r) * (0.72 + 0.28 * smoothstep(0.0, d.z, r))); } // a speck that small is a faint wide smudge from so close, never a dot
 		col = lerp(col, lerp(col, bloom * 4.0, 0.88) * float3(0.30, 0.030, 0.024), soak * 0.94);
 	}
 	if (Cover.z > 0.001) { // face down on the floor: out of focus, and dark apart from the lifted edge
