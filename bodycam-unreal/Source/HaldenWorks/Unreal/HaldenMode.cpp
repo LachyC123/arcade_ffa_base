@@ -89,7 +89,7 @@ struct AHaldenDirector::FInside
 		const float* D = reinterpret_cast<const float*>(Grid.GetData()) + (J * NX + I) * 18; hw::V3 S; for (int32 K = 0; K < 6; K++) S = S + hw::V3(D[K * 3], D[K * 3 + 1], D[K * 3 + 2]) * (1.0 / 6.0); return S;
 	}
 	/** For the tour: a round of which only two are there, you and one on the floor in front of you who is not dead. */
-	hw::Body* Lying = nullptr; bool bAsked = false; void Stage(bool bFriend, double X, double Y, double Facing); void Over(hw::Input& K);
+	hw::Body* Lying = nullptr; hw::V3 Ours, Theirs; bool bAsked = false; void Stage(bool bFriend, double X, double Y, double Facing); void Over(hw::Input& K);
 	void Room(UPrimitiveComponent* On, const FVector& At) const
 	{
 		if (!bBaked || Grid.Num() < NX * NY * 72 || NX < 2 || NY < 2) return; const double X = FMath::Clamp((At.X * 0.01 - GX) / DX, 0.0, NX - 1.001), Y = FMath::Clamp((-At.Y * 0.01 - GY) / DY, 0.0, NY - 1.001); const int32 I = int32(X), J = int32(Y); const float A = float(X - I), B = float(Y - J); const float* D = reinterpret_cast<const float*>(Grid.GetData());
@@ -325,13 +325,14 @@ void AHaldenDirector::StartTour(bool bQuitAfter)
 void AHaldenDirector::FInside::Stage(bool bFriend, double X, double Y, double Facing)
 {
 	hw::Match::Setup O; O.size = 3; O.target = 3; O.bomb = false; O.alive = true; Game.open(O); for (int32 i = 0; i < 400 && Game.match->phase == hw::Match::PREP; i++) Game.step(1.0 / 60.0, hw::Input());
+	Ours = Player->pos; for (hw::Person* Q : Game.crowd) if (Q->team == "red") if (hw::Body* B = Q->flesh()) Theirs = B->pos; /* each side waits where it started, out of the other's sight: they would shoot each other, and that ends the round */
 	const double F = FMath::DegreesToRadians(Facing); Player->reset(hw::V3(X, 0, -Y), F); for (hw::Person* Q : Game.crowd) if (!Lying && (Q->team == "blue") == bFriend) Lying = Q->flesh(); if (!Lying) return; bAsked = false; const hw::V3 Ahead(-FMath::Sin(F), 0, -FMath::Cos(F)); Lying->pos = Player->pos + Ahead * 1.9; Lying->yaw = F; Game.step(1.0 / 60.0, hw::Input());
 	hw::Mark H; H.yes = true; H.t = 1.5; H.i = 1; H.dmg = 200; hw::V3 D = Lying->mid - Player->eye; D.norm(); Lying->hit(H, Player->eye, D, Player); if (!Lying->rag) return; if (!Lying->wounded) { Lying->wounded = true; Lying->rag->fate("legs"); Lying->rag->hurt = true; } Lying->rag->linger = 90; Lying->rag->cap = 120;
 }
 /** Walks over to them, once the pictures of the place are taken, and does what the key does. The others wait far away. */
 void AHaldenDirector::FInside::Over(hw::Input& K)
 {
-	for (hw::Person* Q : Game.crowd) if (hw::Body* B = Q->flesh(); B != Lying) { B->pos = Q->team == "blue" ? hw::V3(20.6, 0, -40.0) : hw::V3(18.0, 0, -44.0); B->health = 1e6; } if (Seq < 1 || !Lying->rag || bAsked) return;
+	for (hw::Person* Q : Game.crowd) if (hw::Body* B = Q->flesh(); B != Lying) { B->pos = Q->team == "blue" ? Ours : Theirs; B->health = 1e6; } if (Seq < 1 || !Lying->rag || bAsked) return;
 	const hw::V3 C = Lying->rag->p[hw::CH]; const double DX = C.x - Player->pos.x, DZ = C.z - Player->pos.z, Far = hw::hypot2(DX, DZ); K.lookX = -hw::clamp(hw::angDiff(std::atan2(-DX, -DZ), Player->yaw), -0.08, 0.08); if (Far > 1.3) K.moveY = 1; else { K.shout = K.use = true; bAsked = true; }
 }
 void AHaldenDirector::Tour(float Dt)
