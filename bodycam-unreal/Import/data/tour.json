@@ -1,0 +1,379 @@
+{
+ "note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1. rifle: 1 holds the rifle; play: fire, reload, swap or check, photographed step by step.",
+ "stops": [
+  {
+   "name": "01_lobby",
+   "x": 0.4,
+   "y": -4.2,
+   "facing": 0,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "02_corridor",
+   "x": -1.5,
+   "y": 2.0,
+   "facing": 0,
+   "pitch": -2,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "03_office",
+   "x": -4.2,
+   "y": 2.2,
+   "facing": 60,
+   "pitch": -4,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "04_hall",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "05_hall_aim",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 1,
+   "baked": 0
+  },
+  {
+   "name": "06_hall_back",
+   "x": 20.0,
+   "y": 30.5,
+   "facing": 150,
+   "pitch": -3,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "07_washroom",
+   "x": -0.5,
+   "y": 36.5,
+   "facing": -80,
+   "pitch": -4,
+   "torch": 1,
+   "aim": 1,
+   "baked": 0
+  },
+  {
+   "name": "08_bay",
+   "x": 23.0,
+   "y": 36.5,
+   "facing": 55,
+   "pitch": -2,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "20_heap",
+   "x": 8.0,
+   "y": 21.8,
+   "facing": -37,
+   "pitch": -12,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "21_heap_close",
+   "x": 9.2,
+   "y": 23.9,
+   "facing": -33,
+   "pitch": -32,
+   "torch": 1,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "30_window",
+   "x": -8.5,
+   "y": 6.5,
+   "facing": 90,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shoot": 5
+  },
+  {
+   "name": "31_window_side",
+   "x": -9.0,
+   "y": 5.1,
+   "facing": 45,
+   "pitch": -12,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shoot": 0,
+   "keep": 1
+  },
+  {
+   "name": "32_glass_floor",
+   "x": -8.6,
+   "y": 6.4,
+   "facing": 90,
+   "pitch": -48,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shoot": 0,
+   "keep": 1
+  },
+  {
+   "name": "33_card",
+   "x": 6.4,
+   "y": 11.6,
+   "facing": 0,
+   "pitch": -58,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shoot": 0
+  },
+  {
+   "name": "34_bay_wall",
+   "x": 18,
+   "y": 40,
+   "facing": 180,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "35_corner",
+   "x": 23.6,
+   "y": 37.2,
+   "facing": 218,
+   "pitch": 22,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "36_wall_foot",
+   "x": 23.2,
+   "y": 36.6,
+   "facing": 180,
+   "pitch": -26,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "37_gate",
+   "x": 15.2,
+   "y": 4.0,
+   "facing": 160,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "40_hit_plaster",
+   "x": 20.5,
+   "y": 1.0,
+   "facing": 180,
+   "pitch": 2,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "bullets": 6
+  },
+  {
+   "name": "41_hit_brick",
+   "x": 23.2,
+   "y": 35.15,
+   "facing": 180,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "bullets": 6
+  },
+  {
+   "name": "42_hit_steel",
+   "x": 16.2,
+   "y": 0.9,
+   "facing": 180,
+   "pitch": 14,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "bullets": 6
+  },
+  {
+   "name": "43_hit_column",
+   "x": 8.5,
+   "y": 6.8,
+   "facing": 180,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "bullets": 6
+  },
+  {
+   "name": "45_lamp",
+   "x": 9.6,
+   "y": 23.4,
+   "facing": -40,
+   "pitch": 16,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "50_rifle",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1,
+   "play": "fire"
+  },
+  {
+   "name": "51_scope",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 1,
+   "baked": 0,
+   "rifle": 1,
+   "play": "fire"
+  },
+  {
+   "name": "52_rifle_load",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": -4,
+   "torch": 1,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1,
+   "play": "reload"
+  },
+  {
+   "name": "53_swap",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1,
+   "play": "swap"
+  },
+  {
+   "name": "54_scope_dark",
+   "x": -1.5,
+   "y": 2.0,
+   "facing": 0,
+   "pitch": -2,
+   "torch": 1,
+   "aim": 1,
+   "baked": 0,
+   "rifle": 1
+  },
+  {
+   "name": "44_puddle",
+   "x": 15.2,
+   "y": 3.4,
+   "facing": 180,
+   "pitch": -32,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "46_wall_lamp",
+   "x": 1.7,
+   "y": 10.6,
+   "facing": 90,
+   "pitch": 36,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "55_floor",
+   "x": 12.6,
+   "y": 11.0,
+   "facing": 10,
+   "pitch": -14,
+   "torch": 1,
+   "aim": 0,
+   "baked": 0,
+   "play": "floor"
+  },
+  {
+   "name": "56_floor_friend",
+   "x": 12.6,
+   "y": 11.0,
+   "facing": 10,
+   "pitch": -14,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "play": "friend"
+  },
+  {
+   "name": "57_floor_rifle",
+   "x": 12.6,
+   "y": 11.0,
+   "facing": 10,
+   "pitch": -14,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1,
+   "play": "floor"
+  },
+  {
+   "name": "58_look_down",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": -52,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0
+  },
+  {
+   "name": "59_look_down_rifle",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": -52,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "rifle": 1
+  }
+ ]
+}

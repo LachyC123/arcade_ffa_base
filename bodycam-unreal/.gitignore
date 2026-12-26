@@ -1,0 +1,12 @@
+__pycache__/
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Content/
+*.sln
+.vs/
+Import/polyhaven/
+Import/level/Rubble.fbx
+Import/data/moves.hwb

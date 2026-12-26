@@ -1,0 +1,164 @@
+// The looks of walls, floors, machines, cloth and glass, carried over from bodycam/src/materials.js. Every material that Tools/setup/setup_halden.py
+// builds calls one of the functions at the bottom from a Custom node. Heights and widths are metres; "world" is x east, y south, z up, as Unreal has it.
+#pragma once
+#define HW_T Texture2D
+#define HW_S SamplerState
+struct HwLook { float3 color; float rough, metal, spec, shade, alpha; float3 normal; };
+// A material asks for its look in several Custom nodes; the first one works it out, the others read it.
+static HwLook hwKept; static int hwKnown = 0;
+// Pictures were laid out with v running up.
+float4 hwPic(HW_T t, HW_S s, float2 uv) { return Texture2DSample(t, s, float2(uv.x, 1.0 - uv.y)); }
+float hwGrey(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+/** What the web game baked: how much light arrives, for the "baked light" setting. */
+float3 hwBaked(float3 c) { return pow(saturate(c), 2.4) * 4.0; }
+float3 hwCube(float3 n, float3 east, float3 west, float3 up, float3 down, float3 south, float3 north) { float3 q = n * n; return q.x * (n.x > 0 ? east : west) + q.z * (n.z > 0 ? up : down) + q.y * (n.y > 0 ? south : north); }
+/** Tilt a normal by a height in metres, from how the height changes across the screen. */
+float3 hwLift(float3 at, float3 n, float h) {
+	float3 sx = DDX(at), sy = DDY(at), r1 = cross(sy, n), r2 = cross(n, sx); float dt = dot(sx, r1); if (abs(dt) < 1e-12) return n;
+	float3 g = sign(dt) * (DDX(h) * r1 + DDY(h) * r2) / abs(dt); float l = length(g); return normalize(n - g * min(1.0, 1.4 / max(l, 1e-5)));
+}
+
+/** Two scanned surfaces with a worn border between them, paint, damp, dirt, cracks and water. p: metres. */
+HwLook hwLayers(FMaterialPixelParameters Q, float3 p, float2 uv0, float away, HW_T A, HW_S As, HW_T An, HW_S Ans, HW_T Ar, HW_S Ars, HW_T B, HW_S Bs, HW_T Bn, HW_S Bns, HW_T Br, HW_S Brs, HW_T C, HW_S Cs, HW_T Noise, HW_S Ns, HW_T Mask, HW_S Ms, HW_T Paint, HW_S Ps,
+	float4 scale /* 1 / metres for A, B, C; normal strength */, float3 tintA, float3 tintB, float3 tintC, float4 blend /* threshold, softness, noise frequency, colour */, float4 extra /* band height, puddles, hazard paint, grime */, float antiTile, float joints, float4 rect, float4 rings[8])
+{
+	HwLook o; float3 N = normalize(Q.TangentToWorld[2]); float2 uv = float2(uv0.x, 1.0 - uv0.y), uvA = uv * scale.x, uvB = uv * scale.y; bool onFloor = N.z > 0.7, wall = !onFloor && N.z > -0.7;
+	float2 np = abs(N.z) > 0.7 ? p.xy : float2(p.x + p.y, p.z);
+	float4 n1 = Texture2DSample(Noise, Ns, np * blend.z), n2 = Texture2DSample(Noise, Ns, np * blend.z * 5.3 + 0.37), n3 = Texture2DSample(Noise, Ns, np * 0.043 + 0.13), n4 = Texture2DSample(Noise, Ns, np * 0.91 + n2.xy * 0.03);
+	float fine = 1.0 - smoothstep(9.0, 22.0, away), gLift = 0.0, gOil = 0.0, gPaint = 0.0, gWet = 0.0;
+	float2 uvA2 = float2(0.8 * uvA.x - 0.6 * uvA.y, 0.6 * uvA.x + 0.8 * uvA.y) * 0.73 + 0.31; float tm = antiTile * smoothstep(0.42, 0.58, n3.g); // a second, turned sample hides the repeat
+	float3 cA = lerp(hwPic(A, As, uvA).rgb, hwPic(A, As, uvA2).rgb, tm) * tintA, cB = hwPic(B, Bs, uvB).rgb * tintB; float mask = n1.r * 0.72 + n2.g * 0.28 + (n4.r - 0.5) * 0.085;
+	float2 fuv = (float2(p.x, -p.y) - rect.xy) / rect.zw; float4 fm = 0, fp = 0;
+	if (onFloor) { fm = hwPic(Mask, Ms, fuv); fp = hwPic(Paint, Ps, fuv); mask += fm.r * 0.16 + fm.b * 0.42; } else if (wall) mask += 0.055 * exp(-max(p.z - 0.1, 0.0) * 1.6); // damp comes up from the floor first
+	float hgt = dot(cA, 0.33) / max(dot(tintA, 0.33), 0.01), soft = blend.y, over = mask + (0.35 - hgt) * 0.10 - blend.x, kB = smoothstep(-soft, soft, over); bool plaster = !onFloor && soft < 0.035;
+	if (extra.x > 0.0) { // two-tone institutional paint: a darker gloss dado that has flaked in scales
+		float e = p.z - extra.x + (n2.r - 0.5) * 0.02, flake = n2.b * 0.34 + n1.g * 0.30 + n4.g * 0.22 + Texture2DSample(Noise, Ns, np * 4.3 + n4.xy * 0.05).r * 0.14 + (0.6 - p.z) * 0.05, band = (1.0 - smoothstep(-0.004, 0.004, e)) * smoothstep(0.606, 0.594, flake);
+		cA = lerp(cA, hwPic(C, Cs, uv * scale.z).rgb * tintC, band); cA *= 1.0 - 0.45 * smoothstep(0.010, 0.0, abs(e)) * (1.0 - kB); gPaint = band * 0.55; gLift += band * 0.0011;
+	}
+	if (extra.z > 0.0 && p.z < 1.5) {
+		float st = step(0.5, frac((p.z + p.x + p.y) * 2.2)), wear = smoothstep(0.60, 0.54, n2.r * 0.45 + n1.b * 0.30 + n4.g * 0.25 + 0.05);
+		cA = lerp(cA, lerp(float3(0.035, 0.035, 0.035), float3(0.42, 0.27, 0.03), st) * (0.6 + 0.6 * n2.g), wear * 0.9); gPaint = max(gPaint, wear * 0.4); gLift += wear * 0.0008;
+	}
+	if (plaster) { // a centimetre thick: where it has come away there is a pale broken rim and a shadow under it
+		float rim = smoothstep(-soft * 3.4, -soft * 1.1, over) * (1.0 - kB), under = kB * smoothstep(soft * 4.5, soft * 0.6, over);
+		cA = lerp(cA, float3(0.36, 0.34, 0.30) * (0.6 + 0.8 * n4.b), rim * 0.62); cB *= 1.0 - 0.62 * under; gLift += 0.012 * (1.0 - kB) - 0.0025 * rim * n4.a;
+	}
+	float3 col = lerp(cA, cB, kB); col *= lerp(0.74, 1.18, n3.r) * lerp(0.86, 1.1, n1.b);
+	if (wall) { // dirt rising from the floor, and runs that start where water once got in
+		float g = exp(-max(p.z, 0.0) * 3.2) * (0.55 + 0.6 * n2.r), where_ = Texture2DSample(Noise, Ns, float2(np.x * 0.17, 0.371)).r, bend = Texture2DSample(Noise, Ns, float2(np.x * 0.093, 0.713)).b;
+		float streak = Texture2DSample(Noise, Ns, float2(np.x * 0.62 + bend * 1.9 + n2.r * 0.02, np.y * 0.05 + 0.2)).g * 0.62 + Texture2DSample(Noise, Ns, float2(np.x * 2.9 + where_ * 2.3 + n3.g * 0.04, np.y * 0.11)).r * 0.38;
+		float damp = smoothstep(0.50, 0.68, n1.g * 0.7 + n3.b * 0.3) * smoothstep(0.46, 0.66, where_ * 0.6 + bend * 0.4); col *= 1.0 - extra.w * clamp(g * 0.75 + smoothstep(0.56, 0.78, streak) * damp * 0.40, 0.0, 0.8);
+	} else if (onFloor) {
+		col *= 1.0 - extra.w * (0.42 * fm.r * (0.5 + n2.r)); float solid = 1.0 - kB, left = smoothstep(0.42, 0.58, fp.r) * smoothstep(0.60, 0.50, n4.r * 0.5 + n2.b * 0.35 + n1.g * 0.15 + (0.35 - hgt) * 0.25) * solid; // marking paint, worn off by feet and forks
+		col = lerp(col, float3(0.34, 0.225, 0.035) * (0.62 + 0.5 * n4.g), left * 0.86); gPaint = max(gPaint, left * 0.6); gOil = fp.g * solid * (0.75 + 0.5 * n4.b); col *= 1.0 - 0.74 * smoothstep(0.08, 0.85, gOil);
+		float gap = smoothstep(0.80, 0.93, fp.b + (n4.a - 0.5) * 0.10); // cracks in the slab, and the saw cuts it was poured between
+		if (joints > 0.5) { float2 jd = abs(frac(float2((p.x - 8.5) / 4.5, (-p.y - 5.5) / 5.5) + 0.5) - 0.5) * float2(4.5, 5.5); float jw = min(jd.x, jd.y) + (n4.g - 0.5) * 0.006, aa = away * 0.0016; gap = max(gap, 1.0 - smoothstep(0.004, 0.008 + aa, jw)); col *= 1.0 - 0.22 * smoothstep(0.10, 0.0, jw); }
+		gap *= solid; col *= 1.0 - 0.80 * gap; col *= 1.0 - 0.18 * solid * smoothstep(0.35, 0.85, fp.b); gLift -= 0.006 * gap * fine;
+	}
+	col = lerp(hwGrey(col).xxx, col, blend.w);
+	if (onFloor && extra.y > 0.0) { float w = fm.g * extra.y + (n2.r - 0.5) * 0.25 - hgt * 0.25 + smoothstep(0.7, 1.0, fp.b) * 0.10; gWet = smoothstep(0.28, 0.5, w) * (1.0 - kB * 0.75); col *= 1.0 - 0.55 * smoothstep(0.02, 0.4, w); }
+	float rough = lerp(lerp(hwPic(Ar, Ars, uvA).g, hwPic(Ar, Ars, uvA2).g, tm), hwPic(Br, Brs, uvB).g, kB); rough = lerp(rough, 0.46, max(gPaint, smoothstep(0.15, 0.9, gOil) * 0.8)); float silt = smoothstep(0.36, 0.66, n4.r * 0.45 + n2.b * 0.55); rough = lerp(rough, lerp(0.055, 0.30, silt), gWet); col = lerp(col, float3(0.085, 0.078, 0.066), silt * gWet * 0.45); // dust lies on standing water: it mirrors in some places and is dull in others
+	float3 t = lerp(UnpackNormalMap(hwPic(An, Ans, uvA)).xyz, UnpackNormalMap(hwPic(Bn, Bns, uvB)).xyz, kB); t.xy *= scale.w * (1.0 - tm * 0.6) * (1.0 - gWet * 0.985); float3 n = normalize(mul(normalize(t), Q.TangentToWorld));
+	if (gWet > 0.05) { // rings on the water: x, north, age, strength
+		float2 at = float2(p.x, -p.y), push = 0; for (int i = 0; i < 8; i++) { float4 q = rings[i]; if (q.w <= 0.0) continue; float2 d = at - q.xy; float l = length(d), front = q.z * 0.62; if (l > front + 0.12) continue; push += d / max(l, 0.01) * sin((l - front) * 62.0) * exp(-abs(l - front) * 11.0) * q.w * exp(-q.z * 1.15) / (1.0 + l * 2.6); }
+		n = normalize(n + float3(push.x, -push.y, 0) * gWet);
+	}
+	if (fine > 0.01) n = hwLift(p, n, gLift * (1.0 - gWet) * fine);
+	o.color = saturate(col); o.rough = rough; o.metal = 0; o.spec = lerp(0.5, 0.25, gWet); o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
+}
+
+/** Years in an empty factory: paint has faded, and dust lies on everything that faces up or stands near the floor. z: height above the floor. d1, d2: the noise, read at xy * .83 + z * .31 and at xy * 4.7 + z * (2.3, 1.7), metres. */
+void hwDust(inout float3 c, inout float rough, inout float metal, float z, float up, float4 d1, float4 d2) {
+	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = (hi - lo) / max(hi, 1e-3); c = lerp(hwGrey(c).xxx, c, lerp(0.90, 0.46, smoothstep(0.55, 0.95, sat))) * lerp(0.82, 1.1, d1.b);
+	float g = clamp((smoothstep(0.30, 0.95, up) * 0.62 + exp(-max(z, 0.0) * 5.0) * 0.34 + 0.07) * smoothstep(0.22, 0.66, d1.g * 0.55 + d2.r * 0.45), 0.0, 0.62);
+	c = lerp(c, float3(0.165, 0.150, 0.130) * lerp(0.8, 1.2, d2.g), g); rough = lerp(rough, 0.95, g); metal *= 1.0 - g;
+}
+
+/** Machines, pipes, doors, tools and props. c, rough, metal, t: colour, roughness, metalness and bumps of the thing itself. chip: how easily paint comes off, bare roughness, bare metalness, stripes. */
+HwLook hwThing(FMaterialPixelParameters Q, float3 p, float3 pn /* its own normal */, float height, float wear, float3 c, float sat, float rough, float metal, float3 t, float4 chip, float3 bare, float chips, float dusty, HW_T Noise, HW_S Ns, float away)
+{
+	HwLook o; c = lerp(dot(c, float3(0.3, 0.59, 0.11)).xxx, c, sat); float h = 0; float3 n = normalize(mul(normalize(t), Q.TangentToWorld));
+	if (chips > 0.5) { // paint chips off the edges first, leaving dark iron and rust, or pale fresh concrete
+		float3 q = abs(normalize(pn)); float2 w = q.z > 0.6 ? p.xy : float2(p.x + p.y, p.z); float4 c1 = Texture2DSample(Noise, Ns, w * 1.7), c2 = Texture2DSample(Noise, Ns, w * 7.3 + c1.xy * 0.1), c3 = Texture2DSample(Noise, Ns, w * 0.37); float loose = c1.r * 0.42 + c2.g * 0.40 + c3.b * 0.18;
+		if (chip.w > 0.5) c = lerp(float3(0.02, 0.02, 0.02), c, step(0.5, frac((w.x + w.y) * 5.0)));
+		c *= lerp(1.0, 0.66 + 0.5 * c3.r, 0.8) * (1.0 - 0.30 * smoothstep(0.52, 0.74, Texture2DSample(Noise, Ns, float2(w.x * 2.1, w.y * 0.16)).a) * step(q.z, 0.6));
+		float k = smoothstep(0.50, 0.56, loose * 0.62 + wear * chip.x + (chip.x - 0.42) * 0.10); float3 b = bare * (0.55 + 0.9 * c2.r); b = lerp(b, b.r > 0.2 ? b : float3(0.115, 0.052, 0.026) * (0.6 + c2.b), smoothstep(0.45, 0.62, c1.b));
+		c = lerp(c, b, k); rough = lerp(rough, chip.y, k); metal = lerp(metal, chip.z, k); h = -k * 0.0009;
+	}
+	if (dusty > 0.5) hwDust(c, rough, metal, height, Q.TangentToWorld[2].z, Texture2DSample(Noise, Ns, p.xy * 0.83 + p.z * 0.31), Texture2DSample(Noise, Ns, p.xy * 4.7 + p.zz * float2(2.3, 1.7)));
+	if (chips > 0.5 && away < 9.0) n = hwLift(p, n, h);
+	o.color = saturate(c); o.rough = rough; o.metal = metal; o.spec = 0.5; o.shade = 1; o.alpha = 1; o.normal = n * Q.TwoSidedSign; return o;
+}
+
+/** The slats of a roller shutter, eleven centimetres each, the lowest edge of them all .55 m up: rounded, dirt under every joint, paint worn off the lips, a dent here and there. p: the place, metres. */
+HwLook hwSlats(HwLook o, float3 p, HW_T Noise, HW_S Ns)
+{
+	float s = (p.z - 0.55) / 0.11, k = floor(s), f = s - k, own = frac(sin(k * 12.9898) * 43758.5453); float4 a = Texture2DSample(Noise, Ns, float2(p.x * 1.9 + own * 7.0, k * 0.37 + f * 0.22)), b = Texture2DSample(Noise, Ns, float2(p.x * 0.8, p.z * 1.1));
+	float worn = smoothstep(0.50, 0.66, a.r * 0.62 + smoothstep(0.20, 0.04, f) * 0.30) * 0.8;
+	o.color *= lerp(0.86, 1.08, own) * lerp(0.66, 1.0, smoothstep(0.0, 0.26, f)) * lerp(0.80, 1.0, smoothstep(0.93, 0.74, f)); o.color = lerp(o.color, float3(0.165, 0.155, 0.145) * (0.55 + 0.9 * a.g), worn); o.rough = lerp(o.rough, 0.42, worn); o.metal = lerp(o.metal, 0.7, worn);
+	o.normal = normalize(o.normal + float3((b.r - 0.5) * 0.12, 0, (f - 0.46) * 0.95 + (b.g - 0.5) * 0.10)); return o;
+}
+
+/** Uniforms: worn, washed, walked through all of that dust, and soaked where they were hit. b: the place on the body at rest, metres. */
+HwLook hwKit(FMaterialPixelParameters Q, float3 b, float2 uv0, float height, float cavity, float3 c, float rough, float metal, float3 t, HW_T Weave, HW_S Ws, HW_T Noise, HW_S Ns, float4 wound[6], float4 fall[6], float navy)
+{
+	HwLook o; float2 uv = float2(uv0.x, 1.0 - uv0.y); float4 k1 = Texture2DSample(Noise, Ns, uv * float2(5.0, 2.5)), k2 = Texture2DSample(Noise, Ns, uv * float2(31.0, 15.5)); float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = (hi - lo) / max(hi, 1e-3), l = hwGrey(c);
+	c = lerp(l.xxx, c, lerp(1.0, 0.74, smoothstep(0.6, 0.95, sat))); c = c * lerp(0.92, 1.42, k1.r) * (1.0 + 0.7 * exp(-l * 40.0)) + float3(0.0050, 0.0050, 0.0054) * (0.5 + k2.g); c = lerp(c, c * lerp(1.0, 1.17 / lerp(0.92, 1.42, k1.r), 0.75) + float3(0.0115, 0.0160, 0.0250) * lerp(0.94, 1.06, k1.b) * lerp(0.50, 1.25, smoothstep(0.004, 0.030, l)), navy); c /= 1.0 + 2.6 * max(hwGrey(c) - 0.07, 0.0); // the blue side wears navy that has been washed often; no cloth is as black as the scan, and washed cotton is never as pale as paper: the sun would burn it out
+	float g = clamp(exp(-max(height - 0.04, 0.0) * 5.5) * 0.55 + 0.16, 0.0, 0.6) * smoothstep(0.36, 0.74, k1.g * 0.55 + k2.r * 0.45); c = lerp(c, float3(0.150, 0.135, 0.115), g); float wet = 0;
+	for (int i = 0; i < 6; i++) { float4 w = wound[i], f = fall[i]; if (w.w <= 0.0) continue; float3 q = b - w.xyz; float al = dot(q, f.xyz); q += f.xyz * (al > 0.0 ? -0.55 * al : 0.35 * al); wet = max(wet, smoothstep(w.w, w.w * 0.74, length(q) * (0.62 + 0.55 * k1.b + 0.35 * k2.b))); c *= 1.0 - 0.92 * smoothstep(0.0075, 0.0045, length(b - w.xyz) / max(f.w, 0.01)); }
+	g *= 1.0 - wet; c = lerp(c, c * float3(0.30, 0.075, 0.065) + float3(0.0125, 0.0008, 0.0007), wet * 0.95); rough = lerp(lerp(rough, 0.95, g), 0.34, wet * 0.85);
+	float3 wv = Texture2DSample(Weave, Ws, uv * float2(14.0, 7.0)).rgb; float shade = 0.32 + 0.68 * cavity; c *= lerp(1.0, wv.z * 2.0, 0.75) * lerp(0.62, 1.0, shade); float2 k = (wv.xy * 2.0 - 1.0) * 1.15 / (1.0 + 0.25 * length(abs(DDX(uv)) + abs(DDY(uv))) * 1024.0);
+	o.color = saturate(c); o.rough = rough; o.metal = metal * (1.0 - g); o.spec = 0.5 * lerp(0.22, 1.0, smoothstep(0.80, 0.58, rough)); o.shade = pow(shade, 1.4); o.alpha = 1; o.normal = normalize(mul(normalize(normalize(t) + float3(k.x, -k.y, 0)), Q.TangentToWorld)); return o;
+}
+
+/** Your own sleeves. The folds are real shape from a cloth simulation; this adds what is smaller: threads, the ripstop grid, seams with their stitches, fading and dirt.
+	v, vertex colour: shade, how high on a fold (.5 is flat), distance from the cuff seam in 12 cm, inside of the cuff. */
+float hwStitch(float d, float l) { return smoothstep(0.00055, 0.0002, abs(d)) * smoothstep(0.32, 0.26, abs(frac(l / 0.0028) - 0.5)); }
+HwLook hwSleeve(FMaterialPixelParameters Q, float2 uv0, float4 v, float3 wv, float3 cr, HW_T Noise, HW_S Ns)
+{
+	HwLook o; float2 uv = float2(uv0.x, 1.0 - uv0.y), at = uv * 0.264; float4 c1 = Texture2DSample(Noise, Ns, uv * 0.55), c2 = Texture2DSample(Noise, Ns, uv * 3.1 + c1.xy * 0.1);
+	float close_ = smoothstep(0.0016, 0.0004, abs(DDX(at.y)) + abs(DDY(at.y))), high = (v.g - 0.5) * 10.0, z = (v.b - 0.5) * 0.12, band = smoothstep(-0.0006, 0.0006, z), shade = v.r; float2 slope = (wv.xy * 2.0 - 1.0) * lerp(1.0, 0.72, band) * lerp(0.04, 0.34, smoothstep(0.0011, 0.0003, length(abs(DDX(at)) + abs(DDY(at))))); // threads thinner than a pixel only flicker, and strong ones look like fur where the light runs out
+	// Heavy work cloth: a stronger thread every six millimetres both ways, and the small creases that never come out again.
+	float px = length(abs(DDX(at)) + abs(DDY(at))), rip = smoothstep(0.0030, 0.0009, px) * band; float2 gr = frac(at / 0.0062) - 0.5, on = smoothstep(0.42, 0.485, abs(gr)); slope += sign(gr) * on * 0.30 * rip;
+	float k0 = Texture2DSample(Noise, Ns, at * 5.3 + c1.xy * 0.08).g; slope += (cr.xy * 2.0 - 1.0) * float2(1, -1) * 2.1 * lerp(0.35, 1.0, band);
+	float3 c = float3(0.0500, 0.0525, 0.0575) * lerp(1.0, wv.z * 2.0, 0.85) * lerp(0.84, 1.18, c1.r), pale = float3(0.108, 0.107, 0.105); c *= 1.0 + 0.20 * clamp(high, -2.4, 2.6); c *= (1.0 + 0.16 * max(on.x, on.y) * rip) * lerp(0.86, 1.14, k0) * lerp(0.80, 1.16, smoothstep(0.30, 0.70, cr.z)); c = lerp(c, pale, 0.26 * smoothstep(1.0, 3.6, high + (c2.g - 0.5) * 3.0)); // the tops of the folds have gone pale, the valleys keep the dirt
+	c = lerp(c, float3(0.150, 0.132, 0.108), 0.32 * smoothstep(0.50, 0.78, c1.g * 0.65 + c2.r * 0.35)); c = lerp(c, float3(0.028, 0.025, 0.022), 0.50 * smoothstep(0.55, 0.76, c1.b * 0.6 + c2.a * 0.4) + 0.35 * smoothstep(0.035, 0.054, z));
+	float side = min(at.x, 0.30 - at.x), row = min(abs(z - 0.0028), abs(z - 0.0495)); c *= 1.0 - 0.42 * smoothstep(0.0016, 0.0, abs(z + 0.0004)) - 0.40 * smoothstep(0.0012, 0.0, side);
+	float th = max(hwStitch(row, at.x), max(hwStitch(side - 0.0022, at.y), hwStitch(side - 0.0085, at.y))) * close_; c = lerp(c, c * 0.6 + float3(0.030, 0.031, 0.034), th * 0.9);
+	slope.x -= sign(0.15 - at.x) * 0.55 * smoothstep(0.0020, 0.0, abs(side - 0.0095)); slope.y += 0.3 * smoothstep(0.0009, 0.0, abs(z - 0.0028)) * sign(z - 0.0028); c *= 1.0 - 0.85 * v.a; c *= lerp(0.72, 1.0, shade);
+	slope /= 1.0 + 0.25 * length(abs(DDX(uv)) + abs(DDY(uv))) * 1024.0; o.color = saturate(c); o.rough = 0.96; o.metal = 0; o.spec = 0.03; o.shade = pow(shade, 1.5); o.alpha = 1; o.normal = normalize(mul(normalize(float3(slope.x, -slope.y, 1)), Q.TangentToWorld)); return o;
+}
+
+/** Where this point is, metres. */
+float3 hwPlace(FMaterialPixelParameters Q) { return LWCToFloat(GetWorldPosition(Q)) * 0.01; }
+/** Props keep the scan's own bumps and only get faded and dusty. c: colour, then roughness and metalness. */
+float4 hwProp(FMaterialPixelParameters Q, float3 c, inout float rough, inout float metal, float dusty, float4 d1, float4 d2) { if (dusty > 0.5) hwDust(c, rough, metal, hwPlace(Q).z, Q.TangentToWorld[2].z, d1, d2); return float4(saturate(c), 1); }
+/** Debris: broken stone, with the paint of the wall or the mortar of the joints still on some of it. v: what the mesh knows about itself (left on it, broken, tone), open: how much sky it sees. */
+float4 hwBroken(FMaterialPixelParameters Q, float3 c, float4 v, float open, inout float rough, float3 tint, float3 leftA, float3 leftB, float4 d1, float4 d2) {
+	float3 stone = c * tint * lerp(0.80, 1.18, v.b) * lerp(0.88, 1.10, v.g) * (0.84 + 0.32 * d1.b); float metal = 0;
+	float k = smoothstep(0.46, 0.55, v.r + (d2.g - 0.5) * 0.75 + (d1.r - 0.5) * 0.35); float3 left = lerp(leftA, leftB, step(0.5, v.b)) * (0.72 + 0.5 * d1.g) * (0.7 + 0.3 * saturate(hwGrey(c) * 7.0));
+	c = lerp(stone, left, k); rough = lerp(rough, 0.72, k * 0.6); hwDust(c, rough, metal, hwPlace(Q).z, Q.TangentToWorld[2].z, d1, d2); return float4(saturate(c * lerp(0.55, 1.0, smoothstep(0.3, 0.75, open))), 1);
+}
+/** The baked light in a room, packed into five vectors that travel with each object. */
+float3 hwRoom(float3 n, float4 a, float4 b, float4 c, float4 d, float4 e) { return hwCube(n, a.xyz, float3(a.w, b.xy), float3(b.zw, c.x), c.yzw, d.xyz, float3(d.w, e.xy)); }
+
+/** Forty years of dirt on the windows. */
+float4 hwPane(float3 p, float3 view, float3 sun, HW_T Noise, HW_S Ns) {
+	float2 q = float2(p.x + p.y, p.z); float4 a = Texture2DSample(Noise, Ns, q * 0.45), b = Texture2DSample(Noise, Ns, float2(q.x * 2.3, q.y * 0.21)); float pane = Texture2DSample(Noise, Ns, floor(q * float2(1.39, 1.35)) * 0.173).b, dirt = clamp(a.r * 0.75 + b.g * 0.45 - 0.38 + pane * 0.35, 0.06, 0.92), f = pow(max(dot(view, sun), 0.0), 6.0);
+	return float4(lerp(float3(0.62, 0.68, 0.66), float3(1.0, 0.94, 0.82), f) * (0.75 + 3.2 * f), dirt * 0.82);
+}
+/** Broken glass: clear and grey-green, with the dirt of its window, brighter towards the rim of what you see of it. uv.x is 1 on the broken edge, where you look into the glass along its length. */
+float4 hwShard(FMaterialPixelParameters Q, float2 uv, HW_T Noise, HW_S Ns) {
+	float4 a = Texture2DSample(Noise, Ns, float2(uv.y * 7.0, uv.y * 3.0) + hwPlace(Q).xy * 0.05); float dirt = saturate(0.10 + a.r * 0.55), slant = pow(1.0 - saturate(abs(dot(Q.CameraVector, Q.WorldNormal))), 4.0);
+	return uv.x > 0.5 ? float4(0.022, 0.048, 0.038, 0.72) : float4(lerp(float3(0.010, 0.014, 0.012), float3(0.055, 0.050, 0.041), dirt), saturate(0.12 + dirt * 0.40 + slant * 0.5)); // hardly any light stays in it: what shows is the floor through it and its shine
+}
+/** Pressed, ribbed lamp glass with a burnt grey film on it. The ribs bend the look into the lamp, so the bulb behind them breaks up into streaks that move as you walk past.
+ *  bulb: where the filament is, in metres, and how bright; 0 is a dead lamp, whose grey bulb still shows a little. Gives the light that comes out, and how much the glass covers. */
+float4 hwRibbed(FMaterialPixelParameters Q, float3 c, float rough, float4 bulb) {
+	float3 v = -Q.CameraVector, n = dot(Q.WorldNormal, v) > 0 ? -Q.WorldNormal : Q.WorldNormal, d = refract(v, n, 1.0 / 1.5), to = bulb.xyz - hwPlace(Q); float r = length(to - d * max(dot(to, d), 0.0)), dirt = saturate((rough - 0.35) * 1.6), slant = pow(1.0 - saturate(-dot(v, n)), 3.0);
+	float wire = exp(-r * r / 0.00016), round = exp(-r * r / 0.0016), all = exp(-r / 0.07); float3 warm = float3(1.0, 0.56, 0.22);
+	return float4((warm * (wire * 26.0 + round * 5.0) + float3(1.0, 0.44, 0.13) * all * 0.9) * bulb.w * lerp(1.0, 0.45, dirt), saturate(0.50 + dirt * 0.38 + slant * 0.30 + round * 0.10));
+}
+/** The sky outside. d: the way you look. */
+/** The photographed sky under thin haze: without it every damp patch indoors mirrors a deep blue. */
+float3 hwSky(float3 d, HW_T Sky, HW_S Ss) { d = normalize(d); float3 c = pow(Texture2DSampleLevel(Sky, Ss, float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.0, 1.0)) * 0.31830989), 0).rgb, 2.4) * 8.0; return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * float3(0.985, 1.0, 1.025), 0.62 * smoothstep(-0.01, 0.10, d.z)); }

@@ -1,0 +1,5 @@
+*.bat -text
+*.ps1 -text
+*.fbx binary
+*.hwb binary
+*.bin binary
