@@ -49,8 +49,8 @@ void Match::start() {
 	if (o.bomb) { // the device
 		site = rnd() * (sites[0] + sites[1]) < sites[0] ? 0 : 1; const int att = attack(); std::vector<Person*> A, D; for (auto& b : bots) (side(*b) == att ? A : D).push_back(b.get()); dev = Device(); dev.by = att == 0 ? g.me : oneOf(A); shuffle(D); const int odd = chance(0.5) ? 1 : 0; const bool all = chance(0.16); const int one = all ? (int)(rnd() * 2) : 0; for (size_t i = 0; i < D.size(); i++) soldier(D[i])->site = all ? one : (int)(i + (size_t)odd) % 2;
 	}
-	const bool att = attack() == 0; g.hud.card = {"Round " + std::to_string(round), o.bomb ? (att ? "Attack" : "Defend") : "Eliminate", o.bomb ? (att ? "You carry the bomb. Plant it at A or B." : "Keep them off both sites.") : "Last side standing takes the round.", "", g.time + 3}; g.hud.watching.clear(); g.hud.feed.clear(); g.audio.play("beep", {.gain = 0.7, .wet = 0, .delay = 0.1}); g.reboot();
-	if (g.talk) g.talk->clear(); if (round == 1) g.later(0.9, [this] { if (Person* v = voice()) g.say(v, "tape"); }); else if (round == o.target) g.later(0.9, [this] { if (Person* v = voice()) g.say(v, "swap"); });
+	const bool att = attack() == 0; g.hud.card = {"Round " + std::to_string(round), o.bomb ? (att ? "Attack" : "Defend") : "Eliminate", o.bomb ? (att ? "You carry the bomb. Plant it at A or B." : "Keep them off both sites.") : "Last side standing takes the round.", "", g.time + 3}; if (o.turns && round > 1) { g.hud.card.kicker += ", " + std::to_string(score[0]) + " to " + std::to_string(score[1]); g.hud.card.text = "Sides swapped. " + g.hud.card.text; } g.hud.watching.clear(); g.hud.feed.clear(); g.audio.play("beep", {.gain = 0.7, .wet = 0, .delay = 0.1}); g.reboot();
+	if (g.talk) g.talk->clear(); if (round == 1) g.later(0.9, [this] { if (Person* v = voice()) g.say(v, "tape"); }); else if (o.turns ? round == 2 || chance(0.35) : round == o.target) g.later(0.9, [this] { if (Person* v = voice()) g.say(v, "swap"); });
 }
 void Match::end(int team, const std::string& why) {
 	settle(team);
@@ -88,9 +88,9 @@ bool Match::flank(Soldier& me, Person& e, const V3& p0) {
 }
 // ------------------------------------------------------------------ what they take along from one round to the next
 /** Something worth remembering happened here. */
-void Match::learn(int team, const V3& p, bool foe, double k, const std::string& by) { for (Past& m : past) if (m.side == team && m.foe == foe && hypot2(m.p.x - p.x, m.p.z - p.z) < 2.6) { m.w = std::min(2.0, m.w + k * 0.6); m.by = by; return; } Past m; m.side = team; m.p = {p.x, 0, p.z}; m.foe = foe; m.died = !foe; m.w = k; m.by = by; past.push_back(m); if (past.size() > 40) past.erase(past.begin()); }
+void Match::learn(int team, const V3& p, bool foe, double k, const std::string& by) { team = den(team); for (Past& m : past) if (m.side == team && m.foe == foe && hypot2(m.p.x - p.x, m.p.z - p.z) < 2.6) { m.w = std::min(2.0, m.w + k * 0.6); m.by = by; return; } Past m; m.side = team; m.p = {p.x, 0, p.z}; m.foe = foe; m.died = !foe; m.w = k; m.by = by; past.push_back(m); if (past.size() > 40) past.erase(past.begin()); }
 /** It fades, and most of it is worth nothing once the ends are swapped. */
-void Match::forget() { const double k = round == o.target ? 0.25 : 0.62; for (Past& m : past) m.w *= k; past.erase(std::remove_if(past.begin(), past.end(), [](const Past& m) { return !(m.w > 0.12); }), past.end()); }
+void Match::forget() { const double k = o.turns ? 0.78 : round == o.target ? 0.25 : 0.62; for (Past& m : past) m.w *= k; past.erase(std::remove_if(past.begin(), past.end(), [](const Past& m) { return !(m.w > 0.12); }), past.end()); }
 /** What this side wants to do this time, and the places it has in mind for it. */
 Agreed Match::agree(int s) {
 	double sum = 0; for (double v : fav[s]) sum += v; double r = rnd() * sum; int k = P_FREE; for (int i = 0; i < PLANS; i++) if ((r -= fav[s][i]) < 0) { k = i; break; } const V3 from = home(s), to = home(1 - s); std::vector<V3> L;

@@ -11,7 +11,7 @@ void Life::step(double dt, Will& w) {
 	lamps(dt); guns(dt); if (m.phase == Match::POST) { if (calm() && (wipeT -= dt) < 0) { wipeT = rand(3, 9); idle(); } return; } glare(dt, w); warn(dt);
 	if (cov.who) { // somebody next to them is busy with a magazine: this one stands between them and whatever is out there
 		cov.t -= dt; if (cov.t < 0 || cov.who->dead || me.haul || me.shut) cov.who = nullptr; else if (!me.target) { w.want = std::min(w.want, flat(cov.at, me.pos) > 9 ? 0.9 : 0.0); w.look = cov.at; w.looks = true; w.aim = true; me.low = damp(me.low, 0.45, 5, dt); } else if (me.sup < 2 && me.seen) me.sup = 2; }
-	if (!wounds(dt, w)) officer(dt, w); nerves(dt);
+	if (!wounds(dt, w)) officer(dt, w); nerves(dt); drill(dt, w);
 }
 /** Before the door opens: is the light working, is there one in the chamber. */
 void Life::ready(double dt) {
@@ -142,7 +142,7 @@ V3 Company::trouble(Person& x) const {
 }
 /** Somebody is loading, or busy with a bandage: the nearest one says so and stands guard. */
 void Company::loading(Person& x, double len) {
-	if (m.phase != Match::LIVE) return; Soldier* q = spare(x, 11); if (!q || !q->life || !chance(0.85)) return; Person* p = &x; const V3 at = trouble(x); g.later(rand(0.6, 1.15), [this, q, p, len, at] { if (q->down || p->dead || q->rl > 0) return; SayO o; o.rank = 3; const double said = tell(*q, "cover", 5, o); q->life->cover(*p, len - 0.6, at); if (said > 0) m.count("cover me"); });
+	if (m.phase != Match::LIVE) return; Soldier* q = spare(x, 11); if (!q || !q->life || !chance(0.85)) return; Person* p = &x; const V3 at = trouble(x); g.later(rand(0.6, 1.15), [this, q, p, len, at] { if (q->down || p->dead || q->rl > 0) return; SayO o; o.rank = 3; const double said = tell(*q, "cover", 9, o); q->life->cover(*p, len - 0.6, at); if (said > 0) m.count("cover me"); });
 }
 void Company::ask(Person& x) { for (Worry& w : worry) if (w.x == &x) { w.t = rand(2.5, 4.5); return; } worry.push_back({&x, rand(2.5, 4.5)}); }
 /** Gone, and nobody saw it. Sooner or later somebody notices how quiet it is. */
@@ -162,7 +162,7 @@ void Company::bleeding(double dt) {
 }
 void Company::update(double dt) {
 	bleeding(dt);
-	Player& P = *g.me; const bool loads = !P.dead && P.act && P.act->reload; if (loads && !wasLoading && (P.sinceDanger < 9 || !m.intel[0].empty())) loading(P, 2.8); wasLoading = loads; if (!P.dead && P.health < was - 5) ask(P); was = P.health; if (m.phase != Match::LIVE) return;
+	Player& P = *g.me; const bool loads = !P.dead && P.act && P.act->reload; if (loads && !wasLoading && (P.sinceDanger < 9 || !m.intel[0].empty())) loading(P, 2.8); wasLoading = loads; { const bool runs = !P.dead && P.sprint > 0.5 && P.sinceDanger < 6 && !m.intel[0].empty(); if (runs && !wasRunning) moving(P); wasRunning = runs; } if (!P.dead && P.health < was - 5) ask(P); was = P.health; if (m.phase != Match::LIVE) return;
 	for (size_t i = 0; i < worry.size();) { // are you all right
 		Worry& W = worry[i]; Person* x = W.x; if (x->dead) { worry.erase(worry.begin() + (std::ptrdiff_t)i); continue; } Soldier* s = soldier(x); if (s && (s->target || s->phys)) W.t = std::max(W.t, 1.2); if ((W.t -= dt) > 0) { i++; continue; } Soldier* q = spare(*x, 11); if (!q || q->target || g.time < m.talk[m.side(*x)]) { W.t = rand(0.7, 1.5); if (++W.n > 12) worry.erase(worry.begin() + (std::ptrdiff_t)i); else i++; continue; } worry.erase(worry.begin() + (std::ptrdiff_t)i);
 		SayO o; o.rank = 2; o.radio = 0; const double d = tell(*q, "okay", 8, o); if (d <= 0) continue; m.count("okay"); q->peer.on = true; q->peer.t = 0; q->peer.dur = 1.6; q->peer.p = x->eye; if (x->player) { g.later(d + rand(0.4, 0.8), [this] { g.me->copy(); }); continue; } g.later(d + rand(0.25, 0.6), [this, s, q] { if (!s || s->down) return; m.talk[m.side(*s)] = 0; SayO a; a.rank = 2; a.radio = 0; tell(*s, "fine", 4, a); s->peer.on = true; s->peer.t = 0; s->peer.dur = 0.8; s->peer.p = q->eye; });

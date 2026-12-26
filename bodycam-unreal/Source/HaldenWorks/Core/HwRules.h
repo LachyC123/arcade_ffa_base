@@ -25,7 +25,7 @@ struct Site { char k; V3 p; const char* place; };
 extern const Site SITES[2];
 class Match {
 public:
-	enum Phase { PREP, LIVE, POST }; struct Setup { bool bomb = false; int size = 3, target = 4, level = 1; bool rifles = false, alive = false; };
+	enum Phase { PREP, LIVE, POST }; struct Setup { bool bomb = false; int size = 3, target = 4, level = 1; bool rifles = false, alive = false, turns = false; }; // turns: the two sides change ends after every round, not only half way
 	Rules& g; World& w; Setup o; Phase phase = PREP; double t = 0, left = 0; int round = 0, score[2] = {0, 0}, winner = -1; bool over = false, done = false; std::vector<Stat> stats; std::vector<std::unique_ptr<Soldier>> bots, gone; std::vector<Person*> up[2];
 	struct Seen { Person* e; V3 p; double t = 0, first = 0; Person* by = nullptr; bool sure = false; }; std::vector<Seen> intel[2]; double talk[2] = {0, 0}, callT[2] = {0, 0}, flankT[2] = {0, 0};
 	struct Past { int side = 0; V3 p; bool foe = false, died = false; double w = 1; std::string by; }; std::vector<Past> past; std::map<std::string, Fate> fate; std::map<std::string, Nature> who; Agreed plan[2]; double fav[2][PLANS], sites[2] = {1, 1}; int sorts[2][TRAITS], site = 0; Device dev; std::shared_ptr<Guest> guest; bool shutOnce = false; std::map<std::string, int> did; ChestCam lens; std::shared_ptr<Company> co; struct Watch { Person* who = nullptr; double t = 0; }; std::optional<Watch> watch;
@@ -34,7 +34,7 @@ public:
 	std::vector<Person*> everyone(); std::vector<Person*> foes(int s) const { return up[1 - s]; } std::vector<Person*> mates(const Person& me) const { std::vector<Person*> L; for (Person* x : up[side(me)]) if (x != &me) L.push_back(x); return L; }
 	/** Whoever is still up to speak on the radio. */
 	Person* voice() const { for (Person* x : up[0]) if (!x->player) return x; return nullptr; }
-	bool south(int team) const { const bool swapped = round > o.target - 1; return (team == 0) != swapped; } int attack() const { return south(0) ? 0 : 1; } V3 home(int team) const;
+	bool south(int team) const { const bool swapped = o.turns ? round % 2 == 0 : round > o.target - 1; return (team == 0) != swapped; } int attack() const { return south(0) ? 0 : 1; } V3 home(int team) const; int den(int team) const { return o.turns && !south(team) ? team + 2 : team; } /* what they remember belongs to the end they started from */
 	void start(); void refresh(); void end(int team, const std::string& why); void update(double dt, const Input& in);
 	// ---- who knows what
 	void report(Person& who, Person& e); void heard(Person& who, Person& e, const V3& p, int kind); std::optional<Hot> hot(Soldier& me); std::vector<Soldier*> others(Soldier& me, Person& e); bool flank(Soldier& me, Person& e, const V3& p); void contact(Soldier& who, Person& e); void count(const char* k) { did[k]++; }

@@ -268,7 +268,7 @@ void Player::update(double dt, const Input& in0) {
 	const double ads0 = ads; ads = damp(ads, in.aim && !(act && act->reload) && sprint < 0.4 && ready < 0.6 ? act ? act->aim : 1 : 0, arm ? 6.8 : 9.5, dt); busyArms = damp(busyArms, clamp(std::abs(ads - ads0) / dt * 0.3 + (act ? 0.3 : 0), 0, 1), 12, dt);
 	const double md = mv != 0 ? mv : 1, vmax = (canRun ? 4.35 : lerp(in.walk ? 1.25 : 2.15, 1.25, ads)) * lerp(1, 0.55, crouch) * (1 - 0.14 * (in.moveX / md) * (in.moveX / md) - (in.moveY < 0 ? 0.26 * (in.moveY / md) * (in.moveY / md) : 0)) * (health < 45 ? 0.82 : 1) * lerp(1, 0.72, limp) * lerp(1, 0.55, buckle);
 	V3 go = fwd * in.moveY + right * in.moveX; if (go.len2() > 1) go.norm(); go.mul(vmax);
-	const double px = vel.x, pz = vel.z, rate = mv > 0.05 ? (canRun ? 4.2 : 6.5) : 7.5; vel.x = damp(vel.x, go.x, rate, dt); vel.z = damp(vel.z, go.z, rate, dt);
+	const double px = vel.x, pz = vel.z, weight = g.fluid ? lerp(0.80, 0.68, arm) * (vel.x * go.x + vel.z * go.z < -0.05 ? 0.8 : 1) : 1, rate = (mv > 0.05 ? (canRun ? 4.2 : 6.5) : 7.5) * weight; vel.x = damp(vel.x, go.x, rate, dt); vel.z = damp(vel.z, go.z, rate, dt);
 	const double ax = (vel.x - px) / std::max(dt, 1e-3), az = (vel.z - pz) / std::max(dt, 1e-3), aF = ax * fwd.x + az * fwd.z, aR = ax * right.x + az * right.z;
 	const V3 old = pos; const int n = std::max(1, (int)std::ceil(vel.len() * dt / 0.09)); for (int i = 0; i < n; i++) { pos.x += vel.x * dt / n; pos.z += vel.z * dt / n; world.resolve(pos, 0.27, 0.32, lerp(1.7, 1.05, crouch)); }
 	{ double h1 = g.host.walk(pos, vel, dt), h2 = g.doors ? g.doors->walk(*this, dt, 0.25) : 0, stop = std::max(h1, h2); if (stop > 0) vel.mul(std::exp(-dt * stop * 9)); }
@@ -308,11 +308,12 @@ void Player::update(double dt, const Input& in0) {
 	const double T = g.time; for (Spring* s : {&sp.x, &sp.y, &sp.z, &sp.p, &sp.yw, &sp.r, &shk.p, &shk.r, &shk.z}) s->step(dt); recoil(dt); if (!blows.empty()) thump(dt); sway = lerp(1, 0.55, ads);
 	const double height = lerp(1.47, 0.90, crouch) - std::abs(lean) * 0.06 - sprint * 0.04; std::fill(ch, ch + 6, 0.f); std::fill(cg, cg + 6, 0.f);
 	{ // the chest of a real walker, measured; the gun is held by arms and follows a moment later
-		const double v = speed, A = clamp((v - 0.15) / 0.7, 0, 1) * lerp(1, 0.6, ads) * lerp(1, 0.75, crouch), t = stride / 2 * (back ? -1 : 1), f = clamp((v - 1) / 0.5, 0, 1), r = clamp((v - 2.1) / 1.5, 0, 1), c8 = 1 - across * 0.9, lo = crouch * A;
-		if (A > 0) { const double ks[3] = {1 - f, f * (1 - r), r}; for (int i = 0; i < 3; i++) if (ks[i] > 0) { chest(i, t, ks[i] * A, ch); chest(i, t - 0.055, ks[i] * A, cg); }
+		const double v = speed, A = clamp((v - 0.15) / 0.7, 0, 1) * lerp(1, 0.6, ads) * lerp(1, 0.75, crouch), t = stride / 2 * (back ? -1 : 1), f = clamp((v - 1) / 0.5, 0, 1), r = clamp((v - 2.1) / 1.5, 0, 1), c8 = 1 - across * 0.9, fm = g.fluid && g.people.film.on ? 1 - r : 0, lo = crouch * A * (1 - fm); std::fill(hd, hd + 6, 0.f);
+		if (A > 0) { const double ks[3] = {(1 - f) * (1 - fm), fm > 0 ? 0 : f * (1 - r), r}, A8 = A * (1 - fm); for (int i = 0; i < 3; i++) if (ks[i] > 0) { chest(i, t, ks[i] * A, ch); chest(i, t - 0.055, ks[i] * A, cg); }
 			// The film is of somebody walking ahead. Turn it to the way we go: the surge runs along the path, the rocking across it. Low down it
 			// rolls from one bent knee to the other and hardly bobs.
-			auto bend = [&](float* o, double l) { double x = o[0], z = o[2], q8 = side * (back ? -1 : 1), s8 = std::sin((stride - l) * PI); o[0] = (float)(x * c8 + z * side + s8 * side * 0.013 * A); o[2] = (float)(z * c8 - x * q8); o[3] = (float)(o[3] * (1 - across * 0.55)); o[4] = (float)(o[4] * (1 - across * 0.35 - lo * 0.2)); o[5] = (float)(o[5] * (1 - across * 0.4) + s8 * (side * 0.010 * A + lo * 0.016)); o[1] = (float)(o[1] * (1 - lo * 0.45) - lo * 0.006 * (1 - std::cos((stride - l) * PI * 2))); o[0] = (float)(o[0] + lo * s8 * 0.012); }; bend(ch, 0); bend(cg, 0.17);
+			auto bend = [&](float* o, double l) { double x = o[0], z = o[2], q8 = side * (back ? -1 : 1), s8 = std::sin((stride - l) * PI); o[0] = (float)(x * c8 + z * side + s8 * side * 0.013 * A8); o[2] = (float)(z * c8 - x * q8); o[3] = (float)(o[3] * (1 - across * 0.55)); o[4] = (float)(o[4] * (1 - across * 0.35 - lo * 0.2)); o[5] = (float)(o[5] * (1 - across * 0.4) + s8 * (side * 0.010 * A8 + lo * 0.016)); o[1] = (float)(o[1] * (1 - lo * 0.45) - lo * 0.006 * (1 - std::cos((stride - l) * PI * 2))); o[0] = (float)(o[0] + lo * s8 * 0.012); }; bend(ch, 0); bend(cg, 0.17);
+			if (fm > 0) { if (vL > 0.2) feet += angDiff(std::atan2(-vR, vF), feet) * (1 - std::exp(-dt * 9)); const double k = A * fm * lerp(0.50, 1, clamp(v / 2.6, 0, 1)); float o[12] = {}, l[12] = {}; const Film& F = g.people.film; F.add(arm ? 1 : 0, feet, crouch, stride / 2, k, o); F.add(arm ? 1 : 0, feet, crouch, stride / 2 - 0.055, k, l); for (int i = 0; i < 6; i++) { ch[i] += o[i]; cg[i] += l[i]; hd[i] = l[6 + i]; } } // filmed, for this direction and this gun
 		}
 	}
 	// Going: the body leans in before the feet do. Stopping: it carries on for a moment and rocks back.
@@ -386,7 +387,7 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	x -= bal.x * 0.35; z -= bal.z * 0.20; ro += bal.x * 1.1; pi += bal.z * 0.5; yw += bal.x * 0.5; // the arms lag behind a body that is going over
 	pi += gs.p.x + rc.p.x + R[3] + (std::sin(slow * 2.1 + noise1(T * 0.21, 17) * 2) * 0.6 + noise1(T * 0.83, 12)) * fig + breathe * 0.0036 * sw + beat + noise1(T * 10.5, 13) * trem + noise1(T * 17, 18) * trem * 0.5 + std::cos(ph * 2) * 0.007 * w * sw;
 	yw += gs.yw.x + rc.yw.x + R[4] + (std::sin(slow * 1.05 + noise1(T * 0.17, 19) * 2) * 0.8 + noise1(T * 0.71, 14)) * fig + noise1(T * 9.3, 15) * trem + std::sin(ph) * 0.009 * w * sw;
-	ro += gs.r.x + rc.r.x + R[5] + noise1(T * 0.45, 16) * 0.014 * sw + std::sin(ph) * 0.016 * w;
+	ro += gs.r.x + rc.r.x + R[5] + noise1(T * 0.45, 16) * 0.014 * sw + std::sin(ph) * 0.016 * w; { const double h = lerp(0.85, 0.30, a) * (1 - s); x += hd[0] * h; y += hd[1] * h; z += hd[2] * h; yw += hd[3] * h * 0.5; pi += hd[4] * h * 0.5; ro -= hd[5] * h * 0.5; } // and so do the hands
 	// A muzzle that jumps tips the scope back towards the face. The head goes with the blow, so the eyepiece may come close but never reaches the lens.
 	if (arm && a > 0.4 && sinceShot < 0.4) { const double ez = z - rifle::EYE.x * std::cos(pi) + rifle::EYE.y * std::sin(pi), over = ez + 0.033; if (over > 0) z -= (over - 0.011 * (1 - std::exp(-over / 0.011))) * clamp((0.4 - sinceShot) / 0.12, 0, 1); }
 	// The gun swings about the shoulders with the free aim, a little less than it rotates. The bore converges on what the eye is looking at, then the disturbance is added.

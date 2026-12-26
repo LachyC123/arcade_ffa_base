@@ -36,7 +36,7 @@ void Soldier::brain(double dt) {
 	// Being shot at makes everybody a little shorter, for a while.
 	stateT += dt; fear = clamp(fear - dt * 0.03, 0, 1); if (!goal) creep = false; squat = std::max(0.0, squat - dt); low = damp(low, creep || squat > 0 ? 0.95 : speed < 2 ? fl.heat * 0.42 * (1.15 - nerve * 0.5) : 0, squat > 0 ? 10 : creep ? 7 : 3, dt); hurtSlow = std::max(0.0, hurtSlow - dt * 0.5); shotT -= dt; react -= dt; pauseT = std::max(0.0, pauseT - dt); supT -= dt; breakT -= dt; wantLean = 0;
 	waiting = m.phase == Match::PREP; if (waiting) { if (!scanFrom) scanFrom = yaw; getReady(dt); if (life) life->ready(dt); steer(dt, 0); homeYaw = *scanFrom; orient(dt, nullptr, false, false); return; } nod = 0;
-	sense(dt); if (target && (target->dead || m.phase == Match::POST)) { target = nullptr; state = Mood::GUARD; goal.reset(); nest.reset(); pauseT = rand(0.4, 1.0); stateT = 0; }
+	sense(dt); if (target && (target->dead || m.phase == Match::POST)) { Person* gone = target; target = nullptr; if (life && gone->dead) life->dropped(*gone); state = Mood::GUARD; goal.reset(); nest.reset(); pauseT = rand(0.4, 1.0); stateT = 0; }
 	Will W1; std::optional<Will> R; if (haul) R = rescue(*this, dt); else if (shut) R = smother(*this, dt); std::optional<Will> C; if (!R && scram) C = dive(dt); if (R) W1 = *R; else if (C) W1 = *C; else if (target) W1 = fight(dt); else if (m.phase == Match::LIVE) W1 = duty(dt); else W1.aim = alertT > 0;
 	if (life) life->step(dt, W1); double want = W1.want; bool aim = W1.aim; if (hurtSlow > 0) want *= 1 - hurtSlow * 0.6; if (pauseT > 0) want = 0;
 	steer(dt, want); if (!W1.looks && speed < 0.35) { W1.look = sweep(); W1.looks = true; } if (life) { life->sights(dt, W1); aim = aim && W1.aim; }
@@ -66,7 +66,7 @@ Eyes Soldier::eyes() { Eyes L{seen && target ? target->eye : V3(last.x, 1.5, las
 /** Get behind something, and fight from there. */
 bool Soldier::dig(double r) {
 	auto n = coverSpot(world, pos, eyes(), r, m.mates(*this), oldNest ? &*oldNest : nullptr); if (!n) return false; go(n->p); if (!goal) return false;
-	const double d = n->p.dist(pos); running = d > 2.6; creep = !running && chance(0.75); nest = std::make_shared<Nest>(); static_cast<Cover&>(*nest) = *n; nest->max = 1 + (int)(rnd() * (1.6 + mind->care * 3)); dropT = 0; m.count("cover"); if (d > 3) call("move"); return true;
+	const double d = n->p.dist(pos); running = d > 2.6; creep = !running && chance(0.75); nest = std::make_shared<Nest>(); static_cast<Cover&>(*nest) = *n; nest->max = 1 + (int)(rnd() * (1.6 + mind->care * 3)); dropT = 0; m.count("cover"); if (d > 3) { call("move"); if (life) m.co->moving(*this); } return true;
 }
 /** Hide, come up or lean out for a second or two, shoot, hide again. Never from the same place for long. */
 Will Soldier::peek(double dt, std::shared_ptr<Nest> N) {
@@ -189,14 +189,14 @@ Will Soldier::duty(double dt) {
 /** Holding a spot the way a tense person does: looks from one thing to the next, lowers the gun, shuffles, fidgets. */
 Will Soldier::keepWatch(double dt, const Job& J) {
 	const bool calm = alertT <= 0; if (!gaze) { gaze.emplace(); gaze->step = rand(1.5, 5); gaze->hand = rand(2, 9); } Gaze& G = *gaze;
-	if ((G.t -= dt) < 0) { // most looks are only the head; a long one takes the shoulders and the gun with it
+	bool other = false; if ((G.t -= dt) < 0) { other = true; // most looks are only the head; a long one takes the shoulders and the gun with it
 		const double r = rnd(); G.t = r < 0.55 ? rand(0.6, 1.6) : rand(1.6, 3.2); const double to = r < 0.55 ? rand(-0.45, 0.45) : r < 0.88 ? rand(-1.0, 1.0) : rand(-2.1, 2.1); G.to = std::abs(to) > 0.6 ? to * 0.8 : to * 0.25; glance.yaw = to - G.to; glance.pitch = rand(-0.08, 0.12); glance.t = G.t; G.low = calm && chance(0.45);
 	}
 	if (!calm) G.low = false;
 	if (goal) { if (follow()) goal.reset(); } else if ((G.step -= dt) < 0) { G.step = J.crouch ? rand(5, 9) : rand(2.8, 6.5); const double an = rand(6.283), d = rand(0.5, 1.15); const V3 a(pos.x + std::cos(an) * d, 0, pos.z + std::sin(an) * d); if (world.walkable(a.x, a.z) && world.clear(eye, {a.x, 1.4, a.z})) go(a); }
 	if (G.low && (wallT -= dt) < 0) { wallT = rand(5, 11); if (auto W1 = wall()) { Gest o; o.p = W1->p; o.n = W1->n; touch(Ge::WALL, rand(1.5, 4), o); } }
 	if (G.low && (G.hand -= dt) < 0) { G.hand = rand(6, 14); if (life && chance(0.6) && life->idle()) {} else if (chance(0.55) || J.crouch) { const Ge w = chance(0.5) ? Ge::RADIO : Ge::CAM; touch(w, rand(0.7, 1.4)); } else { const int F[3] = {C_ROLL, C_SCAN, C_LEG}; fidget(F[(int)(rnd() * 3)]); } }
-	double base; if (const V3* e = J.eyes()) base = toward(pos, *e); else { if (!G.base) G.base = homeYaw.value_or(yaw); base = *G.base; }
+	double base; if (const V3* e = J.eyes()) base = toward(pos, *e); else { if (!G.base) G.base = homeYaw.value_or(yaw); base = *G.base; } if (other && life) G.to = life->sector(base, G.to);
 	return Will(goal ? 0.85 : 0, ahead(pos, base + G.to), !G.low);
 }
 /** The last seconds before it starts: loosen up, check the kit, catch a friend's eye. */

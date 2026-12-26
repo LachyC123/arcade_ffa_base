@@ -66,14 +66,14 @@ V3 Mind::base() const { return M.home(1 - M.side(me)); }
 void Mind::dislikes() {
 	struct Spot { double x, z, r, k; }; std::vector<Spot> L; const double n = 0.8 + sly * 0.8; for (int i = 0; i < 9; i++) { const V3 p = w.randomPoint(someRoom(w)); const double r = rand(1.6, 4.6), k = rand(0.7, 2.6) * n; L.push_back({p.x, p.z, r, k}); }
 	if (sly > 0.55) L.push_back({13, -17, 9, 1.6}); // the middle of the big hall
-	for (const auto& m : M.past) if (m.side == M.side(me) && m.died) L.push_back({m.p.x, m.p.z, 3, m.w * (3.2 * care - 1.6 * push)});
+	for (const auto& m : M.past) if (m.side == M.den(M.side(me)) && m.died) L.push_back({m.p.x, m.p.z, 3, m.w * (3.2 * care - 1.6 * push)});
 	// Laid out on the walking grid once, so that asking costs nothing.
 	const auto& N = w.nav; dear = std::make_shared<std::vector<float>>(N.g.size(), 0.f); auto& G = *dear;
 	for (const Spot& s : L) { if (s.k <= 0) continue; const double ci = (s.x - N.x0) / N.c, cj = (-s.z - N.y0) / N.c, R = s.r / N.c; for (int j = std::max(0, (int)std::ceil(cj - R)); j <= std::min(N.ny - 1.0, cj + R); j++) { const double h = std::sqrt(std::max(0.0, R * R - (j - cj) * (j - cj))); for (int i = std::max(0, (int)std::ceil(ci - h)); i <= std::min(N.nx - 1.0, ci + h); i++) { float& f = G[(size_t)(j * N.nx + i)]; f = (float)((double)f + s.k); } } }
 	const double x0 = N.x0, y0 = N.y0, c = N.c; const int nx = N.nx; auto grid = dear; cost = [grid, x0, y0, c, nx](double x, double z) { const long long k = (long long)std::floor((-z - y0) / c) * nx + (long long)std::floor((x - x0) / c); return k >= 0 && k < (long long)grid->size() ? (double)(*grid)[(size_t)k] : 0.0; };
 }
 const V3* Mind::recall(const double* ahead) {
-	const V3* best = nullptr; double bs = 0.05; for (const auto& m : M.past) { if (m.side != M.side(me) || !m.foe) continue; const double d = flat(m.p, me.pos); if (d < 2.5 || d > 19) continue; if (ahead) { const double y = std::atan2(m.p.x - me.pos.x, m.p.z - me.pos.z); if (std::cos(y - *ahead) < 0.25) continue; } const double s = m.w * (m.by == me.name ? 1.7 : 1) / (4 + d); if (s > bs && w.clear(me.eye, {m.p.x, 1.4, m.p.z})) { bs = s; best = &m.p; } } return best;
+	const V3* best = nullptr; double bs = 0.05; for (const auto& m : M.past) { if (m.side != M.den(M.side(me)) || !m.foe) continue; const double d = flat(m.p, me.pos); if (d < 2.5 || d > 19) continue; if (ahead) { const double y = std::atan2(m.p.x - me.pos.x, m.p.z - me.pos.z); if (std::cos(y - *ahead) < 0.25) continue; } const double s = m.w * (m.by == me.name ? 1.7 : 1) / (4 + d); if (s > bs && w.clear(me.eye, {m.p.x, 1.4, m.p.z})) { bs = s; best = &m.p; } } return best;
 }
 /** While walking: eyes and muzzle go to the bad corners by themselves. */
 const V3* Mind::scan(double dt) { if ((eyeT -= dt) < 0) { eyeT = rand(0.5, 1.3); eye.reset(); if (chance(0.35 + care * 0.6)) if (const V3* m = recall(&me.yaw)) eye = *m; } return eye ? &*eye : nullptr; }
@@ -90,7 +90,7 @@ Job Mind::next(const V3* to, double pull) {
 		const V3 p = w.randomPoint(someRoom(w)); const double d = flat(p, me.pos); if (d < 4 || d > 13 + push * 14 || !ok(w, p.x, p.z)) continue; double s = rand(0, 5.5) + clamp(d0 - flat(p, home), -9, 11) * 0.42 * bold - std::max(0.0, d - 12) * 0.12;
 		if (to) s -= std::max(0.0, flat(p, *to) - 5) * 0.34 * pull;
 		for (const V3& q : been) if (flat(p, q) < 5) s -= 2.6; for (Person* x : L) { Soldier* o = soldier(x); if (o && o->job && flat(o->job->p, p) < 4) s -= 1.8; if (flat(x->pos, p) < 7) s += pack * 2.2 - 0.9; }
-		for (const auto& m : M.past) if (m.side == M.side(me) && flat(m.p, p) < 6) s += m.w * (push * 3.4 - care * 3.2); s -= cost(p.x, p.z) * 0.8; if (sly > 0.5 && w.zoneAt(p)->name != "hall") s += sly * 1.6;
+		for (const auto& m : M.past) if (m.side == M.den(M.side(me)) && flat(m.p, p) < 6) s += m.w * (push * 3.4 - care * 3.2); s -= cost(p.x, p.z) * 0.8; if (sly > 0.5 && w.zoneAt(p)->name != "hall") s += sly * 1.6;
 		if (s > bs) { bs = s; best = p; }
 	}
 	if (!best) { J.p = around(w, me.pos, 2, 9).value_or(me.pos); J.hold = rand(0.4, 2); J.free_ = true; return J; }

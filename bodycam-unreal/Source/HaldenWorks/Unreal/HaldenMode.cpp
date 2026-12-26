@@ -227,7 +227,7 @@ void AHaldenDirector::Title(float Dt)
 void AHaldenDirector::Press(int32 Button)
 {
 	FInside& I = *In; FHaldenDesk& D = I.Desk; if (!Button) return;
-	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; S.rifles = I.Game.you->both; S.alive = true; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
+	if (Button == FHaldenDesk::Go) { if (D.Page != FHaldenDesk::Pause) { I.Waiting.clear(); I.Seen.clear(); hw::Match::Setup S; S.bomb = D.bBomb; S.size = D.Size; S.target = D.Target; S.level = D.Level; S.turns = true; S.rifles = I.Game.you->both; S.alive = true; I.Game.open(S); I.bCut = true; } I.Game.hud.always = D.bAlways; I.Game.fx.on = D.bBlood; Turn(FHaldenDesk::Play); }
 	else if (Button == FHaldenDesk::Leave) Turn(FHaldenDesk::Title); else if (Button == FHaldenDesk::Quit) UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false); else { D.Press(Button); if (Button / 10 * 10 == FHaldenDesk::Lamps) Light(D.bBaked); }
 }
 
