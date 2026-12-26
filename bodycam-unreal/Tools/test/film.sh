@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: film.sh <folder> [moves.hwb] [0 without them]   writes <folder>/film.json; then: python3 film.py <folder>/film.json <folder>/film.png     SAN=1 watches every use of memory
+set -e; cd "$(dirname "$0")"; B=${1:-/tmp/hw-film}; mkdir -p "$B"; C=../../Source/HaldenWorks/Core; F="-std=c++20 -O2 -g -w"; X=clang++; [ -n "$SAN" ] && F="-std=c++20 -O1 -g -w -fsanitize=address,undefined" && X=g++
+printf 'all: %s/film\n%s/film: %s/film.o $(patsubst %s/%%.cpp,%s/%%.o,$(wildcard %s/*.cpp))\n\t%s %s -o $@ $^\n%s/%%.o: %s/%%.cpp $(wildcard %s/*.h)\n\t%s %s -c -o $@ $<\n%s/film.o: film.cpp $(wildcard %s/*.h)\n\t%s %s -c -o $@ $<\n' "$B" "$B" "$B" "$C" "$B" "$C" "$X" "$F" "$B" "$C" "$C" "$X" "$F" "$B" "$C" "$X" "$F" | make -s -j4 -f - all; "$B/film" ${3:-1} "${2:-../../Import/data/moves.hwb}" 2> "$B/film.json"

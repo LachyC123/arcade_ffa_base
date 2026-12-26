@@ -38,7 +38,7 @@ struct SayO { int rank = -1, radio = -1, sub = -1; double loud = 1, delay = 0; P
 struct Input { double moveX = 0, moveY = 0, lean = 0, lookX = 0, lookY = 0; bool sprint = false, walk = false, fire = false, aim = false, reload = false, check_ = false, torch = false, crouch = false, shout = false, use = false, board = false, next = false, other = false; int arm = -1; }; // arm: this gun, please; other: the one you are not holding
 class Game {
 public:
-	Host& host; Audio& audio; Fx& fx; World world; People people; Pipe pipe; Cam cam; double time = 0, distance = 0; int shots = 0; Player* me = nullptr; bool wounds = false; /* not everybody who goes down is dead */ Doors* doors = nullptr; std::vector<Person*> crowd; // everybody but you
+	Host& host; Audio& audio; Fx& fx; World world; People people; Pipe pipe; Cam cam; double time = 0, distance = 0; int shots = 0; Player* me = nullptr; bool wounds = false, fluid = false; /* fluid: the motion captured steps, and bodies that follow through */ /* not everybody who goes down is dead */ Doors* doors = nullptr; std::vector<Person*> crowd; // everybody but you
 	Game(Host& h, Audio& a, Fx& f) : host(h), audio(a), fx(f) {} virtual ~Game() {} Game(const Game&) = delete; Game& operator=(const Game&) = delete;
 	struct Timer { double t; std::function<void()> fn; }; std::vector<Timer> timers; void later(double t, std::function<void()> fn) { timers.push_back({time + t, std::move(fn)}); }
 	void ring() { for (int i = (int)timers.size() - 1; i >= 0; i--) if (i < (int)timers.size() && timers[(size_t)i].t <= time) { auto f = std::move(timers[(size_t)i].fn); timers.erase(timers.begin() + i); f(); } }

@@ -61,15 +61,18 @@ for name, c in raw['clips'].items():
     if walk:
         m = n - 1; D = name.split('Walk_')[-1].split('Jog_')[-1]; a = math.radians(DIRS[D]); go = [math.sin(a), 0, math.cos(a)]; far = sub(S[-1][3], S[0][3]); V = math.hypot(far[0], far[2]) / dur * SCALE; turned = math.degrees(math.atan2(far[0], far[2])) if V > 0.3 else None; win = []
         def step(foot, i): p, q = S[(i + 1) % m if i + 1 < n else 1][2][foot], S[(i - 1) % m][2][foot]; return [(p[k] - q[k]) / (2 * dt) for k in range(3)]
-        if V < 0.3:  # on the spot: the foot on the floor slides back as fast as the body would go on
+        def slide():  # the foot on the floor slides back as fast as the body would go on
             v = []
             for foot in ('L_Toe0', 'R_Toe0'):
                 h = sorted(S[i][2][foot][1] for i in range(m)); v += [-dot(step(foot, i), go) for i in range(m) if S[i][2][foot][1] < h[0] + 0.02]
-            v.sort(); V = v[len(v) // 2] if v else 0
-        strides = 1
+            v.sort(); return v[len(v) // 2] if v else 0
+        F = slide()
+        if V < 0.3 or abs(V - F) > 0.3 * F: V = F
         for foot in ('L_Toe0', 'R_Toe0'):
             h = min(S[i][2][foot][1] for i in range(m)); down = []
             for i in range(m): u = step(foot, i); down.append(S[i][2][foot][1] < h + 0.035 and math.hypot(u[0] + go[0] * V, u[2] + go[2] * V) < 0.45 * V + 0.15)
+            for i in range(m):  # one or two pictures in between are where the film was joined, not a step
+                if not down[i] and down[i - 1] and (down[(i + 1) % m] or down[(i + 2) % m]): down[i] = True
             runs = []; i0 = next((i for i in range(m) if not down[i]), 0); i = 0
             while i < m:
                 j = i
@@ -79,8 +82,8 @@ for name, c in raw['clips'].items():
             win.append(runs)
         meta.update(speed=V, dir=DIRS[D], strides=max(1, min(len(win[0]), len(win[1]))))
         if win[0] and win[1]:
-            k = meta['strides']; mid = (win[0][0][0] + win[0][0][1]) / 2 / m; off = mid * k  # in strides; the middle of the left foot's time on the floor is phase 0
-            l = (win[0][0][1] - win[0][0][0] + 1) / m * k / 2; ph = [(a1 + b1) / 2 / m * k - off for a1, b1 in win[1]]; r = min(ph, key=lambda v: abs((v % 1) - 0.5)) % 1; w = win[1][min(range(len(ph)), key=lambda i: abs((ph[i] % 1) - 0.5))]; r1 = (w[1] - w[0] + 1) / m * k / 2
+            k = meta['strides']; typical = lambda R: sorted(R, key=lambda w: w[1] - w[0])[len(R) // 2]; win[0].insert(0, typical(win[0])); mid = (win[0][0][0] + win[0][0][1]) / 2 / m; off = mid * k  # in strides; the middle of the left foot's time on the floor is phase 0
+            l = (win[0][0][1] - win[0][0][0] + 1) / m * k / 2; ph = [(a1 + b1) / 2 / m * k - off for a1, b1 in win[1]]; w = typical(win[1]); r = ph[win[1].index(w)] % 1; r1 = (w[1] - w[0] + 1) / m * k / 2
             meta.update(off=off % k, down=[[1 - l, 1 + l], [r - r1, r + r1]])
         print(f"{name:24s} {dur:5.2f}s x{meta['strides']}  {V:5.2f} m/s  dir {DIRS[D]:4d} measured {turned if turned is None else round(turned)}  off {meta.get('off', -1):.2f} down {[[round(x, 2) for x in w] for w in meta.get('down', [])]}  runs {win}  hips {min(s[1][1] + lift for s in S):.3f}-{max(s[1][1] + lift for s in S):.3f}  lift {lift * 100:.1f} cm")
     else: print(f"{name:24s} {dur:5.2f}s  hips {min(s[1][1] + lift for s in S):.3f}-{max(s[1][1] + lift for s in S):.3f}  lift {lift * 100:.1f} cm  {c.get('additive', '')}")

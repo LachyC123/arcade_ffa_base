@@ -51,7 +51,7 @@ private:
  */
 class Legs {
 public:
-	struct Ask { V3 pos; double yaw = 0, mv = 0, psi = 0, amp = 1, phase = 0; const double (*win)[2] = nullptr; double stance = 0; bool hot = false; double drop = 0; bool shifted = false; V3 shift; double splay = 0; std::function<void()> onFoot; };
+	struct Ask { V3 pos; double yaw = 0, mv = 0, psi = 0, amp = 1, phase = 0; const double (*win)[2] = nullptr; double stance = 0; bool hot = false; double drop = 0; bool shifted = false; V3 shift; double splay = 0; std::function<void()> onFoot; double film = 0, dir = 0; }; // film: how much of the step was filmed going this way already (dir, from where they face over their left)
 	struct Foot {
 		int s; double g; Bone *T, *C, *F, *toe; double a, b; Q4 tq, cq, fq; V3 d0, d1, bend, ank, ball;
 		bool on = false, skip = false, first = false, free = false; V3 P; double yaw = 0; V3 off; double offYaw = 0; V3 D; double dYaw = 0; V3 out; double outYaw = 0, lift = 0; bool stepping = false; double st = 0, sdur = 1, sup = 0, syaw = 0; V3 sfrom; V3 A; Q4 w;
@@ -69,7 +69,7 @@ public:
 		const double mv = o.mv, yaw = o.yaw; bool walking = mv > 0.4; double sp = std::sin(o.psi), cp = std::cos(o.psi), score = 1; Foot* worst = nullptr;
 		for (auto& f : feet) {
 			double x = f.ank.x, z = f.ank.z, still = 1 - mv, ext = o.psi * 0.42 * mv + f.g * (f.g > 0 ? 0.06 : 0.34) * o.stance * still;
-			V3 a(lerp(x, x * (1 + 0.25 * std::abs(sp)) + sp * z * o.amp, mv) + f.g * 0.045 * o.stance * still, 0, lerp(z, cp * z * o.amp, mv) + f.g * 0.085 * o.stance * still); V3 b = V3(f.ball).setY(0); turnBy(b, ext); a.add(b); turnBy(a, yaw); f.D = (o.pos + a).setY(0); f.dYaw = yaw + ext; bool raised = f.ank.y > 0.142;
+			V3 a(lerp(x, x * (1 + 0.25 * std::abs(sp)) + sp * z * o.amp, mv) + f.g * 0.045 * o.stance * still, 0, lerp(z, cp * z * o.amp, mv) + f.g * 0.085 * o.stance * still); if (o.film > 0) { const double tx = std::sin(o.dir), tz = std::cos(o.dir), x0 = f.g * 0.09, d = ((x - x0) * tx + z * tz) * (o.amp - 1) * mv; a = lerpV(a, {x + tx * d + f.g * 0.045 * o.stance * still, 0, z + tz * d + f.g * 0.085 * o.stance * still}, o.film); } V3 b = V3(f.ball).setY(0); turnBy(b, ext); a.add(b); turnBy(a, yaw); f.D = (o.pos + a).setY(0); f.dYaw = yaw + ext; bool raised = f.ank.y > 0.142;
 			if (fresh) { f.P = f.D; f.yaw = f.dYaw; f.on = true; f.stepping = false; f.off = V3(); f.offYaw = 0; f.out = f.D; f.outYaw = f.dYaw; }
 			if (walking) {
 				bool down = inside(o.phase, o.win[f.s]); f.stepping = false;

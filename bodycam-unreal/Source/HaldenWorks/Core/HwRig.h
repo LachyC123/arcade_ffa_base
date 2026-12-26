@@ -11,7 +11,9 @@ struct Bone {
 };
 struct Rest { V3 p; Q4 q, local; };
 struct BodyData { struct B { std::string name; int parent; V3 p; Q4 q; V3 s; }; std::vector<B> bones; };
-struct Clip { struct T { std::string bone; bool rot; std::vector<float> t, v; }; std::string name; double dur = 0; std::vector<T> tracks; };
+struct Clip { struct T { std::string bone; bool rot; std::vector<float> t, v; }; std::string name; double dur = 0; std::vector<T> tracks; double speed = 0, off = 0, down[2][2] = {}; int strides = 1; }; // the last four only for steps: metres a second, where the stride starts, when each foot is down
+/** Where the motion captured soldiers are among the clips: pistol or rifle, walking or jogging, eight ways round from straight ahead over their left. */
+struct Film { bool on = false; int step[2][2][8] = {}, crouch[4] = {}, idle[2] = {}, first = 0; };
 struct People {
 	std::map<std::string, BodyData> bodies; std::vector<Clip> clips; // in the order of their names
 	bool load(const std::vector<uint8_t>& f) {
@@ -19,6 +21,16 @@ struct People {
 		auto take = [&](const Json& r) { size_t at = (size_t)r[0].n(), c = (size_t)r[1].n(); std::vector<float> o; if (at + c <= count) { o.resize(c); std::memcpy(o.data(), fl + at * 4, c * 4); } return o; };
 		for (auto& b : h["bodies"].map) { BodyData d; for (auto& r : b.second.list) d.bones.push_back({r[0].str, (int)r[1].n(), {r[2].n(), r[3].n(), r[4].n()}, {r[5].n(), r[6].n(), r[7].n(), r[8].n()}, {r[9].n(), r[10].n(), r[11].n()}}); bodies[b.first] = d; }
 		for (auto& c : h["clips"].map) { Clip k; k.name = c.first; k.dur = c.second["dur"].n(); for (auto& t : c.second["tracks"].list) k.tracks.push_back({t[0].str, t[1].str == "q", take(t[2]), take(t[3])}); clips.push_back(std::move(k)); } return !bodies.empty() && !clips.empty();
+	}
+	Film film;
+	/** The motion captured soldiers (Tools/moves). Without them everything still works, on the older clips. */
+	bool more(const std::vector<uint8_t>& f) {
+		if (f.size() < 8 || std::memcmp(f.data(), "HWB1", 4) || clips.empty()) return false; uint32_t n; std::memcpy(&n, f.data() + 4, 4); if (8 + (size_t)n > f.size()) return false; Json h = Json::parse(std::string((const char*)f.data() + 8, n)); const uint8_t* fl = f.data() + 8 + n; size_t count = (f.size() - 8 - n) / 4; film.first = (int)clips.size();
+		auto take = [&](const Json& r) { size_t at = (size_t)r[0].n(), c = (size_t)r[1].n(); std::vector<float> o; if (at + c <= count) { o.resize(c); std::memcpy(o.data(), fl + at * 4, c * 4); } return o; };
+		for (auto& c : h["clips"].map) { Clip k; const Json& J = c.second; k.name = c.first; k.dur = J["dur"].n(); k.speed = J["speed"].n(); k.off = J["off"].n(); k.strides = std::max(1, (int)J["strides"].n()); for (size_t s = 0; s < 2; s++) for (size_t i = 0; i < 2; i++) if (J["down"].list.size() == 2) k.down[s][i] = J["down"][s][i].n(); for (auto& t : J["tracks"].list) { k.tracks.push_back({t[0].str, t[1].str == "q", take(t[2]), take(t[3])}); if (k.tracks.back().t.empty() || k.tracks.back().v.empty()) return false; } clips.push_back(std::move(k)); }
+		static const char *const W[2] = {"Pistol_", "Rifle_"}, *const G[2] = {"Walk_", "Jog_"}, *const D[8] = {"Fwd", "Fwd_Left", "Left", "Bwd_Left", "Bwd", "Bwd_Right", "Right", "Fwd_Right"}; bool all = true;
+		for (int w = 0; w < 2; w++) { film.idle[w] = clip(std::string(W[w]) + "Idle"); all = all && film.idle[w] >= 0; for (int g = 0; g < 2; g++) for (int d = 0; d < 8; d++) { const int i = clip(std::string(W[w]) + G[g] + D[d]); film.step[w][g][d] = i; all = all && i >= 0 && clips[(size_t)i].down[0][1] > 0; } }
+		for (int d = 0; d < 4; d++) { film.crouch[d] = clip(std::string("Crouch_Walk_") + D[d * 2]); all = all && film.crouch[d] >= 0; } return film.on = all;
 	}
 	int clip(const std::string& n) const { for (size_t i = 0; i < clips.size(); i++) if (clips[i].name == n) return (int)i; return -1; }
 };
