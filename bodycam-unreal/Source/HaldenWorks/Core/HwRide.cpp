@@ -15,7 +15,7 @@ void People::learnRide() {
 /** `t` in strides from the left heel, `dir` where the feet go (over the left is positive, seen from the chest), `low` how crouched. Adds to `out`. */
 void Film::add(int arm, double dir, double low, double t, double k, float* out) const {
 	if (ride.empty() || k <= 0) return; double d = dir / (PI / 4); d -= std::floor(d / 8) * 8; const double u = (t - std::floor(t)) * STEPS; const int a = (int)u % STEPS, b = (a + 1) % STEPS; const double f = u - std::floor(u);
-	auto one = [&](int clip, double w) { if (w <= 0) return; const Ride& R = ride[(size_t)(clip - first)]; for (int e = 0; e < 12; e++) out[e] += (float)(((double)R.at[a][e] * (1 - f) + (double)R.at[b][e] * f) * w * k); };
-	const int i = (int)d % 8; const double g = d - std::floor(d); one(step[arm][0][i], (1 - low) * (1 - g)); one(step[arm][0][(i + 1) % 8], (1 - low) * g); const double q = d / 2; const int c = (int)q % 4; const double h = q - std::floor(q); one(crouch[c], low * (1 - h)); one(crouch[(c + 1) % 4], low * h);
+	auto one = [&](int clip, double w, int n = 12) { if (w <= 0) return; const Ride& R = ride[(size_t)(clip - first)]; for (int e = 0; e < n; e++) out[e] += (float)(((double)R.at[a][e] * (1 - f) + (double)R.at[b][e] * f) * w * k); };
+	const int i = (int)d % 8; const double g = d - std::floor(d); one(step[arm][0][i], (1 - low) * (1 - g)); one(step[arm][0][(i + 1) % 8], (1 - low) * g); const double q = d / 2; const int c = (int)q % 4; const double h = q - std::floor(q); one(crouch[c], low * (1 - h), 6); one(crouch[(c + 1) % 4], low * h, 6); // the crouched ones were filmed with empty hands
 }
 } // namespace hw
