@@ -56,7 +56,7 @@ floats, at0, clips = [], 0, {}
 def put(v):
     global at0; r = [at0, len(v)]; floats.append(struct.pack(f'<{len(v)}f', *v)); at0 += len(v); return r
 for name, c in raw['clips'].items():
-    S = [solve(fr) for fr in c['frames']]; n = len(S); dur = c['dur']; dt = dur / (n - 1); meta = {'dur': dur}; walk = name.split('_', 2)[1] in ('Walk', 'Jog') or name.startswith('Crouch_Walk')
+    S = [solve(fr) for fr in c['frames']]; n = len(S); dur = c['dur']; dt = dur / (n - 1); meta = {'dur': dur}; walk = '_Walk_' in name or '_Jog_' in name or name.startswith('Crouch_Walk')
     low = sorted(min(s[2]['L_Toe0'][1], s[2]['R_Toe0'][1]) for s in S)[n // 8]; lift = SOLE - low  # the ball of a planted foot is as high as when we stand
     if walk:
         m = n - 1; D = name.split('Walk_')[-1].split('Jog_')[-1]; a = math.radians(DIRS[D]); go = [math.sin(a), 0, math.cos(a)]; far = sub(S[-1][3], S[0][3]); V = math.hypot(far[0], far[2]) / dur * SCALE; turned = math.degrees(math.atan2(far[0], far[2])) if V > 0.3 else None; win = []
