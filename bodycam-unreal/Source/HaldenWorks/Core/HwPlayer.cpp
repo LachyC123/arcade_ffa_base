@@ -110,7 +110,7 @@ void Player::damage(double n, const V3& from, const DamageO& o) {
 	double k = rand(1.0, 1.7) * (1 + crouch * -0.35); bal.vx += side * k * 0.9 + rand(-0.4, 0.4); bal.vz += front * k; bal.t = 0; bal.n = 1 + (int)(rnd() * 3); ads *= 0.3;
 	if (health <= 0) { g.lastBreath(*this, head); die(); g.playerDown(o.by, head); }
 }
-void Player::die() { dead = true; deadT = 0; if (headshot) { g.pipe.glitch = 1.6; g.audio.ring(1.4); } act = nullptr; held = false; V3 v{rand(-0.6, 0.6), 0.6, rand(-0.6, 0.6)}; lostArm = arm; lostGun = g.host.drop(make(arm).prop, gunM, v); showArms = false; if (shell) shell->drop(*this, lastHit); }
+void Player::die() { dead = true; deadT = 0; if (headshot) { g.pipe.glitch = 1.6; g.audio.ring(1.4); } act = nullptr; held = false; V3 v{rand(-0.6, 0.6), 0.6, rand(-0.6, 0.6)}; lostArm = arm; lostGun = g.host.drop(dropped(arm, sg).c_str(), gunM, v); showArms = false; if (shell) shell->drop(*this, lastHit); }
 
 // -------------------------------------------------------------- actions
 void Player::begin(Act a) { if (arm == SHOTGUN) { if (!a.gun.empty() && a.gun[0].t <= 0) a.gun[0].v = D6(trk, trk + 6); if (!a.body.empty() && a.body[0].t <= 0) a.body[0].v = {bod[0], bod[1], bod[2]}; } /* one movement runs into the next */ guided = false; act = std::make_shared<Act>(std::move(a)); actT = 0; actE = 0; if (act->reload && magIn) kindLast = act->kind; }

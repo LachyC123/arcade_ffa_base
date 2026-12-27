@@ -8,7 +8,7 @@ namespace hw {
 /** Weight in kilos, what it is made of, how much it bounces and grips. `thin`: a bullet goes straight through. */
 struct Stuff { double m = 1; const char* k = "steel"; double e = 0.2, mu = 0.4; bool thin = false; };
 struct Thing {
-	std::string name; Stuff spec; int id = 0, prop = -1; double m = 1; bool on = false, moved = false, dropped = false;
+	std::string name; Stuff spec; int id = 0, prop = -1, left = 0; /* shells still on the side of a dropped shotgun */ double m = 1; bool on = false, moved = false, dropped = false;
 	V3 p, p0, v, w, pp, rp, h, inv, look, mid; Q4 q, q0, rq; std::vector<V3> pts, at; Box* box = nullptr; double still = 0, said = 0, slid = 0, age = 0, same = 0, held = 0, slip = 0, rad = 0; int touch = 0, felt = 0; bool known = false, looked = false, near1 = false;
 	/** The corners it can stand on, seen from its own middle; half its size; how far the farthest corner is. */
 	void shape(const Json& J);

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "HwLoose.h"
 #include "HwPlayer.h"
 namespace hw {
@@ -33,8 +34,9 @@ Loose::Loose(Game& game, const Json& L) : panes(game, L), g(game) {
 		x.mid = x.q.inv() * (x.p - vec(J["at"])); all.push_back(std::move(o));
 	}
 }
-Thing& Loose::drop(const M4& at, const V3& vel, const std::string& what) {
-	auto o = std::make_unique<Thing>(); Thing& x = *o; const auto K = LET_GO.find(what) == LET_GO.end() ? LET_GO.find("mag") : LET_GO.find(what); const Json& S = shapes[K->first]; x.name = K->first; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); if (what == "rifle" || what == "shotgun") x.w.mul(0.22); all.push_back(std::move(o)); wake(x);
+Thing& Loose::drop(const M4& at, const V3& vel, const std::string& all1) {
+	const size_t cut = all1.find(':'); const std::string what = all1.substr(0, cut); const int left = cut == std::string::npos ? 0 : std::atoi(all1.c_str() + cut + 1);
+	auto o = std::make_unique<Thing>(); Thing& x = *o; const auto K = LET_GO.find(what) == LET_GO.end() ? LET_GO.find("mag") : LET_GO.find(what); const Json& S = shapes[K->first]; x.name = K->first; x.left = left; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); if (what == "rifle" || what == "shotgun") x.w.mul(0.22); all.push_back(std::move(o)); wake(x);
 	int n = 0; for (auto& y : all) n += y->dropped; if (n > 26) for (size_t i = 0; i < all.size(); i++) if (all[i]->dropped) { awake.erase(std::remove(awake.begin(), awake.end(), all[i].get()), awake.end()); all.erase(all.begin() + (std::ptrdiff_t)i); break; } return x;
 }
 void Loose::wake(Thing& o) {

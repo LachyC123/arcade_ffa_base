@@ -21,7 +21,7 @@ void Body::fingerPose() {
 	if (busyHand(gest.get())) return; const bool up = state != Mood::IDLE; if (armed && arm) { const Make& K = make(arm); rig.fingers(1, K.curlR, K.thumbR, K.splay); rig.fingers(0, K.curlL, K.thumbL, 12); return; }
 	if (armed) { rig.fingers(1, CURL_TRIGGER, THUMB[1], GUN_SPLAY[1]); rig.fingers(0, raise > 0.3 || up ? CURL[0] : RELAXED, up ? THUMB[0] : TH_R); } else for (int s = 0; s < 2; s++) rig.fingers(s, FLAT, TH_R);
 }
-void Body::dropGun(const V3& v) { if (!armed) return; armed = false; gunSeen = false; g.host.drop(make(arm).prop, gunM, v); if (shell) { shell = false; g.host.drop("shell", shellM, v * 0.5); } fingerPose(); }
+void Body::dropGun(const V3& v) { if (!armed) return; armed = false; gunSeen = false; g.host.drop(dropped(arm, sg).c_str(), gunM, v); if (shell) { shell = false; g.host.drop("shell", shellM, v * 0.5); } fingerPose(); }
 
 // -------------------------------------------------------------- which way everything points
 void Body::orient(double dt, const V3* look, bool aim, bool hot) {

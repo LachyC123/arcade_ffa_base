@@ -5,7 +5,7 @@
 #include "../../Source/HaldenWorks/Core/HwLife.h"
 #include "../../Source/HaldenWorks/Core/HwPlayer.h"
 using namespace hw;
-struct BoxHost : ToldHost { World* w = nullptr; std::map<std::string, int> fell; Hit ray(const V3& o, const V3& d, double reach) override { return w->boxRay(o, d, reach); } int drop(const char* n, const M4& m, const V3& v) override { fell[n]++; (void)m; (void)v; return 0; } };
+struct BoxHost : ToldHost { World* w = nullptr; std::map<std::string, int> fell; Hit ray(const V3& o, const V3& d, double reach) override { return w->boxRay(o, d, reach); } int drop(const char* n, const M4& m, const V3& v) override { fell[std::string(n).substr(0, std::string(n).find(':'))]++; (void)m; (void)v; return 0; } };
 struct Loud : ToldAudio { int gun = 0, rifle = 0, shot = 0; std::map<std::string, int> n; void play(const std::string& k, const Snd& s) override { (void)s; n[k]++; } void farShot(const V3&) override { gun++; } void farRifle(const V3&) override { rifle++; } void farShotgun(const V3&) override { shot++; } };
 struct Seen : ToldFx { int hulls = 0, wads = 0, booms = 0; void hull(const V3&, const V3&, const V3&, const Q4&) override { hulls++; } void wad(const V3&, const V3&, const V3&) override { wads++; } double boom(const V3&, const Q4&, bool) override { booms++; return 1; } };
 struct Told : Rules { using Rules::Rules; std::map<int, std::vector<double>> by; void onDown(Body& who, const Blow& b) override { if (who.killer && !who.killer->player) if (Body* k = who.killer->flesh()) by[k->arm].push_back(k->pos.dist(who.pos)); Rules::onDown(who, b); } };

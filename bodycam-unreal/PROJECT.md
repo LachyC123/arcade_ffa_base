@@ -5,7 +5,7 @@ The goal, in the owner's words: as close to the web game as possible, or even mo
 
 ## Where it stands (25 December 2026)
 
-The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, rifle, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs mostly at 70 to 95 pictures a second, 50 to 60 while you look through the telescope. (`HaldenWatch` shows less in the seconds in which it writes its series of a shot to disk; that is the writing, not the game.)
+The whole game is built and seen running on the owner's laptop with Unreal 5.8.4 (RTX 5060 Laptop, 1920 x 1080): factory, light, body cam picture, arms, pistol, rifle, shotgun, torch, doors, both teams, bots, rounds, bomb, effects, sound, voices, loose things, menu, pause, result, the display behind Tab. A five against five runs mostly at 70 to 95 pictures a second, 50 to 60 while you look through the telescope. (`HaldenWatch` shows less in the seconds in which it writes its series of a shot to disk; that is the writing, not the game.)
 
 | Part | Checked how | State |
 |---|---|---|
@@ -45,11 +45,22 @@ The lines in the code are long, so a `//` put into the middle of one switches of
 
 A 7.62 bolt-action rifle with a small telescope, the second gun. It is not in the web game, so everything about it sits behind switches the comparison tests leave off (`Player::both`, `Body::arm`, `Match::Setup::rifles`). Tested in the core, built, and seen in matches on the laptop: in your hands, on the soldiers and on the floor.
 
-- Keys 1 and 2, the wheel or X change the gun. After each shot the bolt has to be worked: up, back, the case jumps out, forward, down. R loads. One calm soldier on each side carries one too.
+- Key 3, the wheel or X takes it in hand; the menu can start you with it. After each shot the bolt has to be worked: up, back, the case jumps out, forward, down. R loads. One calm soldier on each side carries one too.
 - `Core/HwRifle.h` holds the numbers: where the hands go, the strokes of the bolt, recoil, magazine. `Unreal/HaldenRifle.h` says where its twelve parts are, for your hands, the soldiers and the floor alike.
 - The telescope is a second camera behind its front glass (`Unreal/HaldenScope`, `Shaders/Scope.ush`): the eye has to be behind it, or the picture goes black from the side as in a real one. It costs a second, small picture while the rifle is in hand: every fifth of a second at the hip, every picture when aimed, every second one when the computer cannot keep up. `Halden.ScopeSize` sets how large, `Halden.ScopeSave` what it does without (to measure, see `-HaldenTry`). The body camera sees it sharp and gives it its own brightness (`Sight` in `BodyCam.usf`).
 - Made by `Tools/export/rifle.py` (parts), `rifle_light.py` (the light taped to the fore-end), `rifle_shape.py` (how it lies on the floor), `rifle_sound.py`. `Tools/test/rifle.cpp` with `rifle.py` beside it draws any moment of it in Blender without Unreal.
 - To look at it: `HaldenTour` stops `50_rifle` to `54_scope_dark`, which photograph shot, loading and change of gun step by step.
+
+## The shotgun
+
+A pump-action 12 gauge, the third gun, behind the same switches as the rifle and not in the web game either.
+
+- Key 2, the wheel or X takes it in hand, or start with it from the menu. One shell in the chamber, five in the tube under the barrel, six on its left side, twelve on the vest. The pump moves by itself after a shot, as the hands of somebody trained do it. R loads one shell after another from the side, and a click fires at any moment in between.
+- **Nine pellets, each a bullet of its own** (`Core/HwShotgun.h`, `Body::hit(std::vector<Pellet>)`): 8.4 mm, 285 J each, together about 2565 J. They leave as one lump and open by about 4.6 mrad: one hole up close, a hand at fourteen metres, twice that at the far end of the hall. Every pellet is traced on its own, so some can hit the plate, one the arm and two the door frame behind. The plate stops them but not the blow. Arms and legs are counted apart from the trunk: a load into the thigh takes the leg away and does not end a life on the spot.
+- `Unreal/HaldenRifle.h` says where its parts are (`FShotgun`). A shotgun that is dropped keeps the shells it had on its side: it is called `shotgun:4`.
+- Every load leaves a small cluster of holes (`Air::peas`), the hull on the floor to the right and the plastic cup of the pellets a few metres on.
+- Made by `Tools/export/shotgun.py` (parts), `shotgun_bake.py` and `shotgun_paint.py` (pictures), `shotgun_sound.py`. `Tools/test/rifle.cpp` with `ARM=2` draws any moment of it; `Tools/test/shotgun.sh` measures what loads do to bodies and plays whole matches.
+- To look at it: `HaldenTour` stops `60_shotgun` to `67_look_down_shotgun`.
 
 ## The soldiers
 

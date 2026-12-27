@@ -298,6 +298,7 @@ def job_pictures():
             if m['alpha'] == 'MASK': j.append((f'{PH}/{prop}_alpha.jpg', prop + '_alpha', 'masks', False))
     j += [(f'{PH}/service_pistol_diff.jpg', 'service_pistol_diff', 'color', False), (f'{PH}/service_pistol_nor_gl.jpg', 'service_pistol_nor_gl', 'normal', True), (f'{PH}/service_pistol_arm.jpg', 'service_pistol_arm', 'masks', False)]
     j += [(f'{PH}/{RIFLE}{more}_{k}.jpg', f'{RIFLE}{more}_{k}', kind, kind == 'normal') for more in ('', '_accesories') for k, kind in (('diff', 'color'), ('nor_gl', 'normal'), ('arm', 'masks'))]
+    j += [(f'{IMP}/gun/T_Shotgun_{k}.jpg', 'T_Shotgun_' + k, kind, kind == 'normal') for k, kind in (('D', 'color'), ('N', 'normal'), ('ARM', 'masks'))]
     j += [(f'{IMP}/extras/{n}.png', n, kind, False) for n, kind in (('T_SiteA', 'cutout'), ('T_SiteB', 'cutout'), ('T_Marks', 'data'), ('T_Blood', 'data'), ('T_Cracks', 'cutout'), ('T_JobCard', 'color'))]
     for n, part, cloths in WORN:
         f = f'{IMP}/people/T_{n}_{part}'; j += [(f'{f}{c}_D' + ('.png' if part == 'opacity' else '.jpg'), f'T_{n}_{part}{c}_D', 'cutout' if part == 'opacity' else 'color', False) for c in cloths] + [(f'{f}_N.jpg', f'T_{n}_{part}_N', 'normal', False), (f'{f}_R.jpg', f'T_{n}_{part}_R', 'masks', False)]
@@ -316,7 +317,7 @@ def job_materials():
     for n, part, cloths in WORN:
         for c in cloths: instance(f'MI_K_{n}_{part}{c}', 'M_KitCut' if part == 'opacity' else 'M_Kit', {'Navy': c == '_black' and part in ('body', 'helmet', 'equipment')}, None, {'D': f'T_{n}_{part}{c}_D', 'N': f'T_{n}_{part}_N', 'R': f'T_{n}_{part}_R'})
     instance('MI_Pistol', 'M_Prop', {'Dusty': 0, 'Blunt': .42}, {'Tint': (.46, .47, .50, 1)}, {'D': 'service_pistol_diff', 'N': 'service_pistol_nor_gl', 'ARM': 'service_pistol_arm'})
-    instance('MI_Rifle', 'M_Prop', {'Dusty': 0, 'Blunt': .14}, {'Tint': (.80, .78, .76, 1)}, {'D': RIFLE + '_diff', 'N': RIFLE + '_nor_gl', 'ARM': RIFLE + '_arm'}); instance('MI_RifleKit', 'M_Prop', {'Dusty': 0, 'Blunt': .22}, {'Tint': (.82, .82, .82, 1)}, {k: f'{RIFLE}_accesories_{v}' for k, v in (('D', 'diff'), ('N', 'nor_gl'), ('ARM', 'arm'))}); instance('MI_ScopeFront', 'M_Thing', {'Rough': .06, 'Metal': 0, 'Bump': 0}, {'Tint': (.010, .006, .016, 1)})
+    instance('MI_Rifle', 'M_Prop', {'Dusty': 0, 'Blunt': .14}, {'Tint': (.80, .78, .76, 1)}, {'D': RIFLE + '_diff', 'N': RIFLE + '_nor_gl', 'ARM': RIFLE + '_arm'}); instance('MI_RifleKit', 'M_Prop', {'Dusty': 0, 'Blunt': .22}, {'Tint': (.82, .82, .82, 1)}, {k: f'{RIFLE}_accesories_{v}' for k, v in (('D', 'diff'), ('N', 'nor_gl'), ('ARM', 'arm'))}); instance('MI_Shotgun', 'M_Prop', {'Dusty': 0, 'Blunt': .10}, {'Tint': (.92, .91, .90, 1)}, {k: 'T_Shotgun_' + k for k in ('D', 'N', 'ARM')}); instance('MI_ScopeFront', 'M_Thing', {'Rough': .06, 'Metal': 0, 'Bump': 0}, {'Tint': (.010, .006, .016, 1)})
     instance('MI_Glove', 'M_Thing', {'Rough': .85, 'Bump': 1}, None, {'D': 'T_Arms_glove_D', 'N': 'T_Arms_glove_N'}); instance('MI_LightBody', 'M_Thing', {'Rough': .42, 'Metal': .75}, {'Tint': (.0080, .0080, .0103, 1)}); instance('MI_LightLens', 'M_Thing', {'Rough': .15}, {'Tint': (.0144, .0176, .0232, 1)}); instance('MI_RifleTape', 'M_Thing', {'Rough': .78, 'Bump': 0}, {'Tint': (.0125, .0125, .0135, 1)})
     instance('MI_JobCard', 'M_ThingMoves', {'Rough': .93, 'Metal': 0, 'Bump': 0, 'Chips': 0, 'Dusty': 0}, None, {'D': 'T_JobCard'})
     for n in 'AB': instance('MI_Site' + n, 'M_SiteMark', None, None, {'D': 'T_Site' + n})
@@ -384,7 +385,7 @@ def size(mesh, want):
     b = mesh.get_bounding_box(); have = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z]
     if any(abs(h - w) > max(1.0, w * .03) for h, w in zip(have, want)): bad(f'{mesh.get_name()} is {[round(x, 1) for x in have]} cm, should be {[round(x, 1) for x in want]}: wrong axes or scale')
 def job_gun():
-    dest = GAME + '/Gun'; long = table('gun/rifle.json')['parts']; parts = ['SM_Pistol_' + p for p in ('Body', 'Slide', 'Hammer', 'Trigger', 'Mag', 'Round')] + ['SM_WeaponLight'] + ['SM_Rifle_' + p for p in long]; meshes([(f'{IMP}/gun/{n}.fbx', n) for n in parts], dest); by = {'M_LightBody': 'MI_LightBody', 'M_LightLens': 'MI_LightLens', 'M_Rifle': 'MI_Rifle', 'M_RifleKit': 'MI_RifleKit', 'M_ScopeEye': 'M_ScopeEye', 'M_ScopeGlass': 'MI_ScopeFront', 'M_RifleTape': 'MI_RifleTape'}; info = {**{'SM_Pistol_' + k: v for k, v in table('gun/pistol.json')['parts'].items()}, **{'SM_Rifle_' + k: v for k, v in long.items()}}
+    dest = GAME + '/Gun'; long, pump = table('gun/rifle.json')['parts'], table('gun/shotgun.json')['parts']; parts = ['SM_Pistol_' + p for p in ('Body', 'Slide', 'Hammer', 'Trigger', 'Mag', 'Round')] + ['SM_WeaponLight'] + ['SM_Rifle_' + p for p in long] + ['SM_Shotgun_' + p for p in pump]; meshes([(f'{IMP}/gun/{n}.fbx', n) for n in parts], dest); by = {'M_LightBody': 'MI_LightBody', 'M_LightLens': 'MI_LightLens', 'M_Rifle': 'MI_Rifle', 'M_Shotgun': 'MI_Shotgun', 'M_RifleKit': 'MI_RifleKit', 'M_ScopeEye': 'M_ScopeEye', 'M_ScopeGlass': 'MI_ScopeFront', 'M_RifleTape': 'MI_RifleTape'}; info = {**{'SM_Pistol_' + k: v for k, v in table('gun/pistol.json')['parts'].items()}, **{'SM_Rifle_' + k: v for k, v in long.items()}, **{'SM_Shotgun_' + k: v for k, v in pump.items()}}
     for n in parts:
         a = load(f'{dest}/{n}')
         if not a: bad('gun part is missing: ' + n); continue
@@ -484,7 +485,7 @@ def job_map():
 
 def job_data():
     """What a packaged game has to carry along."""
-    for n in (*(['data/moves.hwb'] if os.path.exists(os.path.join(IMP, 'data/moves.hwb')) else []), 'data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', *(f'data/{b}.bin' for b in ('bank', 'made', 'echo', 'voice', 'voice_more', 'rifle')), 'gun/pistol.json', 'gun/rifle.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
+    for n in (*(['data/moves.hwb'] if os.path.exists(os.path.join(IMP, 'data/moves.hwb')) else []), 'data/people.hwb', 'data/layout.json', 'data/probes.bin', 'data/tour.json', 'data/loose.json', *(f'data/{b}.bin' for b in ('bank', 'made', 'echo', 'voice', 'voice_more', 'rifle', 'shotgun')), 'gun/pistol.json', 'gun/rifle.json', 'gun/shotgun.json', *('fonts/' + f for f in sorted(os.listdir(os.path.join(IMP, 'fonts'))))): to = os.path.join(ROOT, 'Content', 'HaldenData', n); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(IMP, n), to)
 
 def main():
     say('Unreal ' + unreal.SystemLibrary.get_engine_version()); unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')

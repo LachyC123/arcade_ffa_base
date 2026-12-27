@@ -1,5 +1,5 @@
 {
- "note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1. rifle: 1 holds the rifle; play: fire, reload, swap or check, photographed step by step.",
+ "note": "Places the game photographs itself for comparing with Reference/. x east, y north in metres; facing in degrees, 0 north, 90 west. torch, aim, baked: 0 or 1. shoot: that many shots before the picture; windows stay broken for the stops after it with keep: 1. rifle or shotgun: 1 holds that one; play: fire, reload, swap or check, photographed step by step.",
  "stops": [
   {
    "name": "01_lobby",
@@ -374,6 +374,102 @@
    "aim": 0,
    "baked": 0,
    "rifle": 1
+  },
+  {
+   "name": "60_shotgun",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "fire"
+  },
+  {
+   "name": "61_shotgun_aim",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 1,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "fire"
+  },
+  {
+   "name": "62_shotgun_load",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": -4,
+   "torch": 1,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "reload"
+  },
+  {
+   "name": "63_shotgun_dark",
+   "x": -1.5,
+   "y": 2.0,
+   "facing": 0,
+   "pitch": -2,
+   "torch": 1,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "fire"
+  },
+  {
+   "name": "64_shotgun_check",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": -4,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "check"
+  },
+  {
+   "name": "65_shotgun_swap",
+   "x": 2.0,
+   "y": 3.0,
+   "facing": -45,
+   "pitch": 0,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1,
+   "play": "swap"
+  },
+  {
+   "name": "66_shotgun_wall",
+   "x": 20.5,
+   "y": 1.0,
+   "facing": 180,
+   "pitch": 2,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "bullets": 0,
+   "shotgun": 1,
+   "play": "fire"
+  },
+  {
+   "name": "67_look_down_shotgun",
+   "x": 13.0,
+   "y": 8.0,
+   "facing": 10,
+   "pitch": -52,
+   "torch": 0,
+   "aim": 0,
+   "baked": 0,
+   "shotgun": 1
   }
  ]
 }

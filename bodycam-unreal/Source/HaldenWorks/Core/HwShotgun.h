@@ -2,6 +2,7 @@
 // the left hand has to work the fore-end: back, and the empty hull jumps out to the right; forward, with the next shell in front of it. It is loaded one shell at a time, from underneath,
 // and can be fired at any moment in between. Not in the web game. Gun space as for the other two, the trigger in the same place: +X muzzle, +Y up, +Z right. Tools/export/shotgun.py is the drawing.
 #pragma once
+#include <string>
 #include "HwRifle.h"
 namespace hw { namespace pump {
 using rifle::Grasp; using rifle::mixG; using rifle::Work;
@@ -51,4 +52,6 @@ inline const Make& make(int arm) {
 		{rifle::MUZZLE, rifle::LAMP, rifle::PORT, {0.50, 0.02, 0}, rifle::OWN, rifle::GRIP, rifle::CURL_L, rifle::THUMB_L, rifle::CURL_R, rifle::THUMB_R, rifle::MAG, rifle::MAGS, rifle::PUNCH, 10, "rifle", "box"},
 		{pump::MUZZLE, pump::LAMP, pump::PORT, {0.44, 0.02, 0}, pump::OWN, pump::GRIP, pump::CURL_L, pump::THUMB_L, pump::CURL_R, pump::THUMB_R, pump::TUBE, pump::SADDLE + pump::BELT, pump::PUNCH, pump::SPLAY[0], "shotgun", "shell"}}; return M[arm];
 }
+/** What somebody lets go of when they drop this gun; for the shotgun with the number of shells still on its side: "shotgun:4". */
+inline std::string dropped(int arm, const pump::Shotgun& s) { return arm == SHOTGUN ? std::string("shotgun:") + std::to_string(s.side) : std::string(make(arm).prop); }
 } // namespace hw
