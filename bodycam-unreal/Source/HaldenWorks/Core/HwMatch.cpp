@@ -188,7 +188,7 @@ void Match::spectate(double dt, const Input& in) {
 		Person* n = L.empty() ? nullptr : L[0]; if (watch) { const auto i = std::find(L.begin(), L.end(), watch->who); const size_t k = i == L.end() ? 0 : (size_t)(i - L.begin()) + 1; n = L.empty() ? watch->who : L[k % L.size()]; }
 		if (n && (!watch || n != watch->who)) { watch = Watch{n, 3.4}; lens.cut(); g.reboot(0.6); g.hud.watching = n->name; g.hud.hint = L.size() > 1 ? "Click for the next camera" : ""; } else if (!watch) return;
 	}
-	Soldier* s = soldier(watch->who); lens.follow(s->rig, s->dead, dt, g.cam);
+	Soldier* s = soldier(watch->who); lens.ahead = g.fluid; lens.follow(s->rig, s->dead, dt, g.cam);
 }
 /** Names a team-mate you are looking at, so nobody has to guess in the dark. */
 void Match::tag() {

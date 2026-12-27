@@ -2,7 +2,8 @@
 #include "HwPlayer.h"
 namespace hw {
 void ChestCam::follow(Rig& r, bool dead, double dt, Cam& cam) {
-	Q4& T = oq; mount(r, p, T); if (fresh) { fresh = false; q = T; at = p; v = V3(); if (k > 0) { off = p0 - p; rel = T.inv() * q0; } }
+	Q4& T = oq; mount(r, p, T); if (ahead) { const V3 f = T * V3(0, 0, -1); const double to = dead ? 0 : clamp((std::asin(clamp(-f.y, -1, 1)) - 0.07) * 0.78, 0, 0.75), l = hypot2(f.x, f.z); set = fresh ? to : damp(set, to, 9, dt); if (l > 0.05) T = Q4::axis(V3(-f.z / l, 0, f.x / l), set) * T; }
+	if (fresh) { fresh = false; q = T; at = p; v = V3(); if (k > 0) { off = p0 - p; rel = T.inv() * q0; } }
 	// Knocks: any sudden change of the chest's speed throws the clip about.
 	V3 c = (p - at) * (1 / std::max(dt, 1e-3)); at = p; V3 a = c - v; v = c; double hit = a.len(); if (hit > 0.05 && hit < 30) { a.mul(std::min(1.0, 6 / hit)).app(T.inv()); double g = dead ? 1.5 : 0.32; sp.kick(a.y * g + a.z * g * 0.5); sr.kick(-a.x * g * 1.2); sy.kick(a.x * g * 0.6); }
 	for (Spring* s : {&sp, &sr, &sy}) s->step(dt); q.slerp(T, 1 - std::exp(-dt * (dead ? 38 : 19)));

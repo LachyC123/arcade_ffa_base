@@ -8,7 +8,7 @@ namespace hw {
 /** Clipped to a vest: it goes wherever the chest goes, and the clip has a little play in it. */
 class ChestCam {
 public:
-	V3 p, at, v, off, p0; Q4 q, oq, q0, rel; double k = 0, still = 0, cover = 0, palm = 0, hand = 0, edge[2] = {0, 1}; bool fresh = true; Spring sp{330, 13}, sr{290, 12}, sy{330, 15};
+	V3 p, at, v, off, p0; Q4 q, oq, q0, rel; double k = 0, still = 0, cover = 0, palm = 0, hand = 0, edge[2] = {0, 1}, set = 0; bool fresh = true, ahead = false; /* ahead: whoever wears it has clipped it on so that it looks where they are going, however far they lean */ Spring sp{330, 13}, sr{290, 12}, sy{330, 15};
 	explicit ChestCam(const World& world) : w(world) {}
 	/** Start fresh on somebody's chest. */
 	void cut() { fresh = true; k = still = cover = palm = hand = 0; for (Spring* s : {&sp, &sr, &sy}) s->x = s->v = 0; }
