@@ -11,9 +11,9 @@ static const std::map<std::string, Stuff>& kinds() {
 		{"old_tyre", {8, "rubber", 0.38, 0.8, false}}, {"rusted_wheel_rim_01", {6.5, "steel", 0.25, 0.42, false}}, {"trashbag", {3, "bag", 0.03, 0.75, true}}, {"plastic_broom", {0.7, "wood", 0.25, 0.4, false}}, {"pipe_wrench", {1.3, "steel", 0.2, 0.45, false}}, {"binder_notebook", {0.6, "paper", 0.05, 0.55, true}}};
 	return K;
 }
-static const std::map<std::string, Stuff> LET_GO = {{"gun", {0.8, "steel", 0.16, 0.42, false}}, {"mag", {0.12, "mag", 0.18, 0.45, false}}, {"rifle", {4.1, "steel", 0.12, 0.46, false}}, {"box", {0.26, "mag", 0.16, 0.45, false}}};
+static const std::map<std::string, Stuff> LET_GO = {{"gun", {0.8, "steel", 0.16, 0.42, false}}, {"mag", {0.12, "mag", 0.18, 0.45, false}}, {"rifle", {4.1, "steel", 0.12, 0.46, false}}, {"box", {0.26, "mag", 0.16, 0.45, false}}, {"shotgun", {3.6, "steel", 0.12, 0.46, false}}, {"shell", {0.048, "hull", 0.24, 0.32, false}}};
 struct Noise { const char* s; double gain, rate; };
-static Noise noiseOf(const std::string& k) { return k == "can" ? Noise{"can", 0.55, 1} : k == "card" ? Noise{"card", 0.55, 1} : k == "plastic" ? Noise{"hollow", 0.6, 1} : k == "wood" ? Noise{"knock", 0.6, 1} : k == "rubber" ? Noise{"card", 0.7, 0.7} : k == "bag" ? Noise{"cloth", 0.6, 0.7} : k == "paper" ? Noise{"cloth", 0.4, 1.2} : k == "mag" ? Noise{"magIn", 0.5, 0.85} : Noise{"metal", 0.34, 0.9}; }
+static Noise noiseOf(const std::string& k) { return k == "can" ? Noise{"can", 0.55, 1} : k == "card" ? Noise{"card", 0.55, 1} : k == "plastic" ? Noise{"hollow", 0.6, 1} : k == "wood" ? Noise{"knock", 0.6, 1} : k == "rubber" ? Noise{"card", 0.7, 0.7} : k == "bag" ? Noise{"cloth", 0.6, 0.7} : k == "paper" ? Noise{"cloth", 0.4, 1.2} : k == "mag" ? Noise{"magIn", 0.5, 0.85} : k == "hull" ? Noise{"hull", 0.5, 0.84} : Noise{"metal", 0.34, 0.9}; }
 /** What the marks and dust of a bullet strike should look like. */
 static const char* skinOf(const std::string& k) { return k == "card" || k == "paper" ? "cardboard" : k == "plastic" || k == "bag" ? "plastic" : k == "wood" ? "wood" : k == "rubber" ? "rubber" : "steel"; }
 static V3 vec(const Json& j) { return {j[0].n(), j[1].n(), j[2].n()}; }
@@ -34,7 +34,7 @@ Loose::Loose(Game& game, const Json& L) : panes(game, L), g(game) {
 	}
 }
 Thing& Loose::drop(const M4& at, const V3& vel, const std::string& what) {
-	auto o = std::make_unique<Thing>(); Thing& x = *o; const auto K = LET_GO.find(what) == LET_GO.end() ? LET_GO.find("mag") : LET_GO.find(what); const Json& S = shapes[K->first]; x.name = K->first; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); if (what == "rifle") x.w.mul(0.22); all.push_back(std::move(o)); wake(x);
+	auto o = std::make_unique<Thing>(); Thing& x = *o; const auto K = LET_GO.find(what) == LET_GO.end() ? LET_GO.find("mag") : LET_GO.find(what); const Json& S = shapes[K->first]; x.name = K->first; x.spec = K->second; x.m = x.spec.m; x.id = next++; x.dropped = true; x.mid = vec(S["mid"]); x.q = x.q0 = at.quat(); x.p = x.p0 = x.q * x.mid + at.pos(); x.shape(S); x.v = vel; x.w = jitter(-7, 7, -4, 4, -7, 7); if (what == "rifle" || what == "shotgun") x.w.mul(0.22); all.push_back(std::move(o)); wake(x);
 	int n = 0; for (auto& y : all) n += y->dropped; if (n > 26) for (size_t i = 0; i < all.size(); i++) if (all[i]->dropped) { awake.erase(std::remove(awake.begin(), awake.end(), all[i].get()), awake.end()); all.erase(all.begin() + (std::ptrdiff_t)i); break; } return x;
 }
 void Loose::wake(Thing& o) {

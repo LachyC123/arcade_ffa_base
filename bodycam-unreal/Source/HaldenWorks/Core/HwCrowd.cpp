@@ -101,7 +101,7 @@ void Soldier::pin() {
 }
 /** Close: as fast as it will go. Across the hall: one, look, another. */
 void Soldier::rhythm(const V3* at) {
-	const double d = dist != 0 ? dist : 10, f = fear, k = mind->trig; if (arm) { shotT = (d < 7 ? rand(1.3, 1.7) : rand(1.6, 3.0) * lerp(1.25, 0.85, k)); burst = 0; return; } if (at) { shotT = rand(0.3, 0.7); burst = 0; return; } if (burst <= 0) burst = std::max(1, (int)nearest((d < 6 ? rand(3, 7) : d < 14 ? rand(2, 4.4 + f * 2) : rand(1, 2.5 + f * 2)) * lerp(0.55, 1.45, k))); burst--;
+	const double d = dist != 0 ? dist : 10, f = fear, k = mind->trig; if (arm == SHOTGUN) { shotT = (d < 8 ? rand(0.50, 0.85) : d < 14 ? rand(0.75, 1.5) : d < 20 ? rand(1.5, 3.0) : rand(3.2, 6.0)) * lerp(1.25, 0.85, k); burst = 0; return; } if (arm) { shotT = (d < 7 ? rand(1.3, 1.7) : rand(1.6, 3.0) * lerp(1.25, 0.85, k)); burst = 0; return; } if (at) { shotT = rand(0.3, 0.7); burst = 0; return; } if (burst <= 0) burst = std::max(1, (int)nearest((d < 6 ? rand(3, 7) : d < 14 ? rand(2, 4.4 + f * 2) : rand(1, 2.5 + f * 2)) * lerp(0.55, 1.45, k))); burst--;
 	shotT = burst > 0 ? (d < 6 ? rand(0.14, 0.24) : d < 14 ? rand(0.19, 0.36) : rand(0.32, 0.6)) : (d < 6 ? rand(0.3, 0.7) : rand(0.6, 1.6)) * lerp(1.45, 0.65, k);
 }
 /** A word to the others. Ours is on the radio, theirs is shouted across the building. */
@@ -109,7 +109,7 @@ void Soldier::call(const char* what) {
 	const double now = g.time; const int s = m.side(*this); if (now < callT || now < m.callT[s] || m.phase != Match::LIVE) return; callT = now + rand(7, 12); m.callT[s] = now + rand(2.6, 4.5);
 	if (now < m.talk[s]) return; m.talk[s] = now + 2.2; g.say(this, what);
 }
-void Soldier::reload() { if (rl > 0) return; Body::reload(); if (target || alertT > 4) call(life && arm ? "rload" : "load"); if (life && (target || alertT > 4)) m.co->loading(*this, rl); }
+void Soldier::reload() { if (rl > 0) return; Body::reload(); if (target || alertT > 4) call(life && arm == RIFLE ? "rload" : "load"); if (life && (target || alertT > 4) && rl > 0) m.co->loading(*this, arm == SHOTGUN ? rl * toLoad() : rl); }
 
 /** Someone is, or was just, in front of us. */
 Will Soldier::fight(double dt) {

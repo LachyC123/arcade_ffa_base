@@ -34,7 +34,8 @@ void Match::start() {
 		}
 	}
 	// The calmest of a side carries the rifle, most of the time, keeps further back with it and takes their time.
-	if (o.rifles) for (int s = 0; s < 2; s++) { Soldier* best = nullptr; double bk = 1e9; for (auto& b : bots) if (side(*b) == s) { const double k = b->mind->push - b->mind->care * 0.4 + rand(0, 0.35); if (k < bk) { bk = k; best = b.get(); } } if (best && chance(0.88)) { best->issue(); Mind& M = *best->mind; M.push *= 0.45; M.care = std::min(1.0, M.care + 0.2); M.trig *= 0.7; best->skill = std::min(1.15, best->skill + 0.12); } }
+	if (o.rifles) for (int s = 0; s < 2; s++) { Soldier* best = nullptr; double bk = 1e9; for (auto& b : bots) if (side(*b) == s) { const double k = b->mind->push - b->mind->care * 0.4 + rand(0, 0.35); if (k < bk) { bk = k; best = b.get(); } } if (best && chance(0.88)) { best->issue(); Mind& M = *best->mind; M.push *= 0.45; M.care = std::min(1.0, M.care + 0.2); M.trig *= 0.7; best->skill = std::min(1.15, best->skill + 0.12); }
+		/* and whoever would rather be the first through the door has the shotgun */ Soldier* bold = nullptr; double bp = -1e9; for (auto& b : bots) if (side(*b) == s && !b->arm) { const double k = b->mind->push - b->mind->care * 0.3 + rand(0, 0.30); if (k > bp) { bp = k; bold = b.get(); } } if (bold && chance(0.85)) { bold->issue(SHOTGUN); Mind& M = *bold->mind; M.push = std::min(1.0, M.push * 1.2 + 0.12); M.trig = std::min(1.0, M.trig + 0.1); } }
 	if (co) { co->clear(); for (auto& b : bots) { b->life = std::make_shared<Life>(*b, *this); b->life->place(home(1 - side(*b))); } }
 	// The last one lines up behind a friend, a hand's reach away, and goes with them.
 	for (int s = 0; s < 2; s++) {

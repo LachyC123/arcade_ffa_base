@@ -23,7 +23,7 @@ void Life::drill(double dt, Will& w) {
 	if (pied) { me.way.reset(); pied = false; } rearW -= dt; giveW -= dt; pieW -= dt; if (m.phase != Match::LIVE || me.haul || me.shut || me.scram || me.phys || cov.who || me.working()) { scan.t = -1; rearT = pieT = 0; return; } if (me.target) { scan.t = -1; rearT = pieT = 0; ground(); return; }
 	if (scan.t >= 0) {
 		scan.t += dt; const double u = scan.t / scan.dur; if (u < 1) {
-			const double y0 = toward(me.pos, scan.at); double y = y0 + (u < 0.30 ? 0 : u < 0.58 ? scan.side * 0.95 : u < 0.86 ? scan.side * -1.0 : 0); if (room(y) < 1.3) y = y0; w.want = 0; w.aim = w.looks = true; w.look = out(me.pos, y); me.low = damp(me.low, 0.35, 4, dt); if (u > 0.86 && !scan.did) { scan.did = true; if (me.left() < (me.arm ? 3 : 7) && me.rl <= 0) me.reload(); } return; }
+			const double y0 = toward(me.pos, scan.at); double y = y0 + (u < 0.30 ? 0 : u < 0.58 ? scan.side * 0.95 : u < 0.86 ? scan.side * -1.0 : 0); if (room(y) < 1.3) y = y0; w.want = 0; w.aim = w.looks = true; w.look = out(me.pos, y); me.low = damp(me.low, 0.35, 4, dt); if (u > 0.86 && !scan.did) { scan.did = true; if (me.left() < (me.arm == SHOTGUN ? pump::TUBE + 1 : me.arm ? 3 : 7) && me.rl <= 0) me.reload(); } return; }
 		scan.t = -1;
 	}
 	const auto& L = me.path; if (!me.goal || L.empty() || w.want < 0.2 || w.want > 2.2) { rearT = pieT = 0; return; } const size_t i = std::min(me.pi, L.size() - 1); const V3 n = L[i]; const double d = flat(n, me.pos); V3 dir = (n - me.pos).setY(0); if (dir.len2() < 1e-4) return; dir.norm();

@@ -30,8 +30,9 @@ void Life::lamps(double dt) {
 /** The rifle is no good in a doorway. Out with the pistol while there is no time to load, and back to the rifle when it is quiet. */
 void Life::guns(double dt) {
 	(void)dt; if (me.swapT >= 0 || !(me.arm || me.slung) || me.haul || me.shut) return;
-	if (me.arm) { if (me.target && me.seen && me.kept > 0 && ((me.dist < 3.6 && !me.working() && g.time - me.shotAt > 0.2 && chance(dt * 2.2)) || (me.dist < 13 && me.rl > 0))) { if (me.rl > 0 ? me.ditch() : me.change(0)) m.count("pistol"); } }
-	else if (!me.target && me.lost > 4.5 && me.alertT < 5 && !me.gest && !me.working() && me.speed < 2 && me.change(1)) m.count("rifle");
+	if (me.arm == SHOTGUN) { /* close is where it belongs. Empty, with somebody there, or too far for buckshot: the pistol */ if (me.target && me.seen && me.kept > 0 && ((me.dist < 14 && me.rl > 0 && me.mag <= 0) || (me.dist > 24 && !me.working() && me.rl <= 0 && chance(dt * 0.5)))) { if (me.rl > 0 ? me.ditch() : me.change(0)) m.count("pistol"); } }
+	else if (me.arm) { if (me.target && me.seen && me.kept > 0 && ((me.dist < 3.6 && !me.working() && g.time - me.shotAt > 0.2 && chance(dt * 2.2)) || (me.dist < 13 && me.rl > 0))) { if (me.rl > 0 ? me.ditch() : me.change(0)) m.count("pistol"); } }
+	else if (!me.target && me.lost > 4.5 && me.alertT < 5 && !me.gest && !me.working() && me.speed < 2 && me.change(me.big)) m.count("rifle");
 	else if (me.mag <= 0 && !me.target && me.rl <= 0) me.reload();
 }
 /** Someone who has a lamp shone in the face puts a hand up, or shoots a good deal worse. */
