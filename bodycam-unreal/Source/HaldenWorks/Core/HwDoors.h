@@ -67,6 +67,12 @@ public:
 		for (int i = 0; i < 7; i++) { V3 v = d * rand(0.8, 5); v.add(V3{rand(-0.9, 0.9), rand(-0.7, 0.9), rand(-0.9, 0.9)}); g.fx.puff(e.with(n, -0.015), v, {.size = rand(0.02, 0.05), .grow = rand(0.2, 0.6), .life = rand(0.35, 1.1), .a = rand(0.12, 0.3), .c = {0.42, 0.44, 0.40}, .drag = 5}); }
 		for (int i = 0; i < 4; i++) { V3 v = d * rand(1, 5); v.add(V3{rand(-1.2, 1.2), rand(-0.4, 1.4), rand(-1.2, 1.2)}); g.fx.bit(e.with(n, -0.02), v, 24, rand(0.25, 0.6)); } if (!L.shut) L.om += -s.side * L.S * rand(0.28, 0.42) * s.u;
 	}
+	/** One pellet of a load. The first through a leaf is heard and seen; the rest leave their holes and add their push. */
+	void pepper(const Through& s, const V3& d, const V3& cam, double share, bool next) {
+		Leaf& L = *s.L; V3 n, p = point(L, s.u, s.h, s.side, &n), e = point(L, s.u2, s.h2, -s.side); g.fx.doorHole(L.id, s.u, s.h, s.side, rand(0.034, 0.044), rand(6.28), true); g.fx.doorHole(L.id, s.u2, s.h2, -s.side, rand(0.042, 0.062), rand(6.28), true); if (!L.shut) L.om += -s.side * L.S * rand(0.28, 0.42) * share * s.u;
+		for (int i = 0; i < 2; i++) { V3 v = d * rand(1, 6); v.add(V3{rand(-1.0, 1.0), rand(-0.7, 1.0), rand(-1.0, 1.0)}); g.fx.puff(e.with(n, -0.015), v, {.size = rand(0.02, 0.05), .grow = rand(0.2, 0.6), .life = rand(0.35, 1.1), .a = rand(0.12, 0.3), .c = {0.42, 0.44, 0.40}, .drag = 5}); } { V3 v = d * rand(1, 5); v.add(V3{rand(-1.2, 1.2), rand(-0.4, 1.4), rand(-1.2, 1.2)}); g.fx.bit(e.with(n, -0.02), v, 24, rand(0.25, 0.6)); } if (next) return;
+		Hit h; h.yes = h.loose = true; h.p = p; h.n = n; h.surface = "steel"; g.fx.impact(h, d, &cam); g.audio.play("hollow", {.gain = 1.5, .pos = p, .wet = 0.9, .rate = rand(0.46, 0.56), .carry = 1.4}); g.audio.play("metalhit", {.gain = 0.9, .pos = p, .wet = 0.9, .delay = 0.006, .rate = 0.82}); if (!L.shut) g.audio.play("doorcreak", {.gain = 0.4 * L.voice, .pos = p, .wet = 0.5, .delay = 0.05, .rate = 1.2});
+	}
 	/** An explosion throws them open, away from it. */
 	void blast(const V3& p) { for (auto& q : all) { Leaf& L = *q; V3 n, a = point(L, L.w / 2, 1.1, 1, &n), b = a - p; double l = b.len(); if (l > 12) continue; if (L.shut) unlatch(L, true); double s = sign(b.dot(n)); L.om += (s != 0 ? s : 1) * L.S * std::min(9.0, 26 / (0.8 + l)); L.by = nullptr; dust(L, 1); } }
 	// ------------------------------------------------------------------ on its own

@@ -14,7 +14,8 @@ class Ragdoll {
 public:
 	V3 p[PTS], o[PTS], R[PTS]; double t = 0; bool done = false, live = false, lost = false, quick = false; Tow* held = nullptr; double cap = 11, linger = 0; bool hurt = false, sees = false; double held1 = 0; V3 see; /* held1: a hand lies on the chest, they stay down; hurt: badly wounded and here to stay for a while; see: the eyes, or the hand, of whoever has come to stand over them */ double late() const { return t - T - 0.75; } /** It stops here, or a breath from here. */ void end(double tail) { hurt = false; linger = std::max(0.02, std::min(linger, std::max(0.0, late()) + tail)); } Rig& rig; std::function<void(const V3&, double)> onLand;
 	Ragdoll(Rig& r, const World& world, const V3& vel, const Blow& h0, Audio& audio);
-	void fate(const char* kind); void brace(const Blow& hit); bool steady() const; void push(int i, const V3& dir, double k) { o[i].addK(dir, -k); }
+	/** A heavy blow to somebody who keeps their feet, or not: k in metres a second at the chest, buckle how far both knees give. */
+	void shove(const V3& dir, double k, double buckle1); void fate(const char* kind); void brace(const Blow& hit); bool steady() const; void push(int i, const V3& dir, double k) { o[i].addK(dir, -k); }
 	void impulse(const V3& point, const V3& dir, double power); void update(double dt); void pose(); void still0() { still = 0; done = false; }
 	/** Let go of: it settles again from where it is. */
 	void release() { held = nullptr; wedge = false; cap = t + 5; still = 0; }

@@ -66,7 +66,7 @@ Hit Loose::shot(const V3& o, const V3& dir, double far1) {
 	if (best.yes) best.p = o.with(dir, best.t); best.loose = true; return best;
 }
 /** A bullet through or into it. A light tin takes little of the bullet with it, a steel bottle takes all. */
-void Loose::strike(const Hit& h, const V3& dir) { Thing* q = find(h.thing); if (!q) return; Thing& x = *q; const double j = std::min(x.spec.thin ? 0.16 + x.m * 0.5 : 2.4, x.m * 5.5) * rand(0.75, 1.15); wake(x); x.impulse((dir * j).with(h.n, -j * 0.12) + V3(0, j * 0.16, 0), h.p); say(x, 2.4, 1.3); }
+void Loose::strike(const Hit& h, const V3& dir, double k) { Thing* q = find(h.thing); if (!q) return; Thing& x = *q; const double j = std::min(x.spec.thin ? 0.16 + x.m * 0.5 : 2.4, x.m * 5.5) * k * rand(0.75, 1.15); wake(x); x.impulse((dir * j).with(h.n, -j * 0.12) + V3(0, j * 0.16, 0), h.p); say(x, 2.4, 1.3); }
 void Loose::blast(const V3& p, double k) {
 	for (size_t i = 0; i < all.size(); i++) { Thing& x = *all[i]; V3 a = x.p - p; const double l = a.len(); if (l > 11 || (l > 2 && !g.world.clear(p, x.p))) continue; wake(x); a.div(l != 0 ? l : 1); a.y = std::abs(a.y) + 0.35; const double j = k * std::min(x.m * 9, 26 / (0.6 + l * l * 0.25)) * clamp(x.rad * 2.2, 0.3, 1.2); const V3 c = jitter(-1, 1, -1, 0.3, -1, 1); x.impulse(a.norm().mul(j), x.p + mulV(c, x.h)); }
 	panes.blast(p);

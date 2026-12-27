@@ -35,7 +35,7 @@ struct Person {
 };
 /** How a line is said. rank and radio at -1: as it usually is. */
 struct SayO { int rank = -1, radio = -1, sub = -1; double loud = 1, delay = 0; Person* set = nullptr; }; // set: it also comes out of the radio this one is wearing, and nobody there is listening
-struct Input { double moveX = 0, moveY = 0, lean = 0, lookX = 0, lookY = 0; bool sprint = false, walk = false, fire = false, aim = false, reload = false, check_ = false, torch = false, crouch = false, shout = false, use = false, board = false, next = false, other = false; int arm = -1; }; // arm: this gun, please; other: the one you are not holding
+struct Input { double moveX = 0, moveY = 0, lean = 0, lookX = 0, lookY = 0; bool sprint = false, walk = false, fire = false, aim = false, reload = false, check_ = false, torch = false, crouch = false, shout = false, use = false, board = false, next = false, other = false; int arm = -1, turn = 0; }; // arm: this gun, please; other: the one you held before; turn: with other, one gun further or one back
 class Game {
 public:
 	Host& host; Audio& audio; Fx& fx; World world; People people; Pipe pipe; Cam cam; double time = 0, distance = 0; int shots = 0; Player* me = nullptr; bool wounds = false, fluid = false; /* fluid: the motion captured steps, and bodies that follow through */ /* not everybody who goes down is dead */ Doors* doors = nullptr; std::vector<Person*> crowd; // everybody but you
@@ -47,6 +47,8 @@ public:
 	// ---- what the rules do with it
 	virtual void noise(const V3& p, double radius, const char* kind, Person* src) { (void)p; (void)radius; (void)kind; (void)src; }
 	virtual void bullet(const V3& o, const V3& d, Person& from) { (void)o; (void)d; (void)from; }
+	/** A shotgun's: nine at once, each on its own way. */
+	virtual void volley(const V3& o, const V3& d, Person& from) { bullet(o, d, from); }
 	/** Says a line; nobody at all is the dispatcher. Returns how long it takes, or 0 if nothing was said. */
 	virtual double say(Person* who, const std::vector<std::string>& keys, const SayO& o = {}) { (void)who; (void)keys; (void)o; return 0; }
 	double say(Person* who, const char* key, const SayO& o = {}) { return say(who, std::vector<std::string>{key}, o); }

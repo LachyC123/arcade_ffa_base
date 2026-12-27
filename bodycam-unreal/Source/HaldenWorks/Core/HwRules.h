@@ -55,7 +55,7 @@ public:
 	using Game::Game; using Game::say; ~Rules() override;
 	void open(const Match::Setup& s); void step(double dt, Input in);
 	void clearTimers() { timers.clear(); hud.captions.clear(); } void tidy(); void reboot(double k = 1) { pipe.fresh = true; pipe.glitch = k; if (k > 0) pipe.flash = std::max(pipe.flash, 0.5 * k); } void cut();
-	void noise(const V3& p, double radius, const char* kind, Person* src) override; void bullet(const V3& o, const V3& d, Person& from) override; void shout(); void callout();
+	void noise(const V3& p, double radius, const char* kind, Person* src) override; void bullet(const V3& o, const V3& d, Person& from) override; void volley(const V3& o, const V3& d, Person& from) override; void shout(); void callout();
 	double say(Person* who, const std::vector<std::string>& keys, const SayO& o = {}) override { return talk ? talk->say(who, keys, o) : 0; } bool talking(Person* who, int rank = 0) override { return talk && talk->busy(who, rank); } void cryOut(Person& who, bool leg) override { if (talk) talk->hit(who, leg); } void lastBreath(Person& who, bool head) override { if (talk) talk->fall(who, head); }
 	void caption(const std::string& who, const std::string& text, double dur) override { if (text.empty()) return; while (hud.captions.size() > 1) hud.captions.erase(hud.captions.begin()); hud.captions.push_back({who, text, time + dur}); }
 	std::vector<Person*> mates(Person& of) override { return match ? match->mates(of) : std::vector<Person*>(); } bool inMatch() const override { return !!match; } bool prep() const override { return match && match->phase == Match::PREP; } bool busy() const override { return match && match->busy.has_value(); } int round() const override { return match ? match->round : 0; }

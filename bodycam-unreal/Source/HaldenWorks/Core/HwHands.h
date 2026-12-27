@@ -1,7 +1,7 @@
 // Left-hand choreography (hands.js). Every action is a list of hand poses in gun space or body space with timing jitter,
 // so no two reloads look the same. Which list is used depends on how stressed the wearer is.
 #pragma once
-#include "HwRifle.h"
+#include "HwShotgun.h"
 namespace hw {
 struct Palm;
 enum Space { GUN, CAM, LENS }; // LENS moves with the picture, so fingers on the camera stay put in it while the world turns
@@ -9,7 +9,7 @@ struct Fingers { double c[4][3]; }; struct Thumb { double d[3][3]; };
 struct HandPose { Space space = GUN; V3 p, f, s; Hand h{}; double lift = 0; bool hasQ = false; Q4 q; HandPose& curl(const Fingers& c) { std::memcpy(h.curl, c.c, sizeof h.curl); return *this; } HandPose& thumb(const Thumb& t) { std::memcpy(h.thumb, t.d, sizeof h.thumb); return *this; } };
 struct HKey { double t; HandPose pose; bool in = false; }; struct Ev { double t; std::string name; };
 /** One thing a hand does. gun: how the gun is brought in, [x, y, z, pitch, yaw, roll]. body: what the chest does. cam: what the hand does to the camera. */
-struct Act { std::string name, kind, stage; double dur = 0; std::vector<HKey> keys; std::vector<Ev> events; std::vector<Key> gun, body, cam; bool reload = false, stay = false; Palm* palm = nullptr; bool on = false; int k = 0; double aim = 1; int stroke = -1, to = -1; }; // aim: how much of raised sights it leaves; stroke: which way it works the bolt; to: the gun it changes to
+struct Act { std::string name, kind, stage; double dur = 0; std::vector<HKey> keys; std::vector<Ev> events; std::vector<Key> gun, body, cam; bool reload = false, stay = false; Palm* palm = nullptr; bool on = false; int k = 0; double aim = 1; int stroke = -1, to = -1; std::vector<Key> slug; }; // aim: how much of raised sights it leaves; stroke: which way it works the bolt; to: the gun it changes to; slug: the way of a shell into the shotgun once the gun guides it, brass and direction
 /** Where a hand is right now, and how much of it is taken away from the gun. */
 struct HandAt { V3 p; Q4 q; double k = 0, lift = 0; Hand h{}; };
 
@@ -18,8 +18,8 @@ inline const Thumb TH_OPEN{{{0.55, 0.75, 0.25}, {0.7, 0.68, 0.1}, {0.8, 0.58, 0.
 /** From wrist position, knuckle direction and palm direction, left hand. */
 inline HandPose handPose(Space sp, const V3& p, const V3& f, V3 palm, const Fingers& c, const Thumb& t) { HandPose o; o.space = sp; o.p = p; o.f = normV(f); palm.addK(o.f, -palm.dot(o.f)).norm(); o.s = palm.cross(o.f).norm(); o.curl(c).thumb(t); return o; }
 struct Poses { HandPose grip, in, belt, slide, radio, clip, reach, flex, point, low; };
-/** Which gun you hold: 0 the pistol, 1 the rifle. The left hand starts from it and comes back to it. */
-inline int inHands = 0;
+/** Which gun you hold: 0 the pistol, 1 the rifle, 2 the shotgun, and how far that one's fore-end is drawn. The left hand starts from it and comes back to it. */
+inline int inHands = 0; inline double foreBack = 0;
 inline const Poses& POSE() {
 	static const Poses P = [] { Poses o; o.grip.p = OWN_GRIP[0].p; o.grip.f = normV(OWN_GRIP[0].f); o.grip.s = normV(OWN_GRIP[0].s); std::memcpy(o.grip.h.curl, CURL[0], sizeof o.grip.h.curl); std::memcpy(o.grip.h.thumb, THUMB[0], sizeof o.grip.h.thumb);
 		o.in = handPose(GUN, {-0.052, -0.150, -0.048}, {0.16, 0.92, 0.34}, {-0.55, 0.25, 0.79}, F_MAG, TH_MAG); // where the hand is when the magazine is seated
@@ -31,6 +31,7 @@ inline const Poses& POSE() {
 		o.point = handPose(CAM, {-0.150, -0.060, -0.390}, {0.12, 0.10, -0.98}, {0.75, -0.62, 0}, F_OPEN, TH_OPEN); o.low = handPose(CAM, {-0.23, -0.46, -0.20}, {0.1, -0.75, -0.65}, {0.95, 0, 0.1}, F_LOOSE, TH_OPEN); return o; }();
 	static const Poses R = [] { Poses o = P; o.grip.p = rifle::OWN[0].p; o.grip.f = normV(rifle::OWN[0].f); o.grip.s = normV(rifle::OWN[0].s); std::memcpy(o.grip.h.curl, rifle::CURL_L, sizeof o.grip.h.curl); std::memcpy(o.grip.h.thumb, rifle::THUMB_L, sizeof o.grip.h.thumb);
 		o.in.space = GUN; o.in.p = rifle::BOX.p; o.in.f = normV(rifle::BOX.f); o.in.s = normV(rifle::BOX.s); std::memcpy(o.in.h.curl, rifle::BOX.curl, sizeof o.in.h.curl); std::memcpy(o.in.h.thumb, rifle::BOX.thumb, sizeof o.in.h.thumb); return o; }(); // the box magazine lies in the palm, fingers up its far side
+	static Poses G = [] { Poses o = P; o.grip.p = pump::OWN[0].p; o.grip.f = normV(pump::OWN[0].f); o.grip.s = normV(pump::OWN[0].s); std::memcpy(o.grip.h.curl, pump::CURL_L, sizeof o.grip.h.curl); std::memcpy(o.grip.h.thumb, pump::THUMB_L, sizeof o.grip.h.thumb); return o; }(); if (inHands == SHOTGUN) { G.grip.p.x = pump::OWN[0].p.x - pump::TRAVEL * foreBack; return G; } // the hand stays on the fore-end, wherever that is
 	return inHands ? R : P;
 }
 inline HandPose off(HandPose b, double dx = 0, double dy = 0, double dz = 0) { b.p.add({dx, dy, dz}); return b; }
@@ -97,7 +98,48 @@ inline Act workBolt(int kind, double T, double ads) {
 	else A.gun = {{0, ZERO6}, {0.17 * T, low}, {0.30 * T, by(0, 0.05, -0.03, -0.12)}, {0.42 * T, by(0.022, 0.06, -0.04, -0.06)}, {0.64 * T, by(-0.014, -0.03, 0.02, -0.02)}, {0.77 * T, by(0, 0.01, -0.02, 0.09)}, {T, ZERO6}};
 	A.body = {{0, ZERO3}, {0.30 * T, {rand(-0.02, 0.01), -0.025 * k, 0.030 * k}}, {0.45 * T, {0.012, -0.040 * k, 0.018 * k}}, {0.68 * T, {-0.010, 0.012, -0.010}}, {T, ZERO3}}; return A;
 }
-/** One gun goes, the other comes: the pistol into the holster on the right hip, the rifle back over the shoulder on its sling. */
+/** The left hand with a shell in it, wherever that shell is in gun space. */
+inline HandPose onShell(const pump::Slug& s) { const rifle::Grasp g = pump::holding(s); HandPose o; o.p = g.p; o.f = g.f; o.s = g.s; std::memcpy(o.h.curl, g.curl, sizeof o.h.curl); std::memcpy(o.h.thumb, g.thumb, sizeof o.h.thumb); return o; }
+/** The shotgun's fore-end, worked by the left hand that is on it anyway. The butt stays in the shoulder; the whole gun jerks back with the hand, dips, and is thrown forward again. */
+inline Act workPump(int kind, double T, double ads) {
+	Act A; A.name = "bolt"; A.stroke = kind; A.dur = T; A.stay = true; const HandPose& G = POSE().grip; A.keys = {{0, G}, {T, G}}; A.aim = kind == rifle::PEEK ? 0 : kind == rifle::FULL ? 0.86 : 0.55; auto e = [&](double u, const char* n) { A.events.push_back({u * T, n}); }; const double a = lerp(1, 0.55, ads), k = rand(0.8, 1.2) * a, s = rand(-0.4, 1);
+	if (kind == rifle::FULL) { e(0.08, "pumpBack"); e(0.41, "pumpOut"); e(0.47, "pumpHome"); e(0.83, "pumpShut"); } else if (kind == rifle::OPEN) { e(0.17, "pumpBack"); e(0.69, "pumpOut"); } else if (kind == rifle::SHUT) { e(0.22, "pumpHome"); e(0.75, "pumpShut"); } else { e(0.22, "pumpEase"); e(0.42, "pumpPeek"); e(0.66, "pumpHome"); e(0.79, "pumpShut"); }
+	const D6 back{-0.006 * k, -0.012 * k, 0.026 * a, -0.050 * k, 0.026 * k * s, 0.060 * k}, fwd{0.004 * k, 0.004 * k, -0.020 * a, 0.026 * k, -0.018 * k * s, -0.030 * k};
+	if (kind == rifle::FULL) A.gun = {{0, ZERO6}, {0.10 * T, {0, 0.002, -0.004, 0.006, 0, 0}}, {0.40 * T, back}, {0.52 * T, back}, {0.83 * T, fwd}, {T, ZERO6}};
+	else if (kind == rifle::OPEN) { D6 look = back; look[1] += 0.030; look[3] += 0.12; look[4] += 0.05; look[5] += 0.22; A.gun = {{0, ZERO6}, {0.66 * T, back}, {T, look}}; } else if (kind == rifle::SHUT) A.gun = {{0, back}, {0.20 * T, back}, {0.75 * T, fwd}, {T, ZERO6}};
+	else { const double r = rand(-0.56, -0.40), y = rand(-0.40, -0.29), u = rand(0.055, 0.080); A.gun = {{0, ZERO6}, {0.24 * T, {-0.075, u, 0.010, 0.24, y, r}}, {0.40 * T, {-0.078, u + 0.004, 0.024, 0.22, y - 0.02, r}}, {0.66 * T, {-0.076, u + 0.002, 0.022, 0.20, y - 0.01, r}}, {0.80 * T, {-0.040, 0.030, 0.0, 0.10, y * 0.4, r * 0.4}}, {T, ZERO6}}; } // the port is on the right: the muzzle swings that way and the gun rolls until it looks up at whoever holds it
+	A.body = {{0, ZERO3}, {0.40 * T, {-0.016 * k, 0.020 * k, 0.016 * k}}, {0.83 * T, {0.012 * k, -0.014 * k, -0.010 * k}}, {T, ZERO3}}; return A;
+}
+/** How the shotgun is held while somebody feeds it: turned so that its belly and the shells on its side come to the left hand, muzzle a little up, eyes on the threat. */
+inline D6 feedTilt(double stress) { const double r = rnd(); return r < 0.45 - stress * 0.2 ? D6{rand(-0.045, -0.02), rand(0.050, 0.085), rand(-0.060, -0.020), rand(0.16, 0.30), rand(0.10, 0.22), rand(0.62, 0.86)} : r < 0.75 ? D6{rand(-0.03, 0.02), rand(0.0, 0.040), rand(-0.02, 0.035), rand(0.10, 0.26), rand(0.05, 0.18), rand(0.48, 0.74)} : D6{rand(-0.035, 0.01), rand(0.035, 0.075), rand(0.015, 0.060), rand(0.14, 0.30), rand(0.05, 0.20), rand(0.52, 0.80)}; }
+/** One shell after another into the tube: off the side of the gun while there are any, then from the belt. `n` of them, `side` left in the saddle. It can stop after any one of them. */
+inline Act loadTube(double stress, int n, int side) {
+	using pump::Slug; Act A; A.name = "reload"; A.reload = true; const Poses& P = POSE(); const double T = 1.10 - 0.42 * clamp(stress * 1.25, 0, 1); double t = 0; const bool steady = stress < 0.32, frantic = stress > 0.68; A.kind = steady ? "steady" : frantic ? "frantic" : "quick"; A.stage = "low"; auto j = [] { return rand(0.90, 1.12); };
+	auto key = [&](double dt, const HandPose& p) { t += dt * T * j(); A.keys.push_back({t, p, false}); return t; }; auto e = [&](double at, const char* s) { A.events.push_back({at, s}); }; auto way = [&](double at, const V3& p, const V3& a) { A.slug.push_back({at, {p.x, p.y, p.z, a.x, a.y, a.z}}); };
+	const D6 tilt = feedTilt(stress); A.gun = {{0, ZERO6}, {0.26 * T, tilt}}; A.body = {{0, ZERO3}, {0.26 * T, {rand(-0.05, -0.01), rand(0.02, 0.06), rand(-0.05, 0.01)}}}; key(0, P.grip); key(0.06, off(P.grip, -0.012, -0.030, -0.030, F_LOOSE));
+	for (int i = 0; i < n; i++) {
+		const bool near1 = side > 0; Slug s; HandPose got; // where it comes from
+		if (near1) { s = pump::saddle(--side); HandPose open = onShell(s); open.p.add({-0.004, 0.006, -0.026}); open.curl(F_LOOSE); key(i ? 0.17 : 0.20, open); key(0.07, onShell(s)); e(t, "shellOff"); s.p.add({-0.004, 0.058, -0.014}); key(0.11, onShell(s)); got = onShell(s); }
+		else { key(i ? 0.30 : 0.34, off(P.belt, 0, 0, 0, F_OPEN)); key(0.09, off(P.belt, 0.012, -0.018, 0.008, F_MAG)); e(t, "shellTake"); got = off(P.belt, 0.02, 0.03, -0.02); std::memcpy(got.h.curl, pump::SHELL.curl, sizeof got.h.curl); std::memcpy(got.h.thumb, pump::SHELL.thumb, sizeof got.h.thumb); key(0.08, got); }
+		if (frantic && chance(0.09)) { key(0.10, off(got, 0.02, -0.05, -0.01, F_OPEN)); e(t, "shellSlip"); continue; } // it was in the fingers a moment ago
+		const double u = rand(-0.008, 0.008), v = rand(-0.006, 0.006); Slug a{{0.108 + u, -0.030 + v, -0.010}, normV({0.93, 0.37, 0.03}), {0, -1, -0.30}}, b{{0.127, 0.016, -0.001}, normV({0.955, 0.295, 0}), {0, -1, -0.16}}; key(near1 ? 0.24 : 0.33, onShell(a));
+		if (chance(frantic ? 0.30 : 0.07)) { Slug c = b; c.p.add({rand(-0.010, 0.014), -0.006, rand(0.006, 0.013) * (chance(0.5) ? 1 : -1)}); key(0.08, onShell(c)); e(t, "shellMiss"); key(0.07, onShell(a)); }
+		key(0.12, onShell(b)); e(t, "shellGuide"); way(t, b.p, b.a); // nose against the ramp; from here the gun leads it, and only the thumb goes in with it
+		{ Slug c{{0.136, 0.044, 0}, normV({1, 0.05, 0}), {0, -1, -0.16}}; HandPose h = onShell(c); h.p.add({0.002, -0.014, -0.004}); key(0.07, h); way(t, c.p, c.a); } { HandPose h = onShell({{0.168, 0.0502, 0}, {1, 0, 0}, {0, -1, -0.16}}); h.p.add({0, -0.026, -0.006}); h.curl(F_LOOSE); key(0.13, h); way(t, {0.1995, 0.0502, 0}, {1, 0, 0}); e(t, "shellHome"); h.p.add({-0.022, -0.018, -0.010}); key(0.06, h); }
+		{ D6 v2 = tilt; for (size_t q = 0; q < 6; q++) v2[q] += rand(-1, 1) * (q > 2 ? 0.035 : 0.005); A.gun.push_back({t - 0.10 * T, v2}); }
+	}
+	A.gun.push_back({t + 0.04 * T, D6(A.gun.back().v)}); key(0.20, off(P.grip, -0.012, -0.024, -0.020, F_LOOSE)); key(0.09, P.grip); A.gun.push_back({t, ZERO6}); A.body.push_back({t, ZERO3}); A.dur = t; return A;
+}
+/** There is nothing in it at all: the first one goes straight in through the side, under the receiver and round to the right, and then the fore-end shuts behind it. */
+inline Act loadPort(double stress, int side) {
+	using pump::Slug; Act A; A.name = "reload"; A.reload = true; const Poses& P = POSE(); const double T = 1.06 - 0.40 * clamp(stress * 1.25, 0, 1); double t = 0; A.kind = stress > 0.68 ? "frantic" : "quick"; A.stage = "port"; auto j = [] { return rand(0.90, 1.12); };
+	auto key = [&](double dt, const HandPose& p) { t += dt * T * j(); A.keys.push_back({t, p, false}); return t; }; auto e = [&](double at, const char* s) { A.events.push_back({at, s}); }; auto way = [&](double at, const V3& p, const V3& a) { A.slug.push_back({at, {p.x, p.y, p.z, a.x, a.y, a.z}}); };
+	const D6 one{rand(-0.03, 0.01), rand(0.02, 0.06), rand(-0.03, 0.02), rand(0.08, 0.20), rand(0.05, 0.15), rand(0.20, 0.36)}; D6 two = one; two[0] = rand(-0.080, -0.055); two[1] = rand(0.060, 0.085); two[4] = rand(-0.28, -0.18); two[5] = rand(-0.48, -0.34); A.gun = {{0, ZERO6}, {0.24 * T, one}}; A.body = {{0, ZERO3}, {0.3 * T, {rand(-0.04, -0.01), rand(0.01, 0.05), 0.01}}}; key(0, P.grip); key(0.05, off(P.grip, -0.010, -0.030, -0.030, F_LOOSE)); HandPose got;
+	if (side > 0) { Slug s = pump::saddle(side - 1); HandPose open = onShell(s); open.p.add({-0.004, 0.006, -0.026}); open.curl(F_LOOSE); key(0.17, open); key(0.07, onShell(s)); e(t, "shellOff"); s.p.add({-0.004, 0.056, -0.016}); key(0.11, onShell(s)); } else { key(0.32, off(P.belt, 0, 0, 0, F_OPEN)); key(0.09, off(P.belt, 0.012, -0.018, 0.008, F_MAG)); e(t, "shellTake"); got = off(P.belt, 0.02, 0.03, -0.02); std::memcpy(got.h.curl, pump::SHELL.curl, sizeof got.h.curl); std::memcpy(got.h.thumb, pump::SHELL.thumb, sizeof got.h.thumb); key(0.08, got); }
+	key(side > 0 ? 0.20 : 0.30, onShell({{0.100, -0.060, 0.006}, normV({0.97, 0.22, 0}), {0, -1, 0.05}})); A.gun.push_back({t, two}); key(0.15, onShell({{0.112, 0.052, 0.050}, {1, 0, 0}, {0, -0.72, 0.69}})); key(0.10, onShell({{0.126, 0.080, 0.030}, {1, 0, 0}, {0, -0.55, 0.83}})); e(t, "shellGuide"); way(t, {0.126, 0.080, 0.030}, {1, 0, 0});
+	{ HandPose h = onShell({{0.127, 0.074, 0.016}, {1, 0, 0}, {0, -0.55, 0.83}}); h.curl(F_LOOSE); key(0.09, h); way(t, {0.1225, 0.050, 0.001}, normV({1, -0.02, 0})); e(t, "shellPort"); h.p.add({0.012, -0.060, 0.004}); key(0.09, h); } A.gun.push_back({t, two}); key(0.17, off(P.grip, -0.010, -0.034, 0.004, F_LOOSE)); key(0.08, P.grip); A.gun.push_back({t, ZERO6}); A.body.push_back({t, ZERO3}); A.dur = t; return A;
+}
+/** One gun goes, the other comes: the pistol into the holster on the right hip, a long one back over the shoulder on its sling. */
 inline Act putAway(int from, int to) {
 	Act A; A.name = "away"; A.to = to; A.aim = 0; A.dur = from ? 0.62 : 0.50; const double T = A.dur; const HandPose &G = POSE().grip, &L = POSE().low; A.keys = {{0, G}, {0.10, off(G, -0.01, -0.02, -0.03, F_LOOSE)}, {T, L}}; A.events = {{0.05, "strap"}, {T - 0.10, from ? "slung" : "holster"}, {T - 0.001, "change"}};
 	if (from) A.gun = {{0, ZERO6}, {0.24, {0.040, -0.045, 0.030, -0.22, 0.24, 0.20}}, {T, {0.190, -0.500, 0.130, -0.95, 0.42, 0.45}}}; else A.gun = {{0, ZERO6}, {0.20, {0.035, -0.055, 0.075, -0.38, -0.20, -0.14}}, {T, {0.130, -0.430, 0.210, -1.30, -0.32, -0.30}}};

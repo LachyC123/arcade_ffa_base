@@ -35,7 +35,7 @@ void Player::reset(const V3& at, double yaw0) {
 	// Recoil gets its own, much stiffer set: peak muzzle rise at ~50 ms, home by ~220 ms with a small dip below the target.
 	rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}}; knocks.clear(); blows.clear(); shk.p = {2600, 42}; shk.r = {2200, 38}; shk.z = {1500, 40}; heat = 0;
 	std::fill(trk, trk + 6, 0.f); std::fill(camOff, camOff + 6, 0.f); habitT = rand(0.5, 1.1); habitDone = false; std::fill(bod, bod + 3, 0.f); bal = {}; bal.t = 9; gun.locked = gun.jammed = jam = brass = false; gun.held = gun.slide = 0; gun.mag = true; held = false; showArms = true; setTorch(false, true);
-	arm = 0; wish = -1; kept = Kept(); rfl = rifle::Rifle(); opened = bLoad = false; boltT = still = 0; inHands = 0; hasMag = false; if (both && pick) rearm(1);
+	arm = 0; wish = last = -1; for (int i = 0; i < ARMS; i++) { kept[i] = Kept(); kept[i].ammo = make(i).full; kept[i].mags = make(i).spare; } rfl = rifle::Rifle(); sg = pump::Shotgun(); opened = bLoad = guided = wasAim = false; boltT = still = 0; inHands = 0; foreBack = 0; hasMag = false; if (both && pick) rearm(pick);
 }
 /** What a bullet along this line would do: the head sits just above the camera. */
 Struck Player::hitTest(const V3& o, const V3& d, double reach) const {
@@ -95,38 +95,38 @@ void Player::besideHand(double dt) {
 }
 void Player::damage(double n, const V3& from, const DamageO& o) {
 	if (dead) return; Audio& a = g.audio; Fx& fx = g.fx; std::string part = o.part; bool head = o.head; health = head ? 0 : health - n; headshot = head || o.blast; shock(0.4); pinned = 1; g.pipe.glitch = head ? 1 : 0.8;
-	V3 t = from - eye; lastHit = Blow(); lastHit.i = head ? 2 : part == "leg" ? 11 : chance(0.7) ? 1 : 0; lastHit.dir = normV({t.x, t.y * 0.4, t.z}) * -1; lastHit.power = o.blast ? 5.5 : head ? 2.1 : rand(1.8, 2.8); lastHit.head = head; lastHit.at = true; lastHit.point = {eye.x, eye.y + (head ? 0.2 : part == "leg" ? -0.75 : -0.12), eye.z}; if (!o.blast) fx.bloodHit(lastHit.point, lastHit.dir, {.head = head, .own = true});
+	V3 t = from - eye; lastHit = Blow(); lastHit.i = head ? 2 : part == "leg" ? 11 : chance(0.7) ? 1 : 0; lastHit.dir = normV({t.x, t.y * 0.4, t.z}) * -1; lastHit.power = o.blast ? 5.5 : (head ? 2.1 : rand(1.8, 2.8)) * (1 + (o.push - 1) * 1.3); lastHit.head = head; lastHit.at = true; lastHit.point = {eye.x, eye.y + (head ? 0.2 : part == "leg" ? -0.75 : -0.12), eye.z}; if (!o.blast) fx.bloodHit(lastHit.point, lastHit.dir, {.head = head, .own = true});
 	// Nothing is painted on the screen. The case takes the blow with the body: a thud through the shell, a torn
 	// moment of sound, the picture thrown away from where the shot came from, and dust off the vest.
 	bool plate = part == "plate"; a.play("flesh", {.gain = 1.2, .body = true}); a.knock(plate ? "plate" : "bump", 1.9, rand(0.85, 1)); a.knock("thump", 1.1, 0.9); a.knock("tick", 1.2, 1, 0.02); a.knock("creak", 1, rand(0.8, 1.1), 0.05); a.duck(0.18, 0.03); a.ring(plate || o.blast ? 0.75 : 0.55);
 	if (doing("beside")) abort(); if (!head) { if (health > 0) g.cryOut(*this, part == "leg"); wind = plate ? 1 : 0.6; gasp = plate ? rand(0.8, 1.2) : 0.45; }
 	for (int i = 0; i < 5; i++) { V3 at = eye.with(lastHit.dir, -0.32).setY(lastHit.point.y), v = lastHit.dir * -rand(0.3, 1.6); v.add(V3{rand(-0.4, 0.4), rand(0, 0.7), rand(-0.4, 0.4)}); fx.puff(at, v, {.size = rand(0.03, 0.07), .grow = rand(0.3, 0.6), .life = rand(0.35, 0.9), .a = rand(0.14, 0.3), .c = {0.42, 0.41, 0.38}, .drag = 5}); }
-	t = from - pos; double an = angDiff(std::atan2(-t.x, -t.z), yaw), side = std::sin(an), front = std::cos(an), hard = plate ? 1.25 : 1; // side: + when it came from the left
+	t = from - pos; double an = angDiff(std::atan2(-t.x, -t.z), yaw), side = std::sin(an), front = std::cos(an), hard = (plate ? 1.25 : 1) * (1 + (o.push - 1) * 0.8); // side: + when it came from the left
 	sp.r.kick(-side * 10 * hard + rand(-2, 2)); sp.yw.kick(-side * 5 * hard); sp.p.kick((front > 0 ? rand(3, 6) : rand(-7, -4)) * hard); sp.z.kick(front * 2.6 * hard); sp.x.kick(side * 2.4 * hard); shk.p.kick(rand(-6, 6)); shk.r.kick(rand(-6, 6)); gs.p.kick(rand(-6, 1)); gs.x.kick(side * 1.6); gs.r.kick(rand(-7, 7)); gs.y.kick(-0.9); { double r1 = rand(0.02, 0.09), r2 = rand(-0.03, 0.03); slip.r = clamp(slip.r - side * r1 + r2, -0.16, 0.16); } slip.p += rand(-0.05, 0.02); slip.y += rand(-0.05, 0.05);
 	if (part == "arm") { numb = 1; gs.p.kick(rand(-9, -5)); gs.yw.kick(side * rand(3, 6)); aimYaw -= side * rand(0.05, 0.14); aimPitch -= rand(0.02, 0.10); } else { numb = std::max(numb, 0.45); aimYaw -= side * rand(0.02, 0.07); aimPitch += rand(-0.05, 0.05); }
 	if (part == "leg") { limp = std::min(1.0, limp + 0.7); buckle = 1; kn.kick(1.5); } else if (plate) kn.kick(0.6);
-	vel.addK(t.setY(0).norm(), part == "leg" ? -0.9 : -1.7); if (act && act->reload && chance(0.6)) abort();
+	vel.addK(t.setY(0).norm(), (part == "leg" ? -0.9 : -1.7) * o.push); if (o.push > 1.3) { kn.kick(1.6 * o.push); wind = 1; gasp = std::max(gasp, 1.1); a.knock("thud", 1.3, 0.8); } if (act && act->reload && chance(0.6)) abort();
 	// Knocked off balance: the torso goes first, the feet have to catch up with it.
 	double k = rand(1.0, 1.7) * (1 + crouch * -0.35); bal.vx += side * k * 0.9 + rand(-0.4, 0.4); bal.vz += front * k; bal.t = 0; bal.n = 1 + (int)(rnd() * 3); ads *= 0.3;
 	if (health <= 0) { g.lastBreath(*this, head); die(); g.playerDown(o.by, head); }
 }
-void Player::die() { dead = true; deadT = 0; if (headshot) { g.pipe.glitch = 1.6; g.audio.ring(1.4); } act = nullptr; held = false; V3 v{rand(-0.6, 0.6), 0.6, rand(-0.6, 0.6)}; lostArm = arm; lostGun = g.host.drop(arm ? "rifle" : "gun", gunM, v); showArms = false; if (shell) shell->drop(*this, lastHit); }
+void Player::die() { dead = true; deadT = 0; if (headshot) { g.pipe.glitch = 1.6; g.audio.ring(1.4); } act = nullptr; held = false; V3 v{rand(-0.6, 0.6), 0.6, rand(-0.6, 0.6)}; lostArm = arm; lostGun = g.host.drop(make(arm).prop, gunM, v); showArms = false; if (shell) shell->drop(*this, lastHit); }
 
 // -------------------------------------------------------------- actions
-void Player::begin(Act a) { act = std::make_shared<Act>(std::move(a)); actT = 0; actE = 0; if (act->reload && magIn) kindLast = act->kind; }
+void Player::begin(Act a) { if (arm == SHOTGUN) { if (!a.gun.empty() && a.gun[0].t <= 0) a.gun[0].v = D6(trk, trk + 6); if (!a.body.empty() && a.body[0].t <= 0) a.body[0].v = {bod[0], bod[1], bod[2]}; } /* one movement runs into the next */ guided = false; act = std::make_shared<Act>(std::move(a)); actT = 0; actE = 0; if (act->reload && magIn) kindLast = act->kind; }
 /** Interrupted: whatever state the magazine is in stays that way. */
 void Player::abort() {
-	if (act && act->reload) g.audio.play("cloth", {.gain = 0.5}); gun.held = 0; lensFix = onCase = held = rfl.riding = false; if (magIn) (arm ? rfl.mag : gun.mag) = true; // a check that was cut short puts the magazine back
+	if (act && act->reload) g.audio.play("cloth", {.gain = 0.5}); gun.held = 0; lensFix = onCase = held = rfl.riding = false; if (magIn && arm != SHOTGUN) (arm ? rfl.mag : gun.mag) = true; // a check that was cut short puts the magazine back
 	HandPose from = handNow0(); double T = clamp(0.16 + from.p.dist(POSE().grip.p) * 0.5, 0.18, 0.34); // the further away, the longer it takes
 	Act a = regrip(); a.dur = T; a.keys = {{0, from}, {T, POSE().grip}}; a.events.clear(); a.gun = {{0, D6(trk, trk + 6)}, {T, ZERO6}}; begin(std::move(a));
 }
 void Player::reload() {
 	if (jam && !arm && !dead) { if (!act || (act->name != "jam" && act->name != "cuff")) { begin(clearJam(stress)); if (chance(0.75)) g.say(this, "jam", {.loud = sinceDanger < 6 ? 1 : 0.5}); } return; }
-	if (dead || (act && (act->reload || act->name == "cuff"))) return; if (act && (act->stroke >= 0 || act->to >= 0 || act->name == "draw")) { bLoad = arm || act->to > 0; return; } if (magIn && ammo >= full() && chambered) return check_();
+	if (dead || (act && (act->reload || act->name == "cuff"))) return; if (act && (act->stroke >= 0 || act->to >= 0 || act->name == "draw")) { bLoad = arm || act->to > 0; return; } if (arm == SHOTGUN) return fill(); if (magIn && ammo >= full() && chambered) return check_();
 	if (arm && !opened && !chambered && magIn && ammo > 0) return bolt(rifle::FULL);
 	if (mags <= 0) { g.say(this, "empty"); return; } begin(arm ? loadRifle(stress, !magIn) : makeReload(stress, gun.locked || !chambered, !magIn)); if (g.inMatch() && sinceDanger < 5 && chance(0.6)) for (Person* m : g.mates(*this)) if (m->pos.dist(pos) < 20) { g.say(this, "load", {.delay = 0.15}); break; }
 }
-void Player::check_() { if (jam && !arm) return reload(); if (act || dead) return; if (!arm) begin(magCheck()); else if (!opened) bolt(chambered ? rifle::PEEK : ammo > 0 && magIn ? rifle::FULL : rifle::OPEN); }
+void Player::check_() { if (jam && !arm) return reload(); if (act || dead) return; if (!arm) begin(magCheck()); else if (!opened) bolt(chambered ? rifle::PEEK : ammo > 0 && magIn ? rifle::FULL : rifle::OPEN); else if (arm == SHOTGUN) fill(); }
 void Player::event(const std::string& n) {
 	Audio& a = g.audio; if (boltEvent(n)) return;
 	if (n == "release") { a.play("magOut", CLOSE(0.75)); dropMag(false); magIn = false; ammo = 0; gun.mag = false; gs.y.kick(0.12); }
@@ -154,7 +154,7 @@ void Player::event(const std::string& n) {
 	else if (n == "rackShort" || n == "rackHome") { a.play("slide", CLOSE(0.68)); a.knock("bump", 0.35, 1.2); gun.held = 0; gs.p.kick(-1.4); gs.z.kick(-0.4); if (n == "rackHome") { jam = false; if (ammo > 0) { ammo--; chambered = true; } } }
 	else if (n == "radioKey") a.play("key", {.gain = 0.5, .wet = 0.04, .rate = rand(0.94, 1.04)}); else if (n == "radioEnd") a.play("key", {.gain = 0.3, .wet = 0.03, .rate = 0.88});
 }
-void Player::dropMag(bool fromHand) { V3 v = vel * 0.6; v.add(V3{rand(-0.15, 0.15), -0.7, rand(-0.15, 0.15)}); g.host.drop(arm ? "box" : "mag", fromHand ? heldM : gunM * (arm ? M4::comp(rifle::MAG_AT, Q4()) : magHome), v); }
+void Player::dropMag(bool fromHand) { V3 v = vel * 0.6; v.add(V3{rand(-0.15, 0.15), -0.7, rand(-0.15, 0.15)}); g.host.drop(make(arm).mag, fromHand ? heldM : gunM * (arm ? M4::comp(rifle::MAG_AT, Q4()) : magHome), v); }
 void Player::setTorch(bool on, bool quiet) { torch.on = on; if (!quiet) g.audio.play("click", {.gain = 0.8, .wet = 0.2}); }
 
 /** Steps the gun's own springs finely enough to land each blow of the slide where it belongs. */
@@ -171,7 +171,7 @@ void Player::fire() {
 	if (dead) return;
 	if (act) { if (act->reload && magIn && actT > act->dur - 0.32) return; if (act->name == "cuff" || act->to >= 0 || working() || (act->name == "draw" && actT < act->dur * 0.7)) return; if (act->name == "beside") {} else if (act->reload && chambered && !(arm ? opened : gun.locked)) abort(); else if (act->reload) return; else if (act->name != "regrip") abort(); }
 	if (ready > 0.75 || sprint > 0.5 || cool > 0) return; if (rest > 0.15) { pull = true; return; } // a lowered gun has to come up first
-	if (arm) return shoot();
+	if (arm) return arm == SHOTGUN ? boom() : shoot();
 	if (jam) { if (act) return; trig = 1; cool = 0.25; g.audio.play("click", {.gain = 0.8, .wet = 0.2}); gs.p.kick(-1.1); dry = rand(0.16, 0.34); return; } // the trigger goes dead, the hand still flinches
 	if (!chambered) { if (cool <= 0) { g.audio.play("dry", {.gain = 1, .wet = 0.2}); trig = 1; cool = 0.22; gs.p.kick(-0.7); } if (mags > 0 && !act) dry = 0.22; return; }
 	const bool last = !magIn || ammo == 0, stuck = !last && ammo > 0 && !nojam && (jamNext || (g.time - jamAt > 90 && rnd() < 0.003 + 0.008 * heat)); jamNext = false; if (last) chambered = false; else ammo--; gun.fire(last && magIn, stuck); if (stuck) { jam = true; chambered = false; ammo++; jamAt = g.time; brass = true; } if (last && !magIn) gun.locked = false;
@@ -192,14 +192,20 @@ void Player::fire() {
 // -------------------------------------------------------------- the rifle
 /** The other gun is in hand from here on, with whatever is left in it. */
 void Player::rearm(int to) {
-	if (to != arm) { std::swap(ammo, kept.ammo); std::swap(mags, kept.mags); std::swap(chambered, kept.chambered); std::swap(magIn, kept.magIn); } arm = inHands = to; pick = to; if (wish == to) wish = -1; hasMag = held = gripped = false; cool = dry = 0; boltT = 0.15; still = 0;
+	if (to != arm) { Kept& a = kept[arm]; a.ammo = ammo; a.mags = mags; a.chambered = chambered; a.magIn = magIn; a.opened = opened; const Kept& b = kept[to]; ammo = b.ammo; mags = b.mags; chambered = b.chambered; magIn = b.magIn; opened = b.opened; last = arm; } arm = inHands = to; foreBack = to == SHOTGUN ? sg.back : 0; pick = to; if (wish == to) wish = -1; hasMag = held = gripped = false; cool = dry = 0; boltT = 0.15; still = 0;
 	// A long gun with the butt in the shoulder comes back slower and carries the whole upper body with it.
-	if (arm) rc = {{112, 14.5}, {900, 48}, {260, 20}, {150, 14}, {170, 14}, {80, 12}}; else rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}};
+	if (arm == SHOTGUN) rc = {{104, 13.6}, {780, 43}, {235, 19}, {140, 13.4}, {155, 13.2}, {70, 11}}; else if (arm) rc = {{112, 14.5}, {900, 48}, {260, 20}, {150, 14}, {170, 14}, {80, 12}}; else rc = {{330, 28}, {520, 36}, {380, 31}, {330, 28}, {330, 28}, {210, 24}};
 }
-void Player::change(int to) { if (!both || dead || (to != 0 && to != 1)) return; wish = to == arm && !(act && act->to >= 0) ? -1 : to; bLoad = false; if (wish >= 0 && act && act->to < 0 && !working() && act->name != "cuff" && act->name != "draw" && act->name != "regrip") abort(); }
-void Player::bolt(int kind) { const double calm = lerp(1.12, 0.80, clamp(stress * 1.2, 0, 1)), T = (kind == rifle::OPEN ? 0.72 : kind == rifle::SHUT ? 0.74 : kind == rifle::PEEK ? 1.55 : 1) * calm * (1 + numb * 0.35) * rand(0.93, 1.09); begin(workBolt(kind, T, ads)); }
+void Player::change(int to) { if (!both || dead || to < 0 || to >= ARMS) return; wish = to == arm && !(act && act->to >= 0) ? -1 : to; bLoad = false; if (wish >= 0 && act && act->to < 0 && !working() && act->name != "cuff" && act->name != "draw" && act->name != "regrip") abort(); }
+void Player::bolt(int kind) {
+	if (arm == SHOTGUN) { const double calm = lerp(1.15, 0.78, clamp(stress * 1.2, 0, 1)), T = (kind == rifle::OPEN ? 0.34 : kind == rifle::SHUT ? 0.34 : kind == rifle::PEEK ? 1.30 : 0.50) * calm * (1 + numb * 0.45) * rand(0.92, 1.10); return begin(workPump(kind, T, ads)); }
+	const double calm = lerp(1.12, 0.80, clamp(stress * 1.2, 0, 1)), T = (kind == rifle::OPEN ? 0.72 : kind == rifle::SHUT ? 0.74 : kind == rifle::PEEK ? 1.55 : 1) * calm * (1 + numb * 0.35) * rand(0.93, 1.09); begin(workBolt(kind, T, ads)); }
 /** Its moving parts, one frame further. */
 void Player::feed(double dt) {
+	if (arm == SHOTGUN) {
+		pump::Shotgun& S = sg; S.trig = std::max(0.0, S.trig - dt * 7); if (act && act->stroke >= 0) S.back = pump::drawn(act->stroke, actT / act->dur); else S.back = damp(S.back, opened ? 1 : 0, 30, dt); S.live = chambered; S.w = gunM; foreBack = S.back;
+		const double up = S.riding ? smooth(clamp((1 - S.back) / 0.42, 0, 1)) * (1 - smooth(clamp((0.12 - S.back) / 0.12, 0, 1))) : held && guided && act && act->stage != "port" ? 1 : 0; S.lift = S.riding ? up : damp(S.lift, up, 22, dt); return; // the ramp: a shell pushes it up from below on its way into the tube, and rides up on it into the barrel
+	}
 	rifle::Rifle& R = rfl; R.trig = std::max(0.0, R.trig - dt * 7); if (act && act->stroke >= 0) { const auto W = rifle::work(act->stroke, actT / act->dur, rifle::OWN[1]); R.lift = W.lift; R.back = W.back; } else { const double to = opened ? 1 : 0; R.back = damp(R.back, to, 26, dt); R.lift = damp(R.lift, to, R.back > 0.03 && !opened ? 0 : 26, dt); }
 	R.cock = std::max(R.cock, R.lift); R.round = magIn && ammo > 0 && (R.riding || R.back > 0.35);
 }
@@ -217,8 +223,51 @@ void Player::shoot() {
 	clipP.kick(1.7 * F * pose0.loose); clipR.kick((side > 0 ? 1.2 : -1.2) * F * pose0.loose);
 	bal.vz += 0.30 * F; bal.vx += 0.07 * F; bal.t = std::min(bal.t, 0.04); climb += 0.052 * F; aimPitch += 0.052 * F; aimYaw -= side * 0.016 * F; heat = std::min(1.0, heat + 0.30); g.bullet(o, d, *this);
 }
+/** The shotgun goes off. Thirty-two grams of lead and as much again of powder, wad and gas leave at four hundred metres a second, and three and a half kilos of gun come back at almost five: thirty-eight joules, twice the
+ * rifle's. First the butt sinks into the shoulder. Then the shoulder goes with it, the trunk after the shoulder, and the barrel climbs past the ceiling lamps; the weight goes onto the back foot. The left hand does not wait until all that is over: it
+ * pulls the fore-end back while the gun is still coming down. */
+void Player::boom() {
+	Audio& u = g.audio; if (!chambered || opened) { if (opened || (!sg.hull && ammo == 0)) { u.play("sdry", {.gain = 0.9, .wet = 0.2}); trig = 1; cool = 0.3; gs.p.kick(-0.6); if (mags > 0 && !act) dry = 0.16; } else boltT = 0; return; } if (!sg.shut()) return;
+	chambered = false; sg.hull = true; sg.trig = 1; cool = 0.30; trig = 1; sinceShot = 0; string++; g.shots++; shock(0.08); contact = true; boltT = rand(0.17, 0.27) * lerp(1.2, 0.70, stress);
+	const Q4 q = Q4::rot(gunM); const V3 o = gunM * pump::MUZZLE; V3 d = normV(q * V3(1, 0, 0)); { const double a = rand(-0.0022, 0.0022), b = rand(-0.0022, 0.0022), c = rand(-0.0022, 0.0022); d = normV(d + V3(a, b, c)); }
+	const double lit = g.fx.boom(o, q, true); g.fx.wad(o, d, vel); const bool big = zone && (zone->name == "hall" || zone->name == "bay"); u.ownShotgun(big ? 1 : 0); u.ring(0.18); g.pipe.burn(lit, g.around(eye));
+	const double F = (1 + numb * 0.45) * (1 + stress * 0.20) * lerp(1.18, 0.95, ads) * lerp(1, 0.86, crouch) * lerp(1, 1.5, one) * rand(0.92, 1.10), side = rand(-0.45, 1);
+	knocks.push_back({0, 0.70 * F, lerp(5.3, 3.9, ads) * F, 0.05 * F, 0, side * 0.4 * F, 0.90 * F}); knocks.push_back({0.020, 3.05 * F, lerp(1.9, 1.2, ads) * F, 0.72 * F, -(0.35 + side * 0.80) * F, (0.6 + side * 1.0) * F, 0.95 * F}); knocks.push_back({0.19, -0.60 * F, -0.70 * F, -0.18 * F, side * 0.25 * F, -side * 0.5 * F, -0.32 * F});
+	{ const double r = rand(0.75, 1), s1 = chance(0.5) ? -1 : 1, r2 = rand(0.6, 1), s2 = chance(0.5) ? -1 : 1; blows.push_back({0.009, 0.5 * F, 0, 0, 0, 0, r * s1 * 5.6 * F, r2 * s2 * 5.8 * F, 0.80 * F}); }
+	blows.push_back({0.028, 3.1 * F, (-2.4 + rand(-0.5, 0.5)) * F, (1.2 + rand(-1.0, 1.0)) * F, 1.25 * F, -0.60 * F, rand(-2.2, 2.2) * F, rand(-2.2, 2.2) * F, 0.45 * F}); blows.push_back({0.23, -1.15 * F, 0.80 * F, -0.45 * F, -0.60 * F, 0.18 * F, 0, 0, 0});
+	clipP.kick(2.3 * F * pose0.loose); clipR.kick((side > 0 ? 1.6 : -1.6) * F * pose0.loose); bal.vz += 0.50 * F; bal.vx += 0.11 * F; bal.t = std::min(bal.t, 0.04); climb += 0.070 * F; aimPitch += 0.070 * F; aimYaw -= side * 0.022 * F; heat = std::min(1.0, heat + 0.34); g.volley(o, d, *this);
+}
+/** Loading it, in whatever state it is: one through the side when it stands open, and then one after the other from below. */
+void Player::fill() {
+	const int room = pump::TUBE - ammo; if (!chambered && !opened) { bLoad = mags > 0 && (room > 0 || ammo == 0); return bolt(ammo > 0 ? rifle::FULL : rifle::OPEN); } if (opened && sg.riding) { bLoad = room > 0; return bolt(rifle::SHUT); }
+	if (chambered && room <= 0) return check_(); if (mags <= 0) { g.say(this, "empty"); return; } const bool first = opened; bLoad = first && mags > 1; begin(first ? loadPort(stress, sg.side) : loadTube(stress, std::min(room, mags), sg.side));
+	if (g.inMatch() && sinceDanger < 5 && chance(0.4)) for (Person* m : g.mates(*this)) if (m->pos.dist(pos) < 20) { g.say(this, "load", {.delay = 0.15}); break; }
+}
+/** The same for the shotgun's movements. */
+bool Player::pumpEvent(const std::string& n) {
+	Audio& a = g.audio; const bool peek = act && act->stroke == rifle::PEEK; auto felt = [&](double p, double z, double r, double cam1) { gs.p.kick(p); gs.z.kick(z); gs.r.kick(r); sp.p.kick(cam1); sp.r.kick(-cam1 * 0.5); };
+	if (n == "pumpBack") { a.play("pumpBack", CLOSE(0.85)); a.knock("cloth", 0.4, 1.1); if (act && act->stroke == rifle::OPEN) opened = true; }
+	else if (n == "pumpOut") { // it stops dead against the end of its way, and what was in the chamber flies
+		a.knock("bump", 0.55, 0.9); felt(-1.1, 0.55, 0.7, 0.30); if (sg.hull) { sg.hull = false; const V3 out = gunQ * normV({-0.30, 0.42, 1}); g.fx.hull(gunM * pump::PORT, out * rand(1.7, 2.6), vel, gunQ); for (int i = 0; i < 4; i++) { const V3 v = out * rand(0.25, 0.9); g.fx.puff(gunM * pump::PORT, v, {.size = 0.022, .grow = rand(0.14, 0.32), .life = rand(0.6, 1.4), .a = rand(0.10, 0.20), .c = {0.74, 0.73, 0.71}, .drag = 4, .lift = 0.25, .glow = 0.004}); } }
+		if (ammo > 0 && act && act->stroke == rifle::FULL) sg.riding = true;
+	}
+	else if (n == "pumpHome") a.play("pumpHome", CLOSE(peek ? 0.5 : 0.9));
+	else if (n == "pumpShut") { a.knock("bump", peek ? 0.25 : 0.5, 1.1); if (!peek) felt(1.0, -0.50, -0.6, -0.26); opened = false; if (sg.riding) { sg.riding = false; if (act && act->stroke == rifle::FULL) ammo--; chambered = true; } }
+	else if (n == "pumpEase") a.play("pumpBack", CLOSE(0.40, 0.80));
+	else if (n == "pumpPeek") g.caption("", ammo >= pump::TUBE ? "One in the chamber, tube full" : ammo > 2 ? "One in the chamber, more than half left" : ammo > 0 ? "One in the chamber, almost empty" : "Last shell", 1.4);
+	else if (n == "shellOff") { a.play("loop", CLOSE(0.75)); held = true; hasMag = false; if (sg.side > 0) sg.side--; gs.x.kick(-0.10); gs.r.kick(0.35); }
+	else if (n == "shellTake") { a.play("cloth", CLOSE(0.55)); a.play("loop", CLOSE(0.35, 0.8)); held = true; hasMag = false; }
+	else if (n == "shellSlip") { const V3 v = vel * 0.6 + V3(rand(-0.3, 0.3), 0.2, rand(-0.3, 0.3)); g.host.drop("shell", heldM, v); held = guided = false; mags = std::max(0, mags - 1); g.say(this, "near", {.sub = 0, .loud = 0.4}); shock(0.03); }
+	else if (n == "shellMiss") { a.play("metal", CLOSE(0.08, 2.1)); a.play("shellPort", CLOSE(0.35, 1.15)); gs.y.kick(0.22); gs.r.kick(rand(-0.9, 0.9)); }
+	else if (n == "shellGuide") { guided = true; if (act && act->stage != "port") { a.play("shellIn", CLOSE(0.80)); gs.y.kick(0.20); gs.p.kick(0.30); } }
+	else if (n == "shellHome") { held = guided = false; ammo++; mags--; gs.x.kick(0.03); gs.z.kick(-0.16); gs.p.kick(0.45); a.knock("tick", 0.35, 1); }
+	else if (n == "shellPort") { a.play("shellPort", CLOSE(0.80)); held = guided = false; sg.riding = true; mags--; gs.y.kick(-0.14); }
+	else return false;
+	return true;
+}
 /** What the rifle's own movements do. False when it was not one of them. */
 bool Player::boltEvent(const std::string& n) {
+	if (arm == SHOTGUN && pumpEvent(n)) return true;
 	Audio& a = g.audio; const double k = act && act->stroke == rifle::PEEK ? 0.55 : 1; auto felt = [&](double p, double z, double r, double cam1) { gs.p.kick(p); gs.z.kick(z); gs.r.kick(r); sp.p.kick(cam1); sp.r.kick(-cam1 * 0.6); };
 	if (n == "boltUp") { a.play("boltUp", CLOSE(0.75 * k)); rfl.cock = 1; felt(0.5, 0, -0.9, 0.12); }
 	else if (n == "boltBack") {
@@ -254,7 +303,7 @@ void Player::footfall(double s, double F, bool run, bool quiet) {
 // -------------------------------------------------------------- per frame
 void Player::update(double dt, const Input& in0) {
 	Input in = in0;
-	inHands = arm; Audio& a = g.audio; cool = std::max(0.0, cool - dt); sinceShot += dt; sinceDanger += dt; if (sinceShot > 1.4) string = std::max(0.0, string - dt * 3);
+	inHands = arm; foreBack = arm == SHOTGUN ? sg.back : 0; Audio& a = g.audio; cool = std::max(0.0, cool - dt); sinceShot += dt; sinceDanger += dt; if (sinceShot > 1.4) string = std::max(0.0, string - dt * 3);
 	if (dead) return deathCam(dt); if (health < 99 && g.fx.on && (dripT -= dt) < 0) { dripT = rand(0.7, 2.6); double x = rand(-0.1, 0.1), z = rand(-0.1, 0.1); g.fx.fling({pos.x + x, 0.95, pos.z + z}, vel * 0.7, rand(0.0016, 0.003)); }
 	if (beside1) { // the view goes down to them, and the feet find the right distance by themselves
 		if (!doing("beside") || !beside1->rag) { beside1 = nullptr; wantCrouch = wasLow; } else { const V3 c = beside1->rag->p[CH]; const double k = actT < act->dur - 0.45 ? 1 - std::exp(-dt * (7 + 13 * stoop)) : 0, dx = c.x - eye.x, dz = c.z - eye.z, d = hypot2(c.x - pos.x, c.z - pos.z); if (d > 0.2) aimYaw += angDiff(std::atan2(-dx, -dz), aimYaw) * k; aimPitch += (std::atan2(c.y + 0.03 - eye.y, std::max(0.3, hypot2(dx, dz))) - aimPitch) * k; const V3 hd = beside1->rag->p[HD]; V3 ax = V3(hd.x - c.x, 0, hd.z - c.z).norm(), out(ax.z, 0, -ax.x); if (out.x * (pos.x - c.x) + out.z * (pos.z - c.z) < 0) out = out * -1;
@@ -346,14 +395,15 @@ void Player::actions(double dt, const Input& in, double) {
 	if (in.fire) { if (!fireHeld) fire(); fireHeld = true; } else fireHeld = false;
 	if (pull && rest <= 0.15) { pull = false; fire(); }
 	if (dry > 0 && (dry -= dt) <= 0) reload();
-	if (both && (in.arm >= 0 || in.other)) change(in.other ? 1 - (wish >= 0 ? wish : arm) : in.arm);
+	if (both && (in.arm >= 0 || in.other)) { const int now = wish >= 0 ? wish : arm; change(!in.other ? in.arm : in.turn ? (now + in.turn + ARMS) % ARMS : last >= 0 && last != now ? last : now ? 0 : 1); } /* there and back again, or one further round */
+	if (arm == SHOTGUN && act && act->reload && chambered && !opened && in.aim && !wasAim && !held) abort(); wasAim = in.aim; // five are enough when somebody comes round the corner
 	if (in.reload) reload(); if (in.check_) check_(); if (in.torch) setTorch(!torch.on); if (in.crouch) { wantCrouch = !wantCrouch; g.audio.play("cloth", {.gain = 0.5, .wet = 0.1}); }
 	if (act) {
 		actT += dt; auto now = act; while (actE < now->events.size() && now->events[actE].t <= actT) event(now->events[actE++].name);
 		if (act && actT >= act->dur) { act = nullptr; idleT = 0; }
 	} else if (wish >= 0 && wish != arm) begin(putAway(arm, wish));
-	else if (arm && !opened && !chambered && (rfl.brass || (magIn && ammo > 0)) && sprint < 0.5) { if ((boltT -= dt) <= 0) bolt(magIn && ammo > 0 ? rifle::FULL : rifle::OPEN); } // nobody has to be told to work it
-	else if (arm && opened && magIn && ammo > 0) bolt(rifle::SHUT);
+	else if (arm && !opened && !chambered && ((arm == SHOTGUN ? sg.hull : rfl.brass) || (magIn && ammo > 0)) && sprint < 0.5) { if ((boltT -= dt) <= 0) bolt(magIn && ammo > 0 ? rifle::FULL : rifle::OPEN); } // nobody has to be told to work it
+	else if (arm && opened && (arm == SHOTGUN ? sg.riding : magIn && ammo > 0)) bolt(rifle::SHUT);
 	else if (bLoad) { bLoad = false; reload(); }
 	else if (!in.fire) { // things a body does by itself
 		idleT += dt; bool prep = g.inMatch() && g.prep();
@@ -368,7 +418,7 @@ void Player::actions(double dt, const Input& in, double) {
 void Player::habit(bool first) {
 	habitT = rand(8, 17); bool close = false; for (Person* m : g.mates(*this)) if (m->pos.dist(pos) < 9 && world.clear(eye, m->eye)) { close = true; break; }
 	std::vector<std::pair<std::string, double>> L{{"adjustCamera", first ? (g.round() > 1 ? 0.4 : 9) : sinceFix > 45 ? 0.5 + (std::abs(slip.r) + std::abs(slip.p)) * 20 + g.pipe.smudge * 5 + g.fx.dirty * 3 : 0}, {"chamberCheck", chambered && magIn && !(arm ? opened : gun.locked) ? 1.5 : 0}, {"patPouch", 1.4}, {"flexHand", 1.2}, {"hitchVest", 1.6}, {"signal", close ? 1.7 : 0}}; L.erase(std::remove_if(L.begin(), L.end(), [&](auto& x) { return x.first == lastHabit; }), L.end());
-	double sum = 0; for (auto& x : L) sum += x.second; double r = rnd() * sum; std::string n = L[0].first; for (auto& x : L) if ((r -= x.second) < 0) { n = x.first; break; } lastHabit = n; begin(n == "adjustCamera" ? adjustCamera(slip.p, slip.r) : n == "chamberCheck" ? arm ? workBolt(rifle::PEEK, 1.9, 0) : chamberCheck() : n == "patPouch" ? patPouch() : n == "flexHand" ? flexHand() : n == "hitchVest" ? hitchVest() : signalHand()); if (chance(0.3)) g.later(rand(0.2, 1.2), [this] { if (!dead) g.audio.play("sniff", {.gain = 0.45, .wet = 0.05, .rate = rand(0.9, 1.1)}); });
+	double sum = 0; for (auto& x : L) sum += x.second; double r = rnd() * sum; std::string n = L[0].first; for (auto& x : L) if ((r -= x.second) < 0) { n = x.first; break; } lastHabit = n; begin(n == "adjustCamera" ? adjustCamera(slip.p, slip.r) : n == "chamberCheck" ? arm == SHOTGUN ? workPump(rifle::PEEK, rand(1.4, 1.8), 0) : arm ? workBolt(rifle::PEEK, 1.9, 0) : chamberCheck() : n == "patPouch" ? patPouch() : n == "flexHand" ? flexHand() : n == "hitchVest" ? hitchVest() : signalHand()); if (chance(0.3)) g.later(rand(0.2, 1.2), [this] { if (!dead) g.audio.play("sniff", {.gain = 0.45, .wet = 0.05, .rate = rand(0.9, 1.1)}); });
 }
 /** A short answer on the radio when a team-mate has said something and there is time for it. */
 void Player::copy() { if (act || dead || sinceDanger < 2 || ads > 0.1 || sprint > 0.1) return; begin(radioCall(0.7)); g.later(0.45, [this] { if (!dead) g.say(this, "copy"); }); }
@@ -376,14 +426,14 @@ void Player::copy() { if (act || dead || sinceDanger < 2 || ads > 0.1 || sprint 
 /** How far the stock can come back: the shoulder gives easily at first and then not at all. In the aim there are five centimetres between the eyepiece and the lens, and it must never use them up. */
 static double shove(double z, double a) { const double most = lerp(0.105, 0.036, a), free = most * 0.55; return z <= free ? z : free + (most - free) * (1 - std::exp(-(z - free) / (most - free))); }
 void Player::poseGun(double dt, double T, double load, double breathe, double ph) {
-	const double a = ads, s = sprint; Pose0 held0 = pose0; if (arm) { held0.hip = carry.hip; held0.ads = carry.ads; held0.chest = carry.chest; held0.elbow = carry.elbow; } const Pose0& P0 = held0; const double near0[3] = {arm ? carry.feel[0] : 0.72, arm ? carry.feel[1] : 0.55, arm ? carry.feel[2] : 0.38};
+	const double a = ads, s = sprint; Pose0 held0 = pose0; const Carry& carry = bearing(); const Make& kit = make(arm); if (arm) { held0.hip = carry.hip; held0.ads = carry.ads; held0.chest = carry.chest; held0.elbow = carry.elbow; } const Pose0& P0 = held0; const double near0[3] = {arm ? carry.feel[0] : 0.72, arm ? carry.feel[1] : 0.55, arm ? carry.feel[2] : 0.38};
 	// Wall proximity pulls the gun into a compressed ready.
 	aimDir = {-std::sin(aimYaw) * std::cos(aimPitch), std::sin(aimPitch), -std::cos(aimYaw) * std::cos(aimPitch)}; double block = 0; for (double d : near0) if (!world.clear(eye, eye.with(aimDir, d), 0.03)) block += 1.0 / 3; ready = damp(ready, block, 10, dt);
 	// Inertia: the gun trails a turn, then catches up.
 	if (!hadAim) { hadAim = true; lastAY = aimYaw; lastAP = aimPitch; } const double rY = angDiff(aimYaw, lastAY) / std::max(dt, 1e-3), rP = (aimPitch - lastAP) / std::max(dt, 1e-3); lastAY = aimYaw; lastAP = aimPitch;
 	const double k = lerp(1, 0.45, a); gs.yw.step(dt, clamp(-rY * 0.013, -0.11, 0.11) * k); gs.p.step(dt, clamp(-rP * 0.012, -0.08, 0.08) * k); gs.r.step(dt, clamp(rY * 0.016, -0.13, 0.13) * k - lean * 0.05); gs.x.step(dt, clamp(rY * 0.0035, -0.02, 0.02) * k); gs.y.step(dt, clamp(-rP * 0.003, -0.015, 0.015) * k); gs.z.step(dt);
 	if (act) track(act->gun, actT, trk); else for (float& t : trk) t = (float)damp(t, 0, 12, dt); const float* R = trk; one = damp(one, act && act->name != "regrip" && !act->stay ? 1 : 0, 10, dt);
-	still = damp(still, a > 0.8 && speed < 0.3 && sinceShot > 0.6 ? 1 : 0, a > 0.8 ? 0.9 : 6, dt); if (g.fluid) { /* anything solid under the fore-end or beside it takes the weight of the gun */ if ((propT -= dt) <= 0) { propT = 0.09; propW = 0; if (a > 0.6 && speed < 0.35 && !act) { const V3 f = gunM * V3(arm ? 0.50 : 0.05, arm ? 0.02 : -0.03, 0), rt(std::cos(yaw), 0, -std::sin(yaw)); if (world.clear(eye, f)) { if (!world.clear(f, f + V3(0, arm ? -0.22 : -0.19, 0))) propW = 1; else if (!world.clear(f, f.with(rt, 0.17)) || !world.clear(f, f.with(rt, -0.17))) propW = 0.7; } } } const bool was = prop > 0.4; prop = damp(prop, propW, propW > prop ? 5 : 10, dt); if (!was && prop > 0.4) { g.audio.knock("cloth", 0.5, 0.85); g.audio.knock("bump", 0.16, 1.3); gs.y.kick(-0.22); gs.r.kick(0.25); } } else prop = 0;
+	still = damp(still, a > 0.8 && speed < 0.3 && sinceShot > 0.6 ? 1 : 0, a > 0.8 ? 0.9 : 6, dt); if (g.fluid) { /* anything solid under the fore-end or beside it takes the weight of the gun */ if ((propT -= dt) <= 0) { propT = 0.09; propW = 0; if (a > 0.6 && speed < 0.35 && !act) { const V3 f = gunM * kit.fore, rt(std::cos(yaw), 0, -std::sin(yaw)); if (world.clear(eye, f)) { if (!world.clear(f, f + V3(0, arm ? -0.22 : -0.19, 0))) propW = 1; else if (!world.clear(f, f.with(rt, 0.17)) || !world.clear(f, f.with(rt, -0.17))) propW = 0.7; } } } const bool was = prop > 0.4; prop = damp(prop, propW, propW > prop ? 5 : 10, dt); if (!was && prop > 0.4) { g.audio.knock("cloth", 0.5, 0.85); g.audio.knock("bump", 0.16, 1.3); gs.y.kick(-0.22); gs.r.kick(0.25); } } else prop = 0;
 	const double steady = (arm ? lerp(0.62, 0.40, a) * lerp(1, 0.55, still) : 1) * (1 - prop * 0.55) * (1 - hush * 0.25); // three points of contact instead of two, and it settles when you give it time
 	const double w = clamp(speed / 2.1, 0, 1.7), sw = lerp(1.25, 0.72, a) * lerp(0.7, 1.7, load) * lerp(1, 0.75, crouch) * (1 + one * 0.9 + numb * 1.3 + wind * 0.6) * steady, trem = (0.0007 + 0.0026 * stress + 0.0030 * pinned + 0.0040 * numb) * lerp(1, 0.8, a) * (1 + one) * steady;
 	// Heartbeat shows in the sights as a small double tick.
@@ -402,28 +452,31 @@ void Player::poseGun(double dt, double T, double load, double breathe, double ph
 	yw += gs.yw.x + rc.yw.x + R[4] + (std::sin(slow * 1.05 + noise1(T * 0.17, 19) * 2) * 0.8 + noise1(T * 0.71, 14)) * fig + noise1(T * 9.3, 15) * trem + std::sin(ph) * 0.009 * w * sw;
 	ro += gs.r.x + rc.r.x + R[5] + noise1(T * 0.45, 16) * 0.014 * sw + std::sin(ph) * 0.016 * w; { const double h = lerp(0.85, 0.30, a) * (1 - s); x += hd[0] * h; y += hd[1] * h; z += hd[2] * h; yw += hd[3] * h * 0.5; pi += hd[4] * h * 0.5; ro -= hd[5] * h * 0.5; } // and so do the hands
 	// A muzzle that jumps tips the scope back towards the face. The head goes with the blow, so the eyepiece may come close but never reaches the lens.
-	if (arm && a > 0.4 && sinceShot < 0.4) { const double ez = z - rifle::EYE.x * std::cos(pi) + rifle::EYE.y * std::sin(pi), over = ez + 0.033; if (over > 0) z -= (over - 0.011 * (1 - std::exp(-over / 0.011))) * clamp((0.4 - sinceShot) / 0.12, 0, 1); }
+	if (arm && a > 0.4 && sinceShot < 0.4) { const V3& E = sightAt(); const double ez = z - E.x * std::cos(pi) + E.y * std::sin(pi), over = ez + 0.033; if (over > 0) z -= (over - 0.011 * (1 - std::exp(-over / 0.011))) * clamp((0.4 - sinceShot) / 0.12, 0, 1); }
 	// The gun swings about the shoulders with the free aim, a little less than it rotates. The bore converges on what the eye is looking at, then the disturbance is added.
 	const double fY = angDiff(aimYaw, yaw), fP = aimPitch - pitch, sg = lerp(0.72, 1, a); const V3 at = lensM * (Q4::yxz(fP * sg, fY * sg, 0) * V3(x, y, z)), dir = normV(lensP.with(aimDir, 14) - at);
 	gunQ = Q4::yxz(std::asin(clamp(dir.y, -1, 1)), std::atan2(-dir.x, -dir.z), -lean * 0.13) * Q4::yxz(pi, yw, -ro) * Q4::axis(UP, PI / 2); gunM = M4::comp(at, gunQ); trig = std::max(0.0, trig - dt * 8); if (arm) feed(dt); else { gun.update(dt); gun.round = brass; } gun.w = rfl.w = gunM;
 	// --- arms: shoulders sit behind and below the lens and follow the reach
 	const M4& M = gunM; const double by = yaw + fY * 0.45 - (arm ? carry.blade * (1 - s * 0.6) : 0); Bone& root = rig.root; root.q = Q4::yxz(-(pitch * 0.55 + fP * 0.3), by + PI, lean * 0.1);
 	root.p = eye + Q4::yxz(pitch * 0.55, by, 0) * (P0.chest + V3(0, rc.push.x * 0.25 + hu.x * 0.030, rc.push.x)) - root.q * V3(0, 1.428, 0); if (stoop > 0) root.p.addK(camQ * V3(-0.03, -0.10, 0.06), stoop); root.world();
-	if (doing("door")) doorHand(); else if (beside1 && doing("beside")) besideHand(dt); HandAt* hand = nullptr; if (act) { sampleAct(rig, *act, actT, frames(), hold); hasHold = true; hold.k = 1; hand = &hold; } else if (!gripped) rig.fingers(0, POSE().grip.h); gripped = !act;
+	if (doing("door")) doorHand(); else if (beside1 && doing("beside")) besideHand(dt); HandAt* hand = nullptr; if (arm == SHOTGUN && act && act->stroke >= 0) { rig.fingers(0, POSE().grip.h); gripped = false; hasHold = false; } else if (act) { sampleAct(rig, *act, actT, frames(), hold); hasHold = true; hold.k = 1; hand = &hold; } else if (!gripped) rig.fingers(0, POSE().grip.h); gripped = !act;
 	// Bring the shoulders forward if either hand would overreach.
-	const Hold* const own = arm ? rifle::OWN : OWN_GRIP; rifle::Work right1; Reach busy; if (arm) { right1 = rifle::work(act && act->stroke >= 0 ? act->stroke : 0, act && act->stroke >= 0 ? actT / act->dur : 0, own[1]); busy.p = M * right1.p; busy.q = rig.handQuat(1, gunQ * right1.f, gunQ * right1.s); busy.k = 1; }
+	const Hold own[2] = {arm == SHOTGUN ? hw::pump::front(kit.own[0], this->sg.back) : kit.own[0], kit.own[1]}; const double* const TRIG = arm == SHOTGUN ? hw::pump::TRIGGER : rifle::TRIGGER; rifle::Work right1; Reach busy; if (arm) { right1 = arm == SHOTGUN ? hw::pump::stock(own[1]) : rifle::work(act && act->stroke >= 0 ? act->stroke : 0, act && act->stroke >= 0 ? actT / act->dur : 0, own[1]); busy.p = M * right1.p; busy.q = rig.handQuat(1, gunQ * right1.f, gunQ * right1.s); busy.k = 1; }
 	{ double r = reach(1, arm ? busy.p : M * OWN_GRIP[1].p), l = hand ? reach(0, hand->p) * 0.8 : reach(0, M * own[0].p), need = std::max(r, l); if (need > 0) { root.p.addK(aimDir, need); root.world(); } }
-	finger = damp(finger, a > 0.4 || sinceShot < 1.2 ? 1 : 0, 12, dt); if (arm) { const double k1 = act && act->stroke >= 0 ? 0 : finger; for (int j = 0; j < 3; j++) right1.curl[0][j] = lerp(right1.curl[0][j], rifle::TRIGGER[j] + trig * 9, k1); rig.fingers(1, right1.curl, right1.thumb, lerp(10, 0, k1)); } else { double cur[4][3]; std::memcpy(cur, OWN_CURL_R, sizeof cur); for (int j = 0; j < 3; j++) cur[0][j] = lerp(OWN_CURL_R[0][j], OWN_TRIGGER[j] + trig * 9, finger); rig.fingers(1, cur, THUMB[1], lerp(OWN_SPLAY[0], OWN_SPLAY[1], finger)); }
+	finger = damp(finger, a > 0.4 || sinceShot < 1.2 ? 1 : 0, 12, dt); if (arm) { const double k1 = act && act->stroke >= 0 && (arm != SHOTGUN || act->stroke == rifle::PEEK) ? 0 : finger; for (int j = 0; j < 3; j++) right1.curl[0][j] = lerp(right1.curl[0][j], TRIG[j] + trig * 9, k1); rig.fingers(1, right1.curl, right1.thumb, lerp(kit.splay, arm == SHOTGUN ? hw::pump::SPLAY[1] : 0, k1)); } else { double cur[4][3]; std::memcpy(cur, OWN_CURL_R, sizeof cur); for (int j = 0; j < 3; j++) cur[0][j] = lerp(OWN_CURL_R[0][j], OWN_TRIGGER[j] + trig * 9, finger); rig.fingers(1, cur, THUMB[1], lerp(OWN_SPLAY[0], OWN_SPLAY[1], finger)); }
 	holdGun(rig, 1, M, camQ * P0.elbow, arm ? &busy : nullptr, own); { Reach r; if (hand) { r.p = hand->p; r.q = hand->q; r.k = 1; } holdGun(rig, 0, M, camQ * lerpV(arm ? carry.under : V3(-P0.elbow.x, P0.elbow.y, P0.elbow.z), {-1, 0.25, 0.35}, hand ? hand->lift : 0), hand ? &r : nullptr, own); } root.world();
-	if (held) { // the magazine is seated exactly when the hand reaches its `in` pose
+	if (held && arm == SHOTGUN) { // one shell: it lies in the fingers, until the gun takes it from them
+		if (guided && act && !act->slug.empty()) { double v[6]; track(act->slug, actT, v); heldM = gunM * M4::comp({v[0], v[1], v[2]}, Q4::between({1, 0, 0}, normV({v[3], v[4], v[5]}))); }
+		else { static const M4 IN = M4::comp(hw::pump::SHELL.p, rig.handQuat(0, normV(hw::pump::SHELL.f), normV(hw::pump::SHELL.s))).inv(); heldM = M4::comp(hand ? hand->p : rig.hand[0]->at(), hand ? hand->q : rig.hand[0]->worldQ()) * IN; }
+	} else if (held) { // the magazine is seated exactly when the hand reaches its `in` pose
 		if (!hasMag) { hasMag = true; V3 p; Q4 q; resolveHand(rig, POSE().in, Frames(), p, q); magLocal = M4::comp(p, q).inv() * (arm ? M4::comp(rifle::MAG_AT, Q4()) : magHome); } heldM = M4::comp(rig.hand[0]->at(), hand ? hand->q : rig.hand[0]->worldQ()) * magLocal;
 	}
-	if ((heat = std::max(0.0, heat - dt * 0.09)) > 0.12 && sinceShot > 0.12 && rnd() < dt * 16 * heat) g.fx.wisp(M * (arm ? rifle::MUZZLE : MUZZLE), heat);
-	torch.pos = M * (arm ? rifle::LAMP : V3(0.168, 0.0245, 0)); torch.dir = gunQ * V3(1, 0, 0); zone = world.zoneAt(pos, zone); // the torch rides the gun
+	if ((heat = std::max(0.0, heat - dt * 0.09)) > 0.12 && sinceShot > 0.12 && rnd() < dt * 16 * heat) g.fx.wisp(M * kit.muzzle, heat);
+	torch.pos = M * kit.lamp; torch.dir = gunQ * V3(1, 0, 0); zone = world.zoneAt(pos, zone); // the torch rides the gun
 }
 /** Nobody is holding the camera any more. It stays clipped to the body and ends up however the body does. */
 void Player::deathCam(double dt) {
 	deadT += dt; if (shell) { shell->update(dt); shell->cam.follow(shell->body(), shell->isDown(), dt, g.cam); } sinceShot += dt; M4 M;
-	if (torch.on && lostGun >= 0 && g.host.where(lostGun, M)) { torch.pos = M * (lostArm ? rifle::LAMP : V3(0.168, 0.0245, 0)); torch.dir = Q4::rot(M) * V3(1, 0, 0); } // the light on the dropped pistol keeps burning
+	if (torch.on && lostGun >= 0 && g.host.where(lostGun, M)) { torch.pos = M * make(lostArm).lamp; torch.dir = Q4::rot(M) * V3(1, 0, 0); } // the light on the dropped pistol keeps burning
 }
 } // namespace hw

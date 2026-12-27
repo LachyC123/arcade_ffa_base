@@ -9,7 +9,9 @@ enum class Mood { IDLE, GUARD, ENGAGE, DOWN };
 enum class Ge { DOOR, GUARD, HURT, WALL, TAP, CHECK, GO, RADIO, CAM, HAUL, SHUT, HALT, POINT, PUSH, WRAP, WIPE, LID }; // the last six only in a match with `alive`: a raised fist, a finger, a hand on somebody's barrel, a bandage, a sleeve across the brow, a helmet pushed back up
 struct Gest { Ge what = Ge::GO; double t = 0, dur = 0, side = 0, shut = 0, gap = 0; const Palm* palm = nullptr; V3 p, n; Person* who = nullptr; bool off = false, hit = false, fist = false; };
 /** Where a bullet met a body: how far along, what it does, and which part. */
-struct Mark { bool yes = false; double t = 0, dmg = 0; int i = 1; bool head = false, limb = false; };
+struct Mark { bool yes = false; double t = 0, dmg = 0; int i = 1; bool head = false, limb = false, hard = false; }; // hard: the plate stopped it
+/** One ball of a shotgun's load in somebody: what it met, where, and which way it flew. */
+struct Pellet { Mark m; V3 at, d; };
 /** A bullet that has gone by: where, and where it came from. */
 struct Close { V3 p, from; bool wall = false; };
 /** What the legs, the eyes and the gun should do next. */
@@ -43,7 +45,7 @@ public:
 	bool change(int to); bool ditch(); V3 lampAt() const { return gunM * (arm ? rifle::LAMP : V3(0.168, 0.0245, 0)); }
 	/** This one carries the rifle today. */
 	void issue(); double punch() const override { return arm ? rifle::PUNCH : 1; } int left() const { return arm ? (int)std::lround(mag * 1.4) : mag; } bool working() const { return boltLen > 0; } void snipe(const V3* at);
-	void shoot(const V3* at = nullptr); Mark hitTest(const V3& o, const V3& d, double reach) const; void hit(const Mark& h, const V3& o, const V3& d, Person* from); void nurse(double dt, bool calm);
+	void shoot(const V3* at = nullptr); Mark hitTest(const V3& o, const V3& d, double reach) const; void hit(const Mark& h, const V3& o, const V3& d, Person* from); Mark pellet(const V3& o, const V3& d, double reach) const; void hit(const std::vector<Pellet>& in, Person* from); void nurse(double dt, bool calm);
 	/** Middle of the face, for the mosaic that keeps it private. */
 	V3 face() { V3 c = rig.head->at(); return rig.head->worldQ() * rig.R(*rig.head).q.inv() * V3(0, 0.075, 0.03) + c; }
 	bool busy(Ge a) const { return gest && !gest->off && gest->what == a; }

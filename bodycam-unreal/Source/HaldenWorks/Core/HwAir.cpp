@@ -12,7 +12,7 @@ Air::Air() {
 }
 
 Air::Bit& Air::spawn(Bit* pool, int n, int& i, const V3& p, const V3& v, double spin, double s) {
-	Bit& o = pool[i++ % n]; o.on = o.used = true; o.shell = o.big = false; o.p = p; o.v = v; { const double a = rand(-1, 1), b = rand(-1, 1), c = rand(-1, 1), d = rand(-1, 1); o.q = Q4(a, b, c, d).norm(); } o.w = jitter(-spin, spin, -spin, spin, -spin, spin); o.rest = o.hits = 0; o.s = s; return o;
+	Bit& o = pool[i++ % n]; o.on = o.used = true; o.shell = false; o.big = BRASS; o.p = p; o.v = v; { const double a = rand(-1, 1), b = rand(-1, 1), c = rand(-1, 1), d = rand(-1, 1); o.q = Q4(a, b, c, d).norm(); } o.w = jitter(-spin, spin, -spin, spin, -spin, spin); o.rest = o.hits = 0; o.s = s; return o;
 }
 Puff& Air::puff(const V3& p, const V3& v, const PuffO& o) {
 	Puff& f = puffs[pi++ % PUFFS]; f.life = f.max = o.life; f.size = o.size; f.grow = o.grow; f.a = o.a; f.drag = o.drag; f.lift = o.lift; f.rot = rand(6.28); f.rv = rand(-0.7, 0.7); f.seed = rnd(); f.p = p; f.v = v; f.tint = o.c; f.hot = false;
@@ -20,10 +20,14 @@ Puff& Air::puff(const V3& p, const V3& v, const PuffO& o) {
 }
 
 /** What a cartridge throws out of the barrel, next to the pistol's. */
-struct Air::Powder { double size, light, speed, reach, below; int gas, haze, shakes; };
+struct Air::Powder { double size, light, speed, reach, below; int gas, haze, shakes; double thick = 1; };
 double Air::muzzle(const V3& p, const Q4& q, bool own) { return burn(p, q, own, {1, 1, 1, 1, 1.1, 6, 1, 1}); }
 /** The rifle burns eight times as much. A long barrel eats most of the flame; what it cannot eat is air: a shove that lifts the dust two metres away, and a cloud that hangs in front of the shooter. */
 double Air::blaze(const V3& p, const Q4& q, bool own) { return burn(p, q, own, {1.32, 1.30, 1.55, 1.75, 1.8, 15, 4, 3}); }
+/** The shotgun: two grams of slow powder behind a wide open pipe. A round, dirty ball of fire rather than a star, and more smoke than anything else in the building: grey, with bits of burnt plastic in it, and it stays in front of the lens. */
+double Air::boom(const V3& p, const Q4& q, bool own) {
+	const double k = burn(p, q, own, {1.52, 1.42, 1.30, 1.70, 1.7, 19, 5, 3, 1.45}); const V3 dir = q * V3(1, 0, 0); for (int i = whole(rand(5, 12)); i > 0; i--) { V3 v = dir * rand(3, 11); v.add(jitter(-1.8, 1.8, -1.2, 2.2, -1.8, 1.8)); bit({p.with(dir, 0.05), v, 26, rand(0.10, 0.32)}); } return k;
+}
 double Air::burn(const V3& pos, const Q4& q, bool own, const Powder& w) {
 	const V3 dir = q * V3(1, 0, 0); if (g && pos.y < w.below) g->host.gust(pos.with(dir, 0.5 * w.reach), 1.1 * w.reach, 1.2 * w.speed);
 	// The burn lasts a millisecond or two, but a small sensor soaks it up for as long as its shutter is open.
@@ -37,8 +41,8 @@ double Air::burn(const V3& pos, const Q4& q, bool own, const Powder& w) {
 	}
 	double ahead = own ? 0.75 : 0.55; while (ahead > 0.1 && g && !g->world.clear(pos, pos.with(dir, ahead + 0.15))) ahead -= 0.2; lamp = pos.with(dir, std::max(0.03, ahead)); lampK = (own ? 19 : 15) * power * w.light; lt = 0.031; lit = true; burst = lamp; burstK = 0.32 * power * w.light;
 	// Gas: a fast jet, then a slow haze that hangs in the light.
-	for (int i = 0; i < w.gas; i++) { V3 v = dir * (rand(1.2, 6.5) * w.speed); v.add(jitter(-0.45, 0.45, -0.1, 0.5, -0.45, 0.45)); puff({pos, v, {.size = rand(0.03, 0.08), .grow = rand(0.34, 0.9), .life = rand(0.5, 1.6), .a = rand(0.05, 0.13), .c = {0.66, 0.65, 0.64}, .drag = 6, .lift = 0.16, .glow = 0.004}}); }
-	for (int i = 0; i < w.haze; i++) { const double a = rand(-0.1, 0.1), b = rand(-0.1, 0.1); puff({pos.with(dir, 0.25 + 0.28 * i), {a, 0.1, b}, {.size = 0.12, .grow = rand(0.9, 1.5), .life = rand(2.2, 3.8), .a = rand(0.018, 0.042), .c = {0.7, 0.69, 0.68}, .drag = 1.5, .lift = 0.05, .glow = 0.003}}); }
+	for (int i = 0; i < w.gas; i++) { V3 v = dir * (rand(1.2, 6.5) * w.speed); v.add(jitter(-0.45, 0.45, -0.1, 0.5, -0.45, 0.45)); puff({pos, v, {.size = rand(0.03, 0.08), .grow = rand(0.34, 0.9), .life = rand(0.5, 1.6), .a = rand(0.05, 0.13) * w.thick, .c = {0.66, 0.65, 0.64}, .drag = 6, .lift = 0.16, .glow = 0.004}}); }
+	for (int i = 0; i < w.haze; i++) { const double a = rand(-0.1, 0.1), b = rand(-0.1, 0.1); puff({pos.with(dir, 0.25 + 0.28 * i), {a, 0.1, b}, {.size = 0.12, .grow = rand(0.9, 1.5), .life = rand(2.2, 3.8), .a = rand(0.018, 0.042) * w.thick, .c = {0.7, 0.69, 0.68}, .drag = 1.5, .lift = 0.05, .glow = 0.003}}); }
 	bl = (bl + 1) % BLASTS; shoves[bl].p = pos; shoves[bl].t = 0; shoves[bl].d = dir; shoves[bl].k = rand(0.8, 1.15) * w.speed;
 	kickUp(pos, dir, w.reach); if (own) for (int i = 0; i < w.shakes; i++) shaken(pos); return power * (0.55 + 0.5 * big);
 }
@@ -62,7 +66,26 @@ void Air::shaken(const V3& pos) {
 void Air::wisp(const V3& p, double k) { const V3 v = jitter(-0.03, 0.03, 0.10, 0.22, -0.03, 0.03); puff({p, v, {.size = 0.012, .grow = rand(0.06, 0.14), .life = rand(0.6, 1.3), .a = 0.10 + 0.12 * k, .c = {0.85, 0.85, 0.88}, .drag = 0.8, .lift = 0.12, .glow = 0.01}}); }
 void Air::casing(const V3& p, const V3& dir, const V3& vel) { V3 v = dir * rand(1.7, 2.7); v.y += rand(0.9, 1.7); v.add(vel); spawn(shells, SHELLS, si, p, v, 34, 1).shell = true; }
 /** A case as long as a finger, out of the side when the bolt comes back. It turns over once or twice on the way down and rings like a small bell. */
-void Air::shell(const V3& p, const V3& go, const V3& vel, const Q4& q) { V3 v = go; v.add(vel); Bit& o = spawn(shells, SHELLS, si, p, v, 5, 1); o.shell = o.big = true; o.q = q; o.w.y -= rand(7, 15); }
+void Air::shell(const V3& p, const V3& go, const V3& vel, const Q4& q) { V3 v = go; v.add(vel); Bit& o = spawn(shells, SHELLS, si, p, v, 5, 1); o.shell = true; o.big = LARGE; o.q = q; o.w.y -= rand(7, 15); }
+/** A hull: thirteen grams of plastic with a brass foot. It tumbles end over end, smokes a little, and lands with a hollow tock. */
+void Air::hull(const V3& p, const V3& go, const V3& vel, const Q4& q) { V3 v = go; v.add(vel); Bit& o = spawn(shells, SHELLS, si, p, v, 6, 1); o.shell = true; o.big = HULL; o.q = q; o.w.add(q * V3(0, -rand(6, 14), rand(-9, 9))); }
+/** The cup the pellets sat in. It opens like a flower as soon as it is out and has no speed left after a dozen metres. */
+void Air::wad(const V3& p, const V3& dir, const V3& vel) { V3 v = dir * rand(20, 34); v.add(jitter(-1.2, 1.2, -0.6, 1.4, -1.2, 1.2)); v.add(vel); Bit& o = spawn(shells, SHELLS, si, p.with(dir, 0.3), v, 30, 1); o.shell = true; o.big = WAD; }
+/** One load in the building: a cluster of small holes, a cloud, and everything that was loose there on its way back across the room. Close enough together they tear one ragged crater. */
+void Air::pepper(const std::vector<Hit>& hits, const V3& dir, const V3* cam) {
+	if (hits.empty()) return; V3 mid; for (const Hit& h : hits) mid.add(h.p); mid.mul(1.0 / hits.size()); double wide = 0; for (const Hit& h : hits) wide += h.p.dist(mid); wide /= hits.size(); const bool tight = wide < 0.022 && hits.size() > 4; bool sung[2] = {}; int k = 0;
+	for (const Hit& hit : hits) {
+		const V3 n = hit.n, p = hit.p; const std::string& kind = hit.surface; const bool metal = any(kind, {"metal", "steel", "pipe", "rust", "beam", "iron", "cable", "prop", "shutter", "mach", "cab", "radi", "sheet", "plate", "frame", "fixture"}), wood = any(kind, {"wood", "skirt"}), red = !metal && any(kind, {"brick"}); const V3 c = metal ? V3(0.5, 0.46, 0.42) : wood ? V3(0.62, 0.50, 0.36) : red ? V3(0.74, 0.56, 0.47) : V3(0.72, 0.68, 0.61);
+		if (kind != "prop" && !hit.loose) { Hole& H = peas[peasN++ % PEAS]; H.on = true; H.door = -1; H.q = Q4::between(ZZ, n) * Q4::axis(ZZ, rand(6.28)); H.p = p.with(n, 0.002 + 0.0003 * (k % 4)); H.s = (metal ? rand(0.036, 0.050) : wood ? rand(0.040, 0.058) : rand(0.052, 0.092)) * (tight ? 1.35 : 1); H.in = metal ? 1 : wood ? 2 : red ? 3 : 0; }
+		if (metal) for (int i = whole(rand(3, 8)); i > 0; i--) { const double s = rand(1.5, 9); V3 v = (n * (s * 0.7)).addK(dir, -s * 0.15); v.add(jitter(-0.7, 0.7, -0.3, 0.8, -0.7, 0.7).mul(s)); Puff& o = puff({p.with(n, 0.01), v, {.size = rand(0.003, 0.007), .grow = 0, .life = rand(0.06, 0.36), .a = 0.9, .drag = 1.2, .lift = -9.8}}); o.c = {11, 5.2, 1.5}; o.hot = true; }
+		for (int i = 0; i < (metal ? 1 : 3); i++) { V3 v = n * rand(0.6, 7.5); v.addK(dir, rand(0, 1.6) * (1 + dir.dot(n))); v.add(jitter(-1, 1, -0.6, 1, -1, 1)); puff({p.with(n, 0.03), v, {.size = rand(0.03, 0.09), .grow = rand(0.4, 1.5), .life = rand(0.6, 2.8), .a = rand(0.18, 0.42), .c = c, .drag = 5.5, .lift = -0.10}}); }
+		for (int i = 0; i < (metal ? 1 : 4); i++) { V3 v = n * rand(0.8, 5.5); v.add(jitter(-1.9, 1.9, -0.4, 2.6, -1.9, 1.9)); bit({p.with(n, 0.02), v, 26, rand(0.3, tight ? 1.9 : 1.3)}); }
+		if (!metal && !wood && p.y > 1.2 && std::abs(n.y) < 0.5 && k % 3 == 0) for (int i = 0; i < 3; i++) { V3 v = jitter(-0.12, 0.12, -0.4, 0, -0.12, 0.12); v.addK(n, 0.1); puff({p.with(n, 0.04), v, {.size = rand(0.02, 0.05), .grow = rand(0.2, 0.5), .life = rand(0.9, 2.1), .a = rand(0.12, 0.28), .c = c, .drag = 1.2, .lift = -1.6}}); }
+		Audio& A = g->audio; if (!sung[metal]) { sung[metal] = true; A.play(metal ? "metalhit" : "concrete", {.gain = metal ? 0.9 : 1.15, .pos = p, .wet = 0.9, .rate = rand(0.80, 0.90), .carry = 1.2}); if (!metal && !wood) A.play("settle", {.gain = rand(0.35, 0.55), .pos = V3(p.x, 0.1, p.z), .wet = 0.5, .delay = rand(0.16, 0.34), .rate = rand(0.9, 1.1)}); } else if (k < 6) A.play(metal ? "metalhit" : "concrete", {.gain = rand(0.18, 0.34), .pos = p, .wet = 0.8, .delay = rand(0.002, 0.030), .rate = rand(1.05, 1.35)}); if (metal && chance(0.16)) A.play("rico", {.gain = 0.45, .pos = p, .wet = 0.9, .rate = rand(1.0, 1.25), .carry = 1.3}); k++;
+	}
+	if (!cam) return; const Hit& H = hits[0]; const double close = clamp(1 - cam->dist(mid) / 4.8, 0, 1); if (close <= 0) return; const V3 n = H.n, to = normV(*cam - mid); if (to.dot(n) < 0) return; // the same slap of dust over the camera that a bullet gives, and more of it
+	for (int i = 0; i < 6 + close * 13; i++) { V3 v = n * rand(0.8, 3.2); v.addK(to, rand(0.3, 4)); v.add(jitter(-1.8, 1.8, -0.4, 1, -1.8, 1.8)); puff({mid.with(n, 0.05), v, {.size = rand(0.04, 0.13), .grow = rand(0.5, 1.7), .life = rand(0.8, 2.8), .a = rand(0.10, 0.28), .c = {0.68, 0.64, 0.57}, .drag = 3.2, .lift = -0.08}}); } for (int i = 0; i < 4 + close * 12; i++) { V3 v = to * rand(1.5, 7); v.add(jitter(-1.6, 1.6, -0.2, 2.4, -1.6, 1.6)); bit({mid.with(n, 0.03), v, 26, rand(0.3, 1.4)}); } g->audio.play("chips", {.gain = 0.45 + close * 0.6, .pos = mid, .wet = 0.5, .delay = 0.04});
+}
 
 /** What a rifle does to a wall on top of that: a deeper hole, a fist of dust and pieces that fly across the room. */
 void Air::crush(const Hit& hit, const V3& dir) {
@@ -92,7 +115,7 @@ void Air::impact(const Hit& hit, const V3& dir, const V3* cam) {
 	for (int i = 0; i < 3 + close * 9; i++) { V3 v = to * rand(1.5, 6); v.add(jitter(-1.4, 1.4, -0.2, 2.2, -1.4, 1.4)); bit({p.with(n, 0.03), v, 26, rand(0.3, 1.3)}); }
 	if (!metal) A.play("chips", {.gain = 0.35 + close * 0.5, .pos = p, .wet = 0.5, .delay = 0.05});
 }
-void Air::doorHole(int door, double u, double h, int side, double size, double roll) { Hole& H = indoor[indoorN++ % INDOOR]; H.on = true; H.door = door; H.in = 1; H.p = {u, h, (double)side}; H.q = Q4::between(ZZ, {0, 0, (double)-side}) * Q4::axis(ZZ, roll); H.s = size; }
+void Air::doorHole(int door, double u, double h, int side, double size, double roll, bool small) { Hole& H = small ? peas[peasN++ % PEAS] : indoor[indoorN++ % INDOOR]; H.on = true; H.door = door; H.in = 1; H.p = {u, h, (double)side}; H.q = Q4::between(ZZ, {0, 0, (double)-side}) * Q4::axis(ZZ, roll); H.s = size; }
 
 /** A ring runs out over standing water. The oldest of eight makes room for it. */
 void Air::ripple(double x, double z, double k) { Ring* o = &rings[0]; for (Ring& r : rings) { if (r.t < 0) { o = &r; break; } if (r.t * 4 - r.k > o->t * 4 - o->k) o = &r; } *o = {x, -z, 0, k}; }
@@ -119,16 +142,18 @@ void Air::blast(const V3& p) {
 void Air::hitPuff(const V3& p, const V3& dir) { for (int i = 0; i < 4; i++) { V3 v = dir * rand(-0.6, 1.4); v.add(jitter(-0.4, 0.4, -0.1, 0.4, -0.4, 0.4)); puff({p, v, {.size = rand(0.03, 0.07), .grow = rand(0.25, 0.6), .life = rand(0.3, 0.8), .a = 0.4, .c = {0.45, 0.4, 0.38}, .drag = 5}}); } }
 void Air::scuff(const V3& p) { for (int i = 0; i < 2; i++) { const double a = rand(-0.05, 0.05), b = rand(-0.05, 0.05); const V3 v = jitter(-0.3, 0.3, 0.05, 0.25, -0.3, 0.3); puff({p + V3(a, 0.03, b), v, {.size = 0.08, .grow = 0.5, .life = rand(0.6, 1.3), .a = 0.12, .drag = 3}}); } }
 
+/** Brass rings, a hull knocks, and nobody hears a wad. */
+void Air::ring(const Bit& o, double hard, double k) { if (o.big == WAD) return; g->audio.play(o.big == HULL ? "hull" : o.big ? "casingBig" : "casing", {.gain = clamp(hard * k, 0.05, 0.6), .pos = o.p, .wet = 0.5}); }
 /** Chips and brass: tiny bodies that bounce and come to rest. */
 void Air::fly(Bit* pool, int n, double dt) {
 	for (int i = 0; i < n; i++) {
-		Bit& o = pool[i]; if (!o.on) continue; o.v.y -= 9.8 * dt; const double sp = o.v.len(), go = sp * dt; const Hit H = go > 0.004 && o.p.y > 0.02 ? ray(o.p, o.v * (1 / sp), go + 0.006) : Hit();
+		Bit& o = pool[i]; if (!o.on) continue; o.v.y -= 9.8 * dt; if (o.big == WAD) o.v.mul(std::exp(-dt * 0.22 * o.v.len())); const double sp = o.v.len(), go = sp * dt; const Hit H = go > 0.004 && o.p.y > 0.02 ? ray(o.p, o.v * (1 / sp), go + 0.006) : Hit();
 		if (H.yes && H.p.y > 0.02) { // a wall, a table, the side of a machine
-			const V3 N = H.n; const double hard = -o.v.dot(N); o.p = H.p.with(N, 0.007); if (o.shell && hard > 0.35 && o.hits++ < 5) g->audio.play(o.big ? "casingBig" : "casing", {.gain = clamp(hard * 0.2, 0.05, 0.6), .pos = o.p, .wet = 0.5}); o.v.addK(N, hard * (hard > 0.35 ? rand(1.3, 1.46) : 1)).mul(0.75); o.w.mul(0.6); if (N.y > 0.7 && o.v.len2() < 0.05 && ++o.rest > 3) o.on = false;
+			const V3 N = H.n; const double hard = -o.v.dot(N); o.p = H.p.with(N, 0.007); if (o.shell && hard > 0.35 && o.hits++ < 5) ring(o, hard, 0.2); o.v.addK(N, hard * (hard > 0.35 ? rand(1.3, 1.46) : 1)).mul(0.75); o.w.mul(0.6); if (N.y > 0.7 && o.v.len2() < 0.05 && ++o.rest > 3) o.on = false;
 		} else o.p.addK(o.v, dt);
 		const double a = o.w.len(); if (a > 0.01) o.q = Q4::axis(o.w * (1 / a), a * dt) * o.q;
 		if (o.p.y < 0.007) {
-			o.p.y = 0.007; const double hard = -o.v.y; if (o.shell && hard > 1.2 && g->world.wetAt(o.p) > 0.3) { ripple(o.p.x, o.p.z, 0.22); o.v = {}; } if (o.shell && hard > 0.35 && o.hits++ < 5) g->audio.play(o.big ? "casingBig" : "casing", {.gain = clamp(hard * 0.22, 0.05, 0.6), .pos = o.p, .wet = 0.5});
+			o.p.y = 0.007; const double hard = -o.v.y; if (o.shell && hard > 1.2 && g->world.wetAt(o.p) > 0.3) { ripple(o.p.x, o.p.z, 0.22); o.v = {}; } if (o.shell && hard > 0.35 && o.hits++ < 5) ring(o, hard, 0.22);
 			o.v.y = hard > 0.35 ? hard * rand(0.28, 0.45) : 0; o.v.x *= 0.62; o.v.z *= 0.62; o.w.mul(0.55); if (o.v.len2() < 0.01 && ++o.rest > 4) { o.on = false; const V3 x = o.q * V3(1, 0, 0); o.q = Q4::axis(UP, std::atan2(-x.z, x.x)); }
 		}
 	}

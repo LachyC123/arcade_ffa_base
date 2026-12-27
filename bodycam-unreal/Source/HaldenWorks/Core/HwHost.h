@@ -15,6 +15,8 @@ struct Audio {
 	virtual void farShot(const V3& p) { (void)p; }
 	/** The big one: a rifle, inside a building. Your own, or somebody else's. */
 	virtual void ownRifle(double room) { ownShot(room); } virtual void farRifle(const V3& p) { farShot(p); }
+	/** The shotgun: slower, deeper, and more of it. */
+	virtual void ownShotgun(double room) { ownRifle(room); } virtual void farShotgun(const V3& p) { farRifle(p); }
 	virtual void whiz(const V3& from, const V3& to, double close) { (void)from; (void)to; (void)close; }
 	virtual void bang(const V3& p, double d) { (void)p; (void)d; }
 	virtual void duck(double k, double wait) { (void)k; (void)wait; }
@@ -41,6 +43,10 @@ struct Fx {
 	virtual void casing(const V3& p, const V3& dir, const V3& vel) { (void)p; (void)dir; (void)vel; }
 	/** The same two for the rifle: far more powder, and a case as long as a finger. */
 	virtual double blaze(const V3& p, const Q4& q, bool own) { return muzzle(p, q, own); } virtual void shell(const V3& p, const V3& dir, const V3& vel, const Q4& q) { (void)q; casing(p, dir, vel); }
+	/** And for the shotgun: a ball of fire and a cloud, a hull of plastic and brass, and the wad that held the pellets together, which opens and falls down a few metres on. */
+	virtual double boom(const V3& p, const Q4& q, bool own) { return blaze(p, q, own); } virtual void hull(const V3& p, const V3& dir, const V3& vel, const Q4& q) { shell(p, dir, vel, q); } virtual void wad(const V3& p, const V3& dir, const V3& vel) { (void)p; (void)dir; (void)vel; }
+	/** Pellets in a wall: all of one load that met the building, together. `cam` as below. */
+	virtual void pepper(const std::vector<Hit>& hits, const V3& dir, const V3* cam = nullptr) { for (const Hit& h : hits) impact(h, dir, cam); }
 	/** `cam` is given when it was meant for the wearer: what comes off the wall then reaches the lens. */
 	virtual void impact(const Hit& h, const V3& dir, const V3* cam = nullptr) { (void)h; (void)dir; (void)cam; }
 	/** Right after it, when it was a rifle. */
@@ -49,7 +55,7 @@ struct Fx {
 	/** Between rounds. */
 	virtual void tidy() {}
 	/** A hole in a door: which one, and where on it. */
-	virtual void doorHole(int door, double u, double h, int side, double size, double roll) { (void)door; (void)u; (void)h; (void)side; (void)size; (void)roll; }
+	virtual void doorHole(int door, double u, double h, int side, double size, double roll, bool small = false) { (void)door; (void)u; (void)h; (void)side; (void)size; (void)roll; (void)small; }
 	// ---- blood
 	bool on = true; double dirty = 0; virtual void bloodHit(const V3& p, const V3& d, const Splat& s) { (void)p; (void)d; (void)s; } virtual void fling(const V3& p, const V3& v, double r) { (void)p; (void)v; (void)r; } virtual void wipe() {} virtual void wound(Person& who, const V3& p, const V3& d, const Splat& s) { (void)who; (void)p; (void)d; (void)s; } virtual void heal(Person& who) { (void)who; } virtual void tend(Person& who, double dt) { (void)who; (void)dt; } virtual void smear(Person& who) { (void)who; }
 	virtual V3 lightAt(const V3& p) { (void)p; return {0.05, 0.05, 0.05}; }
@@ -59,7 +65,8 @@ struct Host {
 	virtual Hit ray(const V3& o, const V3& d, double reach) { (void)o; (void)d; (void)reach; return Hit(); }
 	// ---- what lies about: cans, chairs, boxes, panes of glass, dropped guns and magazines
 	virtual Hit things(const V3& o, const V3& d, double far_) { (void)o; (void)d; (void)far_; return Hit(); }
-	virtual void strike(const Hit& h, const V3& d) { (void)h; (void)d; }
+	/** k: how much of a pistol bullet it was. */
+	virtual void strike(const Hit& h, const V3& d, double k = 1) { (void)h; (void)d; (void)k; }
 	/** A bullet has met the building itself, or something fixed to it. */
 	virtual void struck(const Hit& h, const V3& d) { (void)h; (void)d; }
 	virtual void panes(const V3& o, const V3& d, double far_) { (void)o; (void)d; (void)far_; }
@@ -68,7 +75,7 @@ struct Host {
 	/** Somebody falls over the furniture. */
 	virtual void fall(Ragdoll& r, double dt) { (void)r; (void)dt; }
 	virtual void blast(const V3& p) { (void)p; }
-	/** A gun or a magazine is let go of, and lies where it ends up. `what`: "gun" or "mag". */
+	/** A gun or a magazine is let go of, and lies where it ends up. `what`: "gun", "mag", "rifle", "box", "shotgun" or "shell". */
 	virtual int drop(const char* what, const M4& at, const V3& vel) { (void)what; (void)at; (void)vel; return -1; }
 	virtual bool where(int id, M4& at) { (void)id; (void)at; return false; }
 	/** Moving air close to the floor: a shot, a device going off. */

@@ -62,6 +62,15 @@ void Sound::farRifle(const V3& p) {
 	if (!s.count("rshot")) return farShot(p); const Heard h = hear(p); const double near_ = sat(1 - h.d / 28); Snd o = snd(0.92 + near_ * 0.14, 1.35, r(0.97, 1.03)); o.pos = p; o.carry = 2.0; put(h.vis && h.d < 5 ? "rshot" : h.d < 22 ? "rshotMid" : "rshotFar", o, &h, nullptr);
 	if (h.d > 9) { Snd e = snd(0.4, 1.5, r(0.84, 0.94), 0.16 + h.d / 200, 1300); e.pos = p; e.carry = 2.0; put("rshotFar", e, &h, nullptr); } desk.duck(1 - (0.18 + 0.56 * near_ * near_) * h.g, 0.08 + h.d / 343); if (h.d < 6) ring(0.25 * near_); if (shotNear) shotNear(p);
 }
+/** The shotgun: less of a crack and more of a door slammed inside your chest. The microphone needs a third of a second before it hears anything else, and the hall gives it back twice. */
+void Sound::ownShotgun(double big) {
+	if (!s.count("sshot")) return ownRifle(big); play("sshot", snd(1.95, 1.30, r(0.97, 1.02))); knock("thump", 2.0, r(0.60, 0.72)); knock("bump", 1.25, r(0.60, 0.74), 0.010); knock("thud", 0.8, r(0.8, 0.95), 0.022); knock("tick", 1.0, r(0.8, 0.95), 0.036); knock("cloth", 0.95, r(0.8, 1.0), 0.05); knock("creak", 0.6, r(0.85, 1.05), 0.07);
+	play("sshotFar", snd(0.26 + big * 0.20, 1.1, r(0.90, 0.97), 0.08 + big * 0.07, 1700)); play("sshotFar", snd(0.13 + big * 0.15, 1.4, r(0.80, 0.88), 0.23 + big * 0.12, 850)); if (big > 0) play("sshotFar", snd(0.14, 1.5, r(0.74, 0.82), 0.55, 600)); desk.duck(0.24, 0.20);
+}
+void Sound::farShotgun(const V3& p) {
+	if (!s.count("sshot")) return farRifle(p); const Heard h = hear(p); const double near_ = sat(1 - h.d / 28); Snd o = snd(1.0 + near_ * 0.14, 1.4, r(0.96, 1.02)); o.pos = p; o.carry = 2.1; put(h.vis && h.d < 5 ? "sshot" : h.d < 22 ? "sshotMid" : "sshotFar", o, &h, nullptr);
+	if (h.d > 8) { Snd e = snd(0.45, 1.5, r(0.80, 0.90), 0.17 + h.d / 200, 1000); e.pos = p; e.carry = 2.1; put("sshotFar", e, &h, nullptr); } desk.duck(1 - (0.20 + 0.56 * near_ * near_) * h.g, 0.09 + h.d / 343); if (h.d < 6) ring(0.28 * near_); if (h.d < 4) jolt(0.7 * near_, 0.2); if (shotNear) shotNear(p);
+}
 /** A bullet going by: the small crack of something just faster than sound, and the tear of the air behind it. */
 void Sound::whiz(const V3& from, const V3& to, double k) { const Heard h{from, 1.4, 1, 0, true}; Snd o = snd(0.9 + k * 1.7, 0.7); o.pos = from; put("crack", o, &h, nullptr); o.gain = 1.5 + k * 1.6; o.wet = 0.25; put("whiz", o, &h, &to); if (k > 0.45) { knock("tick", 0.5 * k, r(0.8, 1.1)); desk.duck(1 - 0.35 * k, 0.05); } }
 void Sound::bang(const V3& p, double d) { Snd o = snd(3.4, 2); o.pos = p; o.carry = 3; play("boom", o); desk.duck(0.12, 0.05); if (d < 26) ring(1.5 - d / 26); jolt(clamp(1.6 - d / 24, 0.2, 1.4), 1); }

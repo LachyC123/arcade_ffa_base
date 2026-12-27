@@ -1,4 +1,6 @@
 #include "HwRules.h"
+#include <map>
+#include <set>
 namespace hw {
 Rules::~Rules() { match.reset(); }
 void Rules::open(const Match::Setup& s) { match.reset(); crowd.clear(); clearTimers(); tidy(); hud = Hud(); shots = 0; distance = 0; cutting.reset(); reboot(0); pipe.dazed = 0; me->contact = false; me->team = "blue"; me->calledIn = true; wounds = s.alive; match = std::make_unique<Match>(*this, s); match->begin(); }
@@ -17,6 +19,27 @@ void Rules::bullet(const V3& o, const V3& d, Person& from) {
 	if (!who) if (W.yes || (L.yes && L.t <= end + 0.01)) { const V3 s = W.yes ? W.p : L.p; for (Person* h : crowd) if (h != &from && !h->down && std::find(near1.begin(), near1.end(), h) == near1.end()) { const double l = std::hypot(s.x - h->pos.x, s.y - 1.25, s.z - h->pos.z); if (l < 1.7) { Close c; c.p = s; c.from = from.pos; c.wall = true; soldier(h)->suppress(l, &from, &c); } } } // splinters and dust in the face
 	if (who == &P) { DamageO q; q.by = &from; q.head = best.head; q.part = part; P.damage(best.dmg, o, q); return; } if (pass < 1.7) { const V3 a = by.with(d, -1.6), b = by.with(d, 3.5); P.nearMiss(pass, &a, &b); }
 	if (who) { soldier(who)->hit(best, o, d, &from); return; } if (W.yes) { const double l = W.p.dist(cam.p); host.struck(W, d); fx.impact(W, d, &cam.p); if (heavy) fx.crush(W, d); if (l < 1.8) pipe.smudge = std::min(1.0, pipe.smudge + 0.09); if (!mine && !P.dead && from.team != P.team) P.closeStrike(l); }
+}
+/** Nine lead balls the size of a pea, a little over four hundred metres a second. They leave together and drift apart by themselves: one ragged hole across a room, a spread hand at ten metres, some past the shoulders at twenty-five.
+ * Every one is a bullet by itself: it can stop in the plate, go in beside it, take a hand or miss. What they do to one body adds up and lands in the same moment. */
+void Rules::volley(const V3& o, const V3& d, Person& from) {
+	Player& P = *me; const bool mine = &from == &P, foe = !mine && !P.dead && from.team != P.team; if (mine) noise(P.pos, 55, "shot", &P); struct Load { Person* who; std::vector<Pellet> in; }; std::vector<Load> loads; std::map<Person*, std::pair<double, Close>> close; std::vector<Hit> walls, bits; std::set<int> leaves, things;
+	double pass = 1e9, own = 0, slap = 9; V3 pa, pb; int mineIn = 0, plates = 0; bool head = false; const char* part = "body"; const V3 s = normV(std::abs(d.y) < 0.95 ? V3(-d.z, 0, d.x) : V3(1, 0, 0)), u = s.cross(d);
+	for (int i = 0; i < pump::PELLETS; i++) {
+		const double r = pump::SPREAD * std::sqrt(-2 * std::log(1 - rnd() * 0.9995)), an = rand(6.2832); V3 v = d; v.addK(s, r * std::cos(an)).addK(u, r * std::sin(an)).norm();
+		Hit W = host.ray(o, v, 70); double far1 = W.yes ? W.t : 70; const Hit L = host.things(o, v, far1); if (L.yes && !L.thin) { far1 = L.t; W.yes = false; } Mark best; Person* who = nullptr;
+		for (Person* x : crowd) { if (x == &from) continue; const Mark m = soldier(x)->pellet(o, v, far1); if (m.yes && (!who || m.t < best.t)) { best = m; who = x; } }
+		if (!mine && !P.dead) { const Struck x = P.hitTest(o, v, far1); if (x.k == Struck::HIT) { if (!who || x.t < best.t) { best = Mark(); best.yes = true; best.t = x.t; best.head = x.head; best.hard = !std::strcmp(x.part, "plate"); best.dmg = x.head ? 999 : x.dmg * (best.hard ? 0.17 : 0.48); if (x.head || !mineIn) part = x.part; who = &P; } } else if (x.k == Struck::MISS && x.miss < pass) { pass = x.miss; const V3 by = o.with(v, x.t); pa = by.with(v, -1.6); pb = by.with(v, 3.5); } }
+		const double end = who ? best.t : far1; for (Person* h : crowd) if (h != who && h != &from && !h->down) { const Pass q = raySeg(o, v, {h->pos.x, 0.4, h->pos.z}, {h->pos.x, 1.7, h->pos.z}); if (q.d < 2.4 && q.t < end + 0.6) { auto& c = close[h]; if (!c.second.from.len2() || q.d < c.first) { c.first = q.d; c.second.p = o.with(v, q.t); c.second.from = from.pos; c.second.wall = false; } } }
+		double left = std::exp(-0.0165 * end); if (doors) for (const auto& q : doors->shot(o, v, end)) { doors->pepper(q, v, cam.p, 0.49, !leaves.insert(q.L->id).second); left *= 0.52; if (foe) slap = std::min(slap, o.with(v, q.t).dist(cam.p)); } // two sheets of steel take half of what a pellet has
+		if (L.yes && L.t <= end + 0.01) { host.strike(L, v, 0.49); Hit h = L; h.loose = true; if (things.insert(L.thing).second) fx.impact(h, v); else bits.push_back(h); } host.panes(o, v, end);
+		if (who == &P) { own += best.dmg * left; mineIn++; plates += best.hard; head = head || best.head; continue; }
+		if (who) { best.dmg *= best.head ? 1 : left; Load* l = nullptr; for (Load& x : loads) if (x.who == who) l = &x; if (!l) { loads.push_back({who, {}}); l = &loads.back(); } l->in.push_back({best, o.with(v, best.t), v}); continue; }
+		if (W.yes) { host.struck(W, v); walls.push_back(W); if (foe) slap = std::min(slap, W.p.dist(cam.p)); for (Person* h : crowd) if (h != &from && !h->down) { const double l = std::hypot(W.p.x - h->pos.x, W.p.y - 1.25, W.p.z - h->pos.z); if (l < 1.7 && !close.count(h)) { Close c; c.p = W.p; c.from = from.pos; c.wall = true; close[h] = {l, c}; } } }
+	}
+	if (!walls.empty()) fx.pepper(walls, d, &cam.p); if (!bits.empty()) fx.pepper(bits, d); for (const Load& l : loads) close.erase(l.who); for (auto& c : close) soldier(c.first)->suppress(c.second.first, &from, &c.second.second);
+	if (mineIn) { DamageO q; q.by = &from; q.head = head; q.part = head ? "body" : plates * 2 > mineIn ? "plate" : part; q.push = 1 + 0.085 * mineIn; P.damage(own, o, q); } else if (pass < 1.9) { P.nearMiss(pass, &pa, &pb); if (pass < 0.9) audio.whiz(pa, pb, 0.5); }
+	if (slap < 1.8) { pipe.smudge = std::min(1.0, pipe.smudge + 0.12); P.closeStrike(slap * 0.8); } for (const Load& l : loads) soldier(l.who)->hit(l.in, &from);
 }
 void Rules::shout() { if (!me->dead && shoutT <= time && match) callout(); }
 /** The voice key: call out what you are looking at, or bring the others up. */

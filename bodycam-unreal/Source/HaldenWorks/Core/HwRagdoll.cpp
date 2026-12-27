@@ -35,6 +35,7 @@ void Ragdoll::brace(const Blow& h) {
 	tries = 0; at = p[PEL]; jolted = t; steps = std::max(steps, 5); hold = t + rand(0.55, 1.15); push(CH, h.dir, rand(0.9, 1.7) / 90); push(PEL, h.dir, rand(0.35, 0.8) / 90); push(h.i, h.dir, 1.2 / 90);
 	int n = h.i == KL || h.i == AL ? 0 : h.i == KR || h.i == AR ? 1 : -1; if (n >= 0) { dip[n] = rand(0.72, 1); dipT = t; dipL = rand(0.30, 0.75); hold += 0.4; }
 }
+void Ragdoll::shove(const V3& dir, double k, double buckle1) { const V3 d = normV({dir.x, dir.y * 0.3, dir.z}); push(CH, d, k / 90); push(PEL, d, k * 0.45 / 90); push(HD, d, -k * 0.25 / 90); /* the head stays behind for a moment */ steps = std::max(steps, 6); if (buckle1 > 0.15) { for (int i = 0; i < 2; i++) dip[i] = std::max(dip[i], buckle1 * rand(0.65, 1)); dipT = t + rand(0.04, 0.16); dipL = rand(0.5, 1.0); hold += 0.35 + buckle1 * rand(0.4, 1.0); } }
 bool Ragdoll::steady() const { return live && t > hold && foot[0].down && foot[1].down && off < 0.13 && p[PEL].y > 0.76 && p[CH].y - p[PEL].y > 0.26; }
 /** A body in a plate carrier is not a flat board: an arm or a full pouch is under it, so it stays partly rolled the way it came down. */
 void Ragdoll::settleOn() { if (live || wedge || held || p[CH].y > 0.34 || p[PEL].y > 0.36) return; bool l = p[SL].y > p[SR].y; double d = std::abs(p[SL].y - p[SR].y); wedge = true; wUp = l ? SL : SR; wHip = l ? HL : HR; wH = clamp(d * rand(0.94, 1), 0.02, Ln[6] * 0.985); }

@@ -42,7 +42,7 @@ public:
 	Loose(Game& game, const Json& L); Thing* find(int id) { for (auto& x : all) if (x->id == id) return x.get(); return nullptr; }
 	/** A real object let go of: "gun" a pistol, "mag" its magazine, "rifle", "box" the magazine of that. `at` is where its own zero is. */
 	Thing& drop(const M4& at, const V3& vel, const std::string& what); Thing& drop(const M4& at, const V3& vel, bool gun) { return drop(at, vel, std::string(gun ? "gun" : "mag")); } void wake(Thing& o); void reset();
-	Hit shot(const V3& o, const V3& dir, double far1); void strike(const Hit& h, const V3& dir); void blast(const V3& p, double k = 1);
+	Hit shot(const V3& o, const V3& dir, double far1); void strike(const Hit& h, const V3& dir, double k = 1); void blast(const V3& p, double k = 1);
 	/** Boots and shins. Returns how much it holds the walker up. */
 	double walk(const V3& pos, const V3& vel, double dt, double rp = 0.23);
 	/** A body coming down on furniture. */

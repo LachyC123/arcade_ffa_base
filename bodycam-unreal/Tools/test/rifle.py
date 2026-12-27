@@ -1,4 +1,4 @@
-# Draws the lines of rifle.cpp: your arms and the rifle as the lens sees them. usage (Blender's Python): python rifle.py <lines.txt> <folder> [width] [samples] [cam|side|left|bolt|rr|rl|rt|rb|ll|lr|lb|lt]
+# Draws the lines of rifle.cpp: your arms and the rifle or the shotgun as the lens sees them. usage (Blender's Python): python rifle.py <lines.txt> <folder> [width] [samples] [cam|side|left|bolt|rr|rl|rt|rb|ll|lr|lb|lt]
 import bpy, json, math, os, struct, sys
 import numpy as np
 from mathutils import Matrix, Vector
@@ -24,7 +24,14 @@ def load(prefix, js, mats):
         have = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=GUN + prefix + k + '.fbx'); o = (set(bpy.data.objects) - have).pop(); o.data.transform(o.matrix_world); o.parent = None; h = v['home_cm']; O[k] = (o, Matrix.Translation(Vector((h[0], h[2], h[1])) / 100))
         for s in o.material_slots: s.material = mats.get(s.material.name.split('.')[0]) or plain(k, (.05, .05, .055), .35, 1)
     return O
-R = load('SM_Rifle_', 'rifle.json', MAT); PI = load('SM_Pistol_', 'pistol.json', {})
+def cover(name):
+    m = plain(name, (.08, .08, .08), .4); T = m.node_tree; b = next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED')
+    def pic(k, cs):
+        i = bpy.data.images.load(GUN + 'T_Shotgun_%s.jpg' % k, check_existing=True); i.colorspace_settings.name = cs; i.scale(2048, 2048); n = T.nodes.new('ShaderNodeTexImage'); n.image = i; return n
+    s = T.nodes.new('ShaderNodeSeparateColor'); T.links.new(pic('ARM', 'Non-Color').outputs[0], s.inputs[0]); T.links.new(pic('D', 'sRGB').outputs[0], b.inputs['Base Color']); T.links.new(s.outputs[1], b.inputs['Roughness']); T.links.new(s.outputs[2], b.inputs['Metallic']); return m
+R = load('SM_Rifle_', 'rifle.json', MAT); PI = load('SM_Pistol_', 'pistol.json', {}); SG = load('SM_Shotgun_', 'shotgun.json', {'M_Shotgun': cover('M_Shotgun'), 'M_LightBody': MAT['M_LightBody'], 'M_LightLens': MAT['M_LightLens']}); ROW = []
+for i in range(6): o = SG['Shell'][0].copy(); sc.collection.objects.link(o); ROW.append(o)
+RISE = SG['Shell'][0].copy(); sc.collection.objects.link(RISE)
 # the arms, skinned by hand from the bones the game wrote down
 b = open(ARMS, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; G = json.loads(b[20:20 + n]); B = b[20 + n + 8:]
 def acc(i):
@@ -46,10 +53,17 @@ def put(o, m, on=True): o.hide_render = not on; o.matrix_world = C @ m @ D
 for i, line in enumerate(l[1:] for l in open(src) if l.startswith('@')):
     f = json.loads(line); g = m4(f['gun']); arms(f['bones']); long = f['arm'] == 1
     for k, (o, h) in R.items(): put(o, g @ h, long)
-    for k, (o, h) in PI.items(): put(o, g @ h, not long and k != 'Round')
+    for k, (o, h) in PI.items(): put(o, g @ h, f['arm'] == 0 and k != 'Round')
+    gun2 = f['arm'] == 2; back = f.get('pump', 0)
+    for k, (o, h) in SG.items(): put(o, g @ h, gun2 and k != 'Wad')
+    for o in ROW + [RISE]: o.hide_render = True
     if long:
         put(R['Bolt'][0], g @ m4(f['bolt'])); put(R['Cock'][0], g @ m4(f['tail'])); put(R['Trigger'][0], g @ R['Trigger'][1] @ Matrix.Rotation(-.3 * f['trig'], 4, 'Z')); put(R['Mag'][0], m4(f['heldM']) if f['held'] else g @ R['Mag'][1], bool(f['mag'] or f['held']))
         put(R['Round'][0], g @ T(*f['coming'][:3]) @ Matrix.Rotation(f['coming'][3], 4, 'Z'), bool(f['round'])); put(R['Case'][0], g @ T(*f['spent']), bool(f['brass'] and f['back'] > .05))
+    elif gun2:
+        put(SG['Pump'][0], g @ T(-.089 * back, 0, 0)); put(SG['Bolt'][0], g @ T(m4(f['claw']).translation.x - .199, 0, 0)); put(SG['Lifter'][0], g @ SG['Lifter'][1] @ Matrix.Rotation(f['ramp'], 4, 'Z')); put(SG['Trigger'][0], g @ SG['Trigger'][1] @ Matrix.Rotation(-.3 * f['strig'], 4, 'Z'))
+        for q, o in enumerate(ROW): put(o, g @ T(.0535 + .0242 * q, .0362, -.0311) @ Matrix.Rotation(math.pi / 2, 4, 'Z'), q < f['side'])
+        put(SG['Hull'][0], g @ m4(f['claw']), bool(f['hull'])); put(RISE, g @ (m4(f['rise']) if f['riding'] else m4(f['claw'])), bool(f['riding'] or f['live'])); put(SG['Shell'][0], m4(f['heldM']), bool(f['held']))
     elif f['held']: put(PI['Mag'][0], m4(f['heldM']))
     c = m4(f['cam'])
     if VIEW == 'cam': cam.matrix_world = C @ c @ Matrix()
