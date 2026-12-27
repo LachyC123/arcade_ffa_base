@@ -1,5 +1,7 @@
 // How still the sights are: standing in the open, with something under the gun and with something beside it, for the pistol and the rifle. Then one shot, and how far the barrel climbs.   sh aim.sh
 #include <cstdlib>
+#include <array>
+#include <map>
 #include "stage.h"
 #include "../../Source/HaldenWorks/Core/HwRules.h"
 #include "../../Source/HaldenWorks/Core/HwPlayer.h"
@@ -7,6 +9,15 @@ using namespace hw;
 struct BoxHost : ToldHost { World* w = nullptr; Hit ray(const V3& o, const V3& d, double reach) override { return w->boxRay(o, d, reach); } };
 int main(int argc, char** argv) {
 	if (!std::freopen("/dev/null", "w", stdout)) return 1; const char* moves = argc > 1 ? argv[1] : nullptr;
+	if (argc > 2) { /* every low thing in the factory: walk up to it, standing and crouched, and see whether the gun finds it */
+		ToldAudio audio; ToldFx fx; BoxHost host; Rules g{host, audio, fx}; const Json layout = Json::parse(words("../../Import/data/layout.json")); g.people.load(file("../../Import/data/people.hwb")); g.fluid = true; if (moves) g.people.more(file(moves)); g.world.load(layout); host.w = &g.world; Doors doors(g, layout); g.doors = &doors; dice.s = 5;
+		g.you = std::make_unique<Player>(g, g.people.bodies["Arms"]); g.me = g.you.get(); g.you->shell = std::make_unique<Fallen>(g, "Officer", true); Player& P = *g.me; P.pose0 = Pose0::vest(); P.both = true; std::map<int, std::array<int, 6>> by; std::vector<Box*> all = g.world.boxes;
+		for (Box* b : all) { const double top = b->z1; if (b->z0 > 0.3 || top < 0.55 || top > 1.7 || std::max(b->hx, b->hy) < 0.12) continue; auto& B = by[(int)(top * 10)];
+			for (int side = 0; side < 4; side++) { const double lx = side == 0 ? 1 : side == 1 ? -1 : 0, ly = side == 2 ? 1 : side == 3 ? -1 : 0, out = 0.42, px = lx * (b->hx + out), py = ly * (b->hy + out), wx = b->x + px * b->c - py * b->s, wy = b->y + px * b->s + py * b->c; const V3 at(wx, 0, -wy); if (!g.world.zoneAt(at) || !g.world.clear(V3(wx, 1.5, -wy), V3(b->x, 1.75, -b->y))) continue; V3 q = at; g.world.resolve(q, 0.25, 0.1, 1.6); if (q.dist(at) > 0.12) continue;
+				for (int low = 0; low < 2; low++) { P.pick = side % 2; P.reset(at, std::atan2(-(b->x - wx), b->y - wy)); Input in; in.aim = true; bool hit = false; for (int i = 0; i < 150; i++) { in.crouch = low && i == 0; g.step(1.0 / 60, in); P.health = 100; if (P.prop > 0.4) hit = true; } B[(size_t)low * 3]++; B[(size_t)low * 3 + 1] += hit; B[(size_t)low * 3 + 2] += (int)std::lround((P.gunM * V3(P.arm ? 0.50 : 0.05, 0, 0)).y * 100); } } }
+		{ Box b{}; b.c = 1; b.s = 0; b.x = 12; b.y = 12.6; b.hx = 0.8; b.hy = 0.15; b.z0 = 0; b.z1 = 0.9; b.r = 0.82; P.pick = 0; P.reset(V3(12, 0, -12), 0); g.world.boxes.push_back(&b); Input in; double last = P.eye.y, v0 = 0, fast = 0, hard = 0; std::fprintf(stderr, "behind 0.9 m, height of the lens every quarter second:"); for (int i = 0; i < 480; i++) { in.crouch = i == 0; in.aim = (i > 120 && i < 330); g.step(1.0 / 60, in); P.health = 100; const double v = (P.eye.y - last) * 60; last = P.eye.y; if (i > 60) fast = std::max(fast, std::abs(v)), hard = std::max(hard, std::abs(v - v0) * 60); v0 = v; if (i % 15 == 0) std::fprintf(stderr, " %.2f%s", P.eye.y, P.prop > 0.4 ? "*" : ""); } std::fprintf(stderr, " (* rested), at most %.1f m/s and %.0f m/s2\n", fast, hard); g.world.boxes.pop_back(); }
+		for (auto& k : by) std::fprintf(stderr, "things %.1f m high: standing the gun rests at %d of %d (it is held at %.2f m), crouched at %d of %d (%.2f m)\n", k.first / 10.0, k.second[1], k.second[0], k.second[2] / 100.0 / std::max(1, k.second[0]), k.second[4], k.second[3], k.second[5] / 100.0 / std::max(1, k.second[3])); return 0;
+	}
 	for (int arm = 0; arm < 2; arm++) for (int where = 0; where < 4; where++) {
 		ToldAudio audio; ToldFx fx; BoxHost host; Rules g{host, audio, fx}; const Json layout = Json::parse(words("../../Import/data/layout.json")); g.people.load(file("../../Import/data/people.hwb")); g.fluid = where < 3; if (g.fluid && moves) g.people.more(file(moves)); g.world.load(layout); host.w = &g.world; Doors doors(g, layout); g.doors = &doors; dice.s = 5;
 		g.you = std::make_unique<Player>(g, g.people.bodies["Arms"]); g.me = g.you.get(); g.you->shell = std::make_unique<Fallen>(g, "Officer", true); Player& P = *g.me; P.pose0 = Pose0::vest(); P.both = true; P.pick = arm; P.reset(V3(12, 0, -12), 0);

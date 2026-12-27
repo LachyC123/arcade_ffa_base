@@ -17,8 +17,18 @@ void ChestCam::follow(Rig& r, bool dead, double dt, Cam& cam) {
 
 static const Snd CLOSE(double gain, double rate = 1) { return {.gain = gain, .wet = 0.25, .rate = rate}; } // in your own hands
 Player::Player(Game& game, const BodyData& arms) : g(game), world(game.world), rig(arms) { own = player = true; game.me = this; reset(); }
+/** Behind something low, whoever takes aim comes up just far enough to lay the gun on it, and is gone again as soon as the gun comes down. Standing at it, they sink onto it a little when they take their time. */
+double Player::perch(const Input& in, double low, double dt) {
+	const bool on = in.aim && !dead && !act && sprint < 0.2 && std::abs(lean) < 0.35 && speed < (low > 0 ? 1.1 : 0.35);
+	if ((ledgeT -= dt) <= 0) {
+		ledgeT = 0.10; const double was = ledge; ledge = 0;
+		if (on) { const V3 d(-std::sin(aimYaw), 0, -std::cos(aimYaw)); for (double h = 1.26; h > 0.58; h -= 0.04) { const V3 o(pos.x, h, pos.z); if (world.clear(o, o + d * 0.80)) continue; if (h < 1.24) ledge = h + 0.02; break; } if (ledge > 0) { const V3 o(pos.x, std::min(1.47, ledge + 0.26), pos.z); if (!world.clear(o, o + d * 1.5)) ledge = 0; } }
+		if (ledge > 0 && was <= 0 && low > 0) { g.audio.play("cloth", {.gain = 0.42, .wet = 0.1, .rate = 1.08}); gs.y.kick(0.10); }
+	}
+	ledgeN = ledge > 0 ? ledgeN + dt : 0; if (!on || ledge <= 0) return low; const double at = clamp((1.47 - ledge - 0.28) / 0.57, 0, 1); return low > 0 ? std::min(low, at) : ledgeN > 0.45 ? std::min(at, 0.36) : 0;
+}
 void Player::reset(const V3& at, double yaw0) {
-	beside1 = nullptr; stoop = 0; yaw = aimYaw = lastYaw = yaw0; pitch = aimPitch = ads = crouch = lean = sprint = ready = deadT = exert = stride = breath = string = actT = speed = idleT = trig = lensBusy = one = settle = turned = fright = used = numb = limp = buckle = wind = pinned = gasp = sinceFix = 0; health = 100; stress = 0.12; sinceShot = sinceDanger = 99; rest = 1; dead = headshot = wantCrouch = aiming = going = pull = false; act = nullptr; ammo = MAG; mags = 6; chambered = magIn = true; regripWait = rand(0.35, 0.7); zone = nullptr;
+	beside1 = nullptr; stoop = 0; yaw = aimYaw = lastYaw = yaw0; pitch = aimPitch = ads = crouch = lean = sprint = ready = deadT = exert = stride = breath = string = actT = speed = idleT = trig = lensBusy = one = settle = turned = fright = used = numb = limp = buckle = wind = pinned = gasp = sinceFix = sinkV = ledge = ledgeN = 0; health = 100; stress = 0.12; sinceShot = sinceDanger = 99; rest = 1; dead = headshot = wantCrouch = aiming = going = pull = false; act = nullptr; ammo = MAG; mags = 6; chambered = magIn = true; regripWait = rand(0.35, 0.7); zone = nullptr;
 	std::fill(ch, ch + 6, 0.f); std::fill(cg, cg + 6, 0.f); ln = {70, 10}; hu = {190, 19}; kn = {120, 13}; if (shell) shell->hide(); lostGun = -1; pos = at; vel = V3(); slip = {}; eye = V3(); hang = pose0.clip; clipP.x = clipP.v = clipR.x = clipR.v = 0; if (pose0.loose > 0) { const double u = rand(-0.018, 0.018), l = rand(-0.020, 0.020), t = rand(-0.022, 0.022); hang = hang + V3(u, l, t); } // put on by hand, every time a little differently
 	sp = {{260, 15}, {300, 16}, {300, 20}, {420, 19}, {420, 21}, {300, 16}}; // camera shake
 	gs = {{170, 17}, {170, 17}, {330, 19}, {230, 15}, {210, 17}, {190, 15}}; // gun on the arms
@@ -265,7 +275,7 @@ void Player::update(double dt, const Input& in0) {
 	const double mv = std::min(1.0, hypot2(in.moveX, in.moveY)); const bool canRun = in.sprint && limp < 0.75 && buckle <= 0 && in.moveY > 0.4 && !wantCrouch && !doing("cuff"); const V3 fwd{-std::sin(yaw), 0, -std::cos(yaw)}, right{-fwd.z, 0, fwd.x};
 	if (in.sprint && wantCrouch && in.moveY > 0.4) wantCrouch = false;
 	if (canRun && act && act->reload && actT < act->dur * 0.8 && sprintT > 0.25) abort(); sprintT = canRun ? sprintT + dt : 0;
-	sprint = damp(sprint, canRun && speed > 1.4 ? 1 : 0, 7, dt); crouch = damp(crouch, wantCrouch ? 1 : 0, 6.5, dt);
+	sprint = damp(sprint, canRun && speed > 1.4 ? 1 : 0, 7, dt); if (g.fluid) { const double to = perch(in, wantCrouch ? 1 : 0, dt); for (double left = dt; left > 1e-9; left -= 1.0 / 120) { const double h = std::min(left, 1.0 / 120); sinkV += ((to - crouch) * 132 - sinkV * 19.4) * h; crouch += sinkV * h; } crouch = clamp(crouch, -0.02, 1.03); } else crouch = damp(crouch, wantCrouch ? 1 : 0, 6.5, dt); /* a body has weight: it takes a moment to get going and settles a little too far */
 	const double ads0 = ads; ads = damp(ads, in.aim && !(act && act->reload) && sprint < 0.4 && ready < 0.6 ? act ? act->aim : 1 : 0, arm ? 6.8 : 9.5, dt); busyArms = damp(busyArms, clamp(std::abs(ads - ads0) / dt * 0.3 + (act ? 0.3 : 0), 0, 1), 12, dt);
 	const double md = mv != 0 ? mv : 1, vmax = (canRun ? 4.35 : lerp(in.walk ? 1.25 : 2.15, 1.25, ads)) * lerp(1, 0.55, crouch) * (1 - 0.14 * (in.moveX / md) * (in.moveX / md) - (in.moveY < 0 ? 0.26 * (in.moveY / md) * (in.moveY / md) : 0)) * (health < 45 ? 0.82 : 1) * lerp(1, 0.72, limp) * lerp(1, 0.55, buckle);
 	V3 go = fwd * in.moveY + right * in.moveX; if (go.len2() > 1) go.norm(); go.mul(vmax);
