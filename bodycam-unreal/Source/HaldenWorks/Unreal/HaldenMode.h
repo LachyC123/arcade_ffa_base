@@ -61,6 +61,7 @@ private:
 	UPROPERTY() TObjectPtr<USpotLightComponent> Torch;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Gun;   // body, slide, hammer, trigger, magazine, round, light, the magazine in your hand, a stuck case
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Rifle; // its parts in the order of Halden::FRifle, then the magazine in your hand
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Cuffs; // the knitted end of each glove, inside the sleeve: hw::cuff
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shotgun; // in the order of Halden::FShotgun, then the shell in your hand
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leaves; // one for each door
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> Shared;
