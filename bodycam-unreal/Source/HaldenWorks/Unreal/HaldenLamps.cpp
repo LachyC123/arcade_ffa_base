@@ -13,7 +13,7 @@
 #include "Materials/MaterialInterface.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHaldenLamps, Log, All);
-static TAutoConsoleVariable<float> TubeLight(TEXT("Halden.Tubes"), 2.6f, TEXT("How much light the tubes in the corridor and the washroom give; 1 is what the web game was baked with")), BulbLight(TEXT("Halden.Bulb"), 16.f, TEXT("Candelas of the one lamp in the hall that still burns, 0 for none")), CagedLight(TEXT("Halden.Caged"), 1.9f, TEXT("Candelas of the two lamps on the wall that still have a bulb, 0 for none"));
+static TAutoConsoleVariable<float> TubeLight(TEXT("Halden.Tubes"), 2.6f, TEXT("How much light the tubes in the corridor and the washroom give; 1 is what the web game was baked with")), BulbLight(TEXT("Halden.Bulb"), 16.f, TEXT("Candelas of the one lamp in the hall that still burns, 0 for none")), CagedLight(TEXT("Halden.Caged"), 1.6f, TEXT("Candelas of the two lamps on the wall that still have a bulb, 0 for none"));
 
 void FHaldenLamps::Open(AActor* Owner, USceneComponent* Under, TArray<TObjectPtr<UObject>>& Keep)
 {
@@ -43,7 +43,7 @@ void FHaldenLamps::Open(AActor* Owner, USceneComponent* Under, TArray<TObjectPtr
 	{
 		FCaged& K = Caged[i]; const int32 Named = K.C->GetMaterialIndex(TEXT("M_industrial_wall_lamp_glass")), Slot = Named >= 0 ? Named : K.C->GetNumMaterials() - 1; K.Glass = K.C->CreateDynamicMaterialInstance(Slot); if (K.Glass) { Keep.Add(K.Glass); K.Glass->SetVectorParameterValue(TEXT("Bulb"), FLinearColor(float(K.Wire.X) * 0.01f, float(K.Wire.Y) * 0.01f, float(K.Wire.Z) * 0.01f, 0.f)); }
 		if (i % 3 != 1) continue; K.bLoose = i > 2;
-		K.Glow = NewObject<UPointLightComponent>(Owner, *FString::Printf(TEXT("CagedLight%d"), i)); K.Glow->SetMobility(EComponentMobility::Movable); K.Glow->SetupAttachment(Under); K.Glow->IntensityUnits = ELightUnits::Candelas; K.Glow->Intensity = 0.f; K.Glow->AttenuationRadius = 520.f; K.Glow->SourceRadius = 7.f; K.Glow->bUseTemperature = true; K.Glow->Temperature = 2850.f; K.Glow->SetCastShadows(false); K.Glow->RegisterComponent(); Owner->AddInstanceComponent(K.Glow); K.Glow->SetWorldLocation(K.Wire + (K.Wire - K.C->GetComponentLocation()).GetSafeNormal2D() * 14.0);
+		K.Glow = NewObject<UPointLightComponent>(Owner, *FString::Printf(TEXT("CagedLight%d"), i)); K.Glow->SetMobility(EComponentMobility::Movable); K.Glow->SetupAttachment(Under); K.Glow->IntensityUnits = ELightUnits::Candelas; K.Glow->Intensity = 0.f; K.Glow->AttenuationRadius = 520.f; K.Glow->SourceRadius = 7.f; K.Glow->bUseTemperature = true; K.Glow->Temperature = 2850.f; K.Glow->SetCastShadows(true); K.Glow->RegisterComponent(); Owner->AddInstanceComponent(K.Glow); K.Glow->SetWorldLocation(K.Wire + (K.Wire - K.C->GetComponentLocation()).GetSafeNormal2D() * 14.0);
 	}
 	UE_LOG(LogHaldenLamps, Display, TEXT("Lamps: %d hang on chains, %d tubes, %d in cages"), Ones.Num(), Tubes.Num(), Caged.Num());
 }
@@ -73,7 +73,7 @@ void FHaldenLamps::Show(float Dt, const hw::Air& Fx, bool bBaked)
 	for (int32 i = 0; i < Caged.Num(); i++)
 	{
 		FCaged& K = Caged[i]; if (!K.Glow) continue; double B = 0.93 + 0.07 * hw::noise1(Clock * 9.0, i * 7.0); if (K.bLoose) { const double A = hw::noise1(Clock * 0.7, 41.0), F = hw::noise1(Clock * 31.0, 42.0); if (A > 0.42) B *= F > -0.1 ? 0.85 : 0.06; else if (A < -0.75) B *= 0.02; } // it lights when the wire happens to touch
-		const float Now = bBaked || K.bBroken ? 0.f : float(CagedLight.GetValueOnGameThread() * B); if (FMath::IsNearlyEqual(Now, K.Was, 0.01f)) continue; K.Was = Now; K.Glow->SetVisibility(Now > 0.f); K.Glow->SetIntensity(Now); if (K.Glass) K.Glass->SetVectorParameterValue(TEXT("Bulb"), FLinearColor(float(K.Wire.X) * 0.01f, float(K.Wire.Y) * 0.01f, float(K.Wire.Z) * 0.01f, Now * 2.3f));
+		const float Now = bBaked || K.bBroken ? 0.f : float(CagedLight.GetValueOnGameThread() * B); if (FMath::IsNearlyEqual(Now, K.Was, 0.01f)) continue; K.Was = Now; K.Glow->SetVisibility(Now > 0.f); K.Glow->SetIntensity(Now); if (K.Glass) K.Glass->SetVectorParameterValue(TEXT("Bulb"), FLinearColor(float(K.Wire.X) * 0.01f, float(K.Wire.Y) * 0.01f, float(K.Wire.Z) * 0.01f, Now * 2.8f));
 	}
 	for (const FTube& T : Tubes) { double K = TubeLight.GetValueOnGameThread(); if (T.bSick) { const double A = hw::noise1(Clock * 1.3, T.Phase), B = hw::noise1(Clock * 23.0, T.Phase + 1); K *= 1.0 + 0.25 * A - (A > 0.55 && B > 0 ? 0.75 : 0.0); } T.C->SetIntensity(float(T.Own * K)); } // a tube near its end stutters now and then
 }

@@ -23,7 +23,7 @@ float4 hwPuff(FMaterialPixelParameters Parameters, float2 uv0, float behind, HW_
 	if (kind > 0.5) return float4(c + more, thick * smoothstep(1.0, 0.15, r));
 	float n = Texture2DSample(Noise, Ns, q * 0.55 + seed).r * 0.65 + Texture2DSample(Noise, Ns, q * 1.7 + seed * 3.0).g * 0.5, f = Texture2DSample(Noise, Ns, q * 3.1 + seed * 7.0 + age * 0.12).b * 0.6 + Texture2DSample(Noise, Ns, q * 6.3 - seed * 5.0).r * 0.4;
 	float a = thick * smoothstep(1.0, 0.1, r + (n - 0.55) * 1.7) * lerp(1.0, smoothstep(0.22 + age * 0.25, 0.62 + age * 0.25, f + (1.0 - r) * 0.12) * 1.35, 0.35 + 0.6 * age); // it tears open as it spreads
-	a *= saturate(behind * 0.01 / max(big * 0.30, 0.01)); // no hard line where it meets a wall
+	a *= saturate(behind * 0.01 / max(big * 0.30, 0.01)) * smoothstep(0.5, 0.40, max(abs(q.x), abs(q.y))); // no hard line where it meets a wall, and never the edge of the card
 	return float4((c + more) * (0.75 + n * 0.45) + shot, saturate(a));
 }
 
