@@ -20,13 +20,13 @@ Puff& Air::puff(const V3& p, const V3& v, const PuffO& o) {
 }
 
 /** What a cartridge throws out of the barrel, next to the pistol's. */
-struct Air::Powder { double size, light, speed, reach, below; int gas, haze, shakes; double thick = 1; };
+struct Air::Powder { double size, light, speed, reach, below; int gas, haze, shakes; double thick = 1, dark = 1; };
 double Air::muzzle(const V3& p, const Q4& q, bool own) { return burn(p, q, own, {1, 1, 1, 1, 1.1, 6, 1, 1}); }
 /** The rifle burns eight times as much. A long barrel eats most of the flame; what it cannot eat is air: a shove that lifts the dust two metres away, and a cloud that hangs in front of the shooter. */
 double Air::blaze(const V3& p, const Q4& q, bool own) { return burn(p, q, own, {1.32, 1.30, 1.55, 1.75, 1.8, 15, 4, 3}); }
 /** The shotgun: two grams of slow powder behind a wide open pipe. A round, dirty ball of fire rather than a star, and more smoke than anything else in the building: grey, with bits of burnt plastic in it, and it stays in front of the lens. */
 double Air::boom(const V3& p, const Q4& q, bool own) {
-	const double k = burn(p, q, own, {1.52, 1.42, 1.30, 1.70, 1.7, 19, 5, 3, 1.45}); const V3 dir = q * V3(1, 0, 0); for (int i = whole(rand(5, 12)); i > 0; i--) { V3 v = dir * rand(3, 11); v.add(jitter(-1.8, 1.8, -1.2, 2.2, -1.8, 1.8)); bit({p.with(dir, 0.05), v, 26, rand(0.10, 0.32)}); } return k;
+	const double k = burn(p, q, own, {1.52, 1.42, 1.30, 1.70, 1.7, 19, 5, 3, 1.25, 0.55}); const V3 dir = q * V3(1, 0, 0); for (int i = whole(rand(5, 12)); i > 0; i--) { V3 v = dir * rand(3, 11); v.add(jitter(-1.8, 1.8, -1.2, 2.2, -1.8, 1.8)); bit({p.with(dir, 0.05), v, 26, rand(0.10, 0.32)}); } return k;
 }
 double Air::burn(const V3& pos, const Q4& q, bool own, const Powder& w) {
 	const V3 dir = q * V3(1, 0, 0); if (g && pos.y < w.below) g->host.gust(pos.with(dir, 0.5 * w.reach), 1.1 * w.reach, 1.2 * w.speed);
@@ -41,8 +41,8 @@ double Air::burn(const V3& pos, const Q4& q, bool own, const Powder& w) {
 	}
 	double ahead = own ? 0.75 : 0.55; while (ahead > 0.1 && g && !g->world.clear(pos, pos.with(dir, ahead + 0.15))) ahead -= 0.2; lamp = pos.with(dir, std::max(0.03, ahead)); lampK = (own ? 19 : 15) * power * w.light; lt = 0.031; lit = true; burst = lamp; burstK = 0.32 * power * w.light;
 	// Gas: a fast jet, then a slow haze that hangs in the light.
-	for (int i = 0; i < w.gas; i++) { V3 v = dir * (rand(1.2, 6.5) * w.speed); v.add(jitter(-0.45, 0.45, -0.1, 0.5, -0.45, 0.45)); puff({pos, v, {.size = rand(0.03, 0.08), .grow = rand(0.34, 0.9), .life = rand(0.5, 1.6), .a = rand(0.05, 0.13) * w.thick, .c = {0.66, 0.65, 0.64}, .drag = 6, .lift = 0.16, .glow = 0.004}}); }
-	for (int i = 0; i < w.haze; i++) { const double a = rand(-0.1, 0.1), b = rand(-0.1, 0.1); puff({pos.with(dir, 0.25 + 0.28 * i), {a, 0.1, b}, {.size = 0.12, .grow = rand(0.9, 1.5), .life = rand(2.2, 3.8), .a = rand(0.018, 0.042) * w.thick, .c = {0.7, 0.69, 0.68}, .drag = 1.5, .lift = 0.05, .glow = 0.003}}); }
+	for (int i = 0; i < w.gas; i++) { V3 v = dir * (rand(1.2, 6.5) * w.speed); v.add(jitter(-0.45, 0.45, -0.1, 0.5, -0.45, 0.45)); puff({pos, v, {.size = rand(0.03, 0.08), .grow = rand(0.34, 0.9), .life = rand(0.5, 1.6), .a = rand(0.05, 0.13) * w.thick, .c = {0.66 * w.dark, 0.65 * w.dark, 0.64 * w.dark}, .drag = 6, .lift = 0.16, .glow = 0.004}}); }
+	for (int i = 0; i < w.haze; i++) { const double a = rand(-0.1, 0.1), b = rand(-0.1, 0.1); puff({pos.with(dir, 0.25 + 0.28 * i), {a, 0.1, b}, {.size = 0.12, .grow = rand(0.9, 1.5), .life = rand(2.2, 3.8), .a = rand(0.018, 0.042) * w.thick, .c = {0.7 * w.dark, 0.69 * w.dark, 0.68 * w.dark}, .drag = 1.5, .lift = 0.05, .glow = 0.003}}); }
 	bl = (bl + 1) % BLASTS; shoves[bl].p = pos; shoves[bl].t = 0; shoves[bl].d = dir; shoves[bl].k = rand(0.8, 1.15) * w.speed;
 	kickUp(pos, dir, w.reach); if (own) for (int i = 0; i < w.shakes; i++) shaken(pos); return power * (0.55 + 0.5 * big);
 }
