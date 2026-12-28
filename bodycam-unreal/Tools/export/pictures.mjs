@@ -1,0 +1,13 @@
+// Pictures the web game draws for itself while it loads: noise, printed paper, worn door plates. usage: node pictures.mjs (needs playwright's Chromium)
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
+const { chromium } = createRequire(import.meta.url)('playwright'), here = path.dirname(fileURLToPath(import.meta.url)), web = path.resolve(here, '../../../bodycam/src'), out = path.resolve(here, '../../Import/level');
+const W = fs.readFileSync(web + '/world.js', 'utf8'), M = fs.readFileSync(web + '/materials.js', 'utf8'), fn = (s, n) => { const i = s.indexOf(`function ${n}(`); let d = 0, k = s.indexOf('{', i); for (const a = k; k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && !--d) break; } return s.slice(i, k + 1); };
+const noise = fn(M, 'noiseTexture').replace(/const t = new THREE[\s\S]*$/, 'return { size, out: Array.from(out) }; }'), paper = fn(W, 'paperTexture').replace(/const t = new THREE[\s\S]*$/, 'return c; }'), a = W.indexOf("const c = document.createElement('canvas'); c.width = 256; c.height = 64"), sill = W.slice(a, W.indexOf('const map', a));
+const b = await chromium.launch(), p = await b.newPage(); const pics = await p.evaluate(({ noise, paper, sill }) => {
+  let s = 4; const real = Math.random; Math.random = () => ((s = (s * 16807) % 2147483647) / 2147483647); const c1 = new Function(`${paper}; return paperTexture();`)().toDataURL(), c2 = new Function(`${sill}; return c;`)().toDataURL(); Math.random = real; const n = new Function(`${noise}; return noiseTexture();`)(); return { paper: c1, sill: c2, n };
+}, { noise, paper, sill }); await b.close();
+for (const [k, f] of [['paper', 'T_Paper'], ['sill', 'T_Sill']]) fs.writeFileSync(`${out}/${f}.png`, Buffer.from(pics[k].split(',')[1], 'base64'));
+// Red, green, blue and alpha all carry noise, which a browser canvas would spoil, so this one is written by hand.
+const { deflateSync, crc32 } = await import('zlib'), N = pics.n.size, raw = Buffer.alloc(N * (N * 4 + 1)); for (let y = 0; y < N; y++) Buffer.from(pics.n.out.slice(y * N * 4, (y + 1) * N * 4)).copy(raw, y * (N * 4 + 1) + 1);
+const chunk = (t, d) => { const o = Buffer.alloc(d.length + 12); o.writeUInt32BE(d.length, 0); o.write(t, 4, 'latin1'); d.copy(o, 8); o.writeUInt32BE(crc32(o.subarray(4, 8 + d.length)), 8 + d.length); return o; }, h = Buffer.alloc(13); h.writeUInt32BE(N, 0); h.writeUInt32BE(N, 4); h[8] = 8; h[9] = 6;
+fs.writeFileSync(`${out}/T_Noise.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])); console.log('done');

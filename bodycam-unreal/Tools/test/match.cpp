@@ -1,0 +1,28 @@
+#include "stage.h"
+#include "../../Source/HaldenWorks/Core/HwRules.h"
+#include "../../Source/HaldenWorks/Core/HwPlayer.h"
+#include <cstdlib>
+using namespace hw;
+struct ToldTalk : Talk {
+	double say(Person* who, const std::vector<std::string>& ks, const SayO& o) override { std::string n = "say"; for (auto& k : ks) n += "_" + k; note(n) << (who ? 0 : 1) << o.loud << o.delay << o.rank; return 1.1; }
+	void hit(Person&, bool leg) override { note("hurt") << leg; } void fall(Person&, bool head) override { note("last") << head; } void clear() override { note("hush"); }
+};
+struct LoudFx : ToldFx { void blast(const V3& p) override { note("boom") << p; } }; struct BoxHost : ToldHost { World* w = nullptr; Hit ray(const V3& o, const V3& d, double reach) override { return w->boxRay(o, d, reach); } };
+struct ToldRules : Rules { using Rules::Rules; using Rules::say; void dazzle(const V3& p, double k) override { note("dazzle") << p << k; } void caption(const std::string&, const std::string& t, double d) override { note("caption") << (double)t.size() << d; } void cuffed() override { note("cuffed"); } };
+int main(int argc, char** argv) {
+	const int N = argc > 1 ? std::atoi(argv[1]) : 0, NEAR = argc > 2 ? std::atoi(argv[2]) : 1000000000, FAR = argc > 3 ? std::atoi(argv[3]) : 0; const Match::Setup CASES[4] = {{false, 3, 2, 1}, {true, 4, 2, 2}, {true, 3, 2, 0}, {false, 5, 2, 2}}, C = CASES[N % 4]; ToldAudio audio; LoudFx fx; BoxHost host; ToldRules g{host, audio, fx}; ToldTalk talk; g.talk = &talk; const Json layout = Json::parse(words("../../Import/data/layout.json")); g.people.load(file("../../Import/data/people.hwb")); g.world.load(layout); host.w = &g.world; World& w = g.world; Doors doors(g, layout); g.doors = &doors;
+	auto kit = [&](int s, std::initializer_list<const char*> l) { for (const char* n : l) g.kits[s].push_back({n, true, !std::strcmp(n, "Soldier3"), 0}); }; kit(0, {"Soldier1", "Soldier2", "Soldier3", "Soldier1", "Soldier2"}); kit(1, {"Soldier2", "Soldier3", "Soldier1", "Soldier2", "Soldier3"}); g.you = std::make_unique<Player>(g, g.people.bodies["Arms"]); Player& P = *g.you; dice.s = 7; P.shell = std::make_unique<Fallen>(g, "Officer", false); g.tips = [] { note("tips"); }; g.matchOver = [](const Match&) { note("over"); };
+	dice.s = 100 + (uint32_t)N; noted = 0; g.open(C); Match& M = *g.match; const std::vector<V3> STOPS{{20.6, 0, -21.2}, {3.6, 0, -37.2}, {-1.5, 0, -20}, {12, 0, -12}, {18, 0, -38}, {0.4, 0, 2}}; size_t k = (size_t)N, at = 0; int goal = -1; World::Path way;
+	for (int i = 0; i < 24000 && !M.done; i++) {
+		const double dt = i % 7 == 3 ? 1.0 / 40 : 1.0 / 60; Device& D = M.dev; const bool sets = C.bomb, set = sets && D.state == Device::SET, att = sets && M.attack() == 0; Person* e = nullptr; if (M.phase == Match::LIVE) for (Person* x : M.up[1]) if (x->pos.dist(P.pos) < 26 && w.clear(P.eye, x->eye)) { e = x; break; }
+		const int id = set && !att ? 100 : att && !set ? 200 + M.site : (int)(k % 6); const V3 G = id == 100 ? D.p : id >= 200 ? SITES[M.site].p : STOPS[k % 6]; if (way.empty() || at >= way.size() || i % 240 == 0 || goal != id) { if (goal == id && !way.empty() && at >= way.size()) k++; goal = id; way = w.path(P.pos, G); if (way.empty()) way = {P.pos}; at = 0; }
+		while (at < way.size() && hypot2(way[at].x - P.pos.x, way[at].z - P.pos.z) < 0.45) at++; const V3 q = e ? e->pos : way[std::min(at, way.size() - 1)]; const double want = std::atan2(-(q.x - P.pos.x), -(q.z - P.pos.z)), off = angDiff(want, P.yaw); const bool near1 = P.pos.dist(G) < 1.5, brave = (i / 500) % 3 != 1;
+		Input I; I.sprint = !e && i % 1000 < 300; I.walk = i % 1700 > 1500; I.lookX = -clamp(angDiff(want, P.aimYaw) * 0.12, -0.08, 0.08); I.lookY = clamp(P.aimPitch * 0.1 + 0.002, -0.05, 0.05); I.fire = e && brave && std::abs(angDiff(want, P.aimYaw)) < 0.05 && i % 16 < 4; I.aim = !!e; I.reload = !e && P.ammo < 3 && i % 90 == 0; I.torch = i % 3000 == 40; I.crouch = i % 2600 == 1500 || i % 2600 == 1900; I.shout = i % 700 == 450; I.use = near1 && !e; I.next = P.dead && i % 400 == 150; if (!e && !(near1 && sets) && i % 60 < 54) { I.moveX = -std::sin(off); I.moveY = std::cos(off); }
+		g.step(dt, I); Put("t" + std::to_string(i)) << (double)dice.s << g.time;
+		const bool look = i % 20 == 0 || (i >= NEAR && i <= FAR); if (look) { Put p("m" + std::to_string(i)); p << M.round << M.left << M.score[0] << M.score[1] << (double)M.up[0].size() << (double)M.up[1].size() << (double)M.past.size() << (M.watch ? 1 : 0) << (int)M.phase << (sets ? (int)D.state : 0) << (sets ? D.p : V3()); }
+		if (look) Put("you" + std::to_string(i)) << P.pos << P.eye << P.aimYaw << P.health << P.ammo << P.stress << P.speed << g.cam.p << P.dead << g.pipe.glitch << g.pipe.smudge;
+		if (look) { Fallen& B = static_cast<Fallen&>(*P.shell); Put p("flesh" + std::to_string(i)); p << B.pos << B.shift << B.yaw << B.ph << B.low << B.legs.sag << B.legs.wait; for (const char* j : {"Head", "L_Foot", "R_Foot"}) p << B.Body::rig.B(j).at(); }
+		if (look) for (size_t n = 0; n < M.bots.size(); n++) { Soldier& x = *M.bots[n]; const std::string s = std::to_string(i) + "_" + std::to_string(n); Put("man" + s) << x.pos << x.vel << x.yaw << x.aimYaw << x.lookYaw << x.speed << x.raise << x.low << x.health << x.mag << x.fear << x.alertT << x.lost << x.seenT << x.think << x.fireErr << x.aimPitch << x.kneel << x.wantLean << x.ph << x.shotT << x.sup << x.work << (x.goal ? *x.goal : V3()) << !!x.target << !!x.job << !!x.nest << !!x.hold << !!x.chase << x.down << !!x.haul << !!x.shut; Put b("body" + s); for (const char* j : {"Head", "L_Hand", "R_Hand", "L_Foot"}) b << x.rig.B(j).at(); }
+	}
+	for (Stat& s : M.stats) Put("stat") << s.k << s.hs << s.d << s.o; for (auto& [n, v] : M.did) Put("did_" + n) << v;
+}

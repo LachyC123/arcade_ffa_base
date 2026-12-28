@@ -1,0 +1,3370 @@
+{
+"metal_office_desk": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-1.0,
+-0.478,
+0.0
+],
+"max": [
+1.0,
+0.469,
+0.788
+],
+"tris": 6898,
+"loose": false,
+"count": 5,
+"slots": [
+"metal_office_desk"
+],
+"mats": [
+{
+"name": "metal_office_desk",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_office_desk_diff_{res}.jpg",
+"n": "metal_office_desk_nor_gl_{res}.jpg",
+"arm": "metal_office_desk_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"trashbag": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.26,
+-0.223,
+-0.001
+],
+"max": [
+0.268,
+0.24,
+0.574
+],
+"tris": 4482,
+"loose": true,
+"count": 8,
+"slots": [
+"trashbag"
+],
+"mats": [
+{
+"name": "trashbag",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "trashbag_diff_{res}.jpg",
+"n": "trashbag_nor_gl_{res}.jpg",
+"arm": "trashbag_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"plastic_monobloc_chair_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.321,
+-0.292,
+-0.0
+],
+"max": [
+0.321,
+0.336,
+0.88
+],
+"tris": 3356,
+"loose": true,
+"count": 5,
+"slots": [
+"plastic_monobloc_chair_01"
+],
+"mats": [
+{
+"name": "plastic_monobloc_chair_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "plastic_monobloc_chair_01_diff_{res}.jpg",
+"n": "plastic_monobloc_chair_01_nor_gl_{res}.jpg",
+"arm": "plastic_monobloc_chair_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"drawer_cabinet": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.571,
+-0.24,
+0.0
+],
+"max": [
+0.571,
+0.248,
+1.881
+],
+"tris": 26406,
+"loose": false,
+"count": 4,
+"slots": [
+"drawer_cabinet"
+],
+"mats": [
+{
+"name": "drawer_cabinet",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "drawer_cabinet_diff_{res}.jpg",
+"n": "drawer_cabinet_nor_gl_{res}.jpg",
+"arm": "drawer_cabinet_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"plastic_crate_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.253,
+-0.203,
+-0.0
+],
+"max": [
+0.253,
+0.203,
+0.254
+],
+"tris": 5840,
+"loose": true,
+"count": 3,
+"slots": [
+"plastic_crate_02"
+],
+"mats": [
+{
+"name": "plastic_crate_02",
+"alpha": "BLEND",
+"two": false,
+"glass": false,
+"d": "plastic_crate_02_diff_{res}.jpg",
+"n": "plastic_crate_02_nor_gl_{res}.jpg",
+"arm": "plastic_crate_02_arm_{res}.jpg",
+"col": [
+1,
+0.40816283226013184,
+0,
+1
+]
+}
+]
+},
+"wooden_crate_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.265,
+-0.583,
+-0.01
+],
+"max": [
+0.265,
+0.583,
+0.454
+],
+"tris": 5176,
+"loose": false,
+"count": 7,
+"slots": [
+"wooden_crate_02"
+],
+"mats": [
+{
+"name": "wooden_crate_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wooden_crate_02_diff_{res}.jpg",
+"n": "wooden_crate_02_nor_gl_{res}.jpg",
+"arm": "wooden_crate_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"ammo_box": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.043,
+-0.129,
+0.0
+],
+"max": [
+0.043,
+0.129,
+0.177
+],
+"tris": 4382,
+"loose": true,
+"count": 1,
+"slots": [
+"ammo_box"
+],
+"mats": [
+{
+"name": "ammo_box",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "ammo_box_diff_{res}.jpg",
+"n": "ammo_box_nor_gl_{res}.jpg",
+"arm": "ammo_box_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"cement_bag": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.229,
+-0.351,
+0.001
+],
+"max": [
+0.234,
+0.348,
+0.181
+],
+"tris": 844,
+"loose": false,
+"count": 5,
+"slots": [
+"cement_bag"
+],
+"mats": [
+{
+"name": "cement_bag",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "cement_bag_diff_{res}.jpg",
+"n": "cement_bag_nor_gl_{res}.jpg",
+"arm": "cement_bag_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"drill_press_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.194,
+-0.246,
+0.0
+],
+"max": [
+0.16,
+0.353,
+0.901
+],
+"tris": 58526,
+"loose": false,
+"count": 1,
+"slots": [
+"drill_press_01"
+],
+"mats": [
+{
+"name": "drill_press_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "drill_press_01_diff_{res}.jpg",
+"n": "drill_press_01_nor_gl_{res}.jpg",
+"arm": "drill_press_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"concrete_road_barrier_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.776,
+-0.188,
+-0.003
+],
+"max": [
+0.789,
+0.254,
+1.109
+],
+"tris": 23822,
+"loose": false,
+"count": 3,
+"slots": [
+"concrete_road_barrier_02"
+],
+"mats": [
+{
+"name": "concrete_road_barrier_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "concrete_road_barrier_02_diff_{res}.jpg",
+"n": "concrete_road_barrier_02_nor_gl_{res}.jpg",
+"arm": "concrete_road_barrier_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"barrel_03": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.317,
+-0.319,
+-0.0
+],
+"max": [
+0.317,
+0.319,
+0.93
+],
+"tris": 1473,
+"loose": false,
+"count": 4,
+"slots": [
+"barrel_03"
+],
+"mats": [
+{
+"name": "barrel_03",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "barrel_03_diff_{res}.jpg",
+"n": "barrel_03_nor_gl_{res}.jpg",
+"arm": "barrel_03_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"metal_tool_chest": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.369,
+-0.21,
+0.001
+],
+"max": [
+0.316,
+0.197,
+0.653
+],
+"tris": 13360,
+"loose": false,
+"count": 1,
+"slots": [
+"metal_tool_chest"
+],
+"mats": [
+{
+"name": "metal_tool_chest",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_tool_chest_diff_{res}.jpg",
+"n": "metal_tool_chest_nor_gl_{res}.jpg",
+"arm": "metal_tool_chest_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wooden_ladder": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.485,
+-0.25,
+0.0
+],
+"max": [
+0.474,
+0.25,
+1.335
+],
+"tris": 8492,
+"loose": false,
+"count": 1,
+"slots": [
+"wooden_ladder"
+],
+"mats": [
+{
+"name": "wooden_ladder",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wooden_ladder_diff_{res}.jpg",
+"n": "wooden_ladder_nor_gl_{res}.jpg",
+"arm": "wooden_ladder_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"exterior_aircon_unit": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.893,
+-0.158,
+-0.32
+],
+"max": [
+0.907,
+0.216,
+0.608
+],
+"tris": 18986,
+"loose": false,
+"count": 1,
+"slots": [
+"exterior_aircon_unit_01",
+"exterior_aircon_unit_02",
+"exterior_aircon_unit_rusted_01",
+"exterior_aircon_unit_rusted_02"
+],
+"mats": [
+{
+"name": "exterior_aircon_unit_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "exterior_aircon_unit_01_diff_{res}.jpg",
+"n": "exterior_aircon_unit_01_nor_gl_{res}.jpg",
+"arm": "exterior_aircon_unit_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "exterior_aircon_unit_02",
+"alpha": "BLEND",
+"two": true,
+"glass": false,
+"d": "exterior_aircon_unit_01_opacity_{res}.jpg",
+"n": "exterior_aircon_unit_02_nor_gl_{res}.jpg",
+"arm": "exterior_aircon_unit_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "exterior_aircon_unit_rusted_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "exterior_aircon_unit_rusted_01_diff_{res}.jpg",
+"n": "exterior_aircon_unit_rusted_01_nor_gl_{res}.jpg",
+"arm": "exterior_aircon_unit_rusted_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "exterior_aircon_unit_rusted_02",
+"alpha": "BLEND",
+"two": true,
+"glass": false,
+"d": "exterior_aircon_unit_rusted_02_opacity_{res}.jpg",
+"n": "exterior_aircon_unit_rusted_02_nor_gl_{res}.jpg",
+"arm": "exterior_aircon_unit_rusted_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"security_camera_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.085,
+-0.25,
+-0.025
+],
+"max": [
+0.085,
+0.303,
+0.261
+],
+"tris": 13571,
+"loose": false,
+"count": 1,
+"slots": [
+"security_camera_01",
+"security_camera_01_glass"
+],
+"mats": [
+{
+"name": "security_camera_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "security_camera_01_diff_{res}.jpg",
+"n": "security_camera_01_nor_gl_{res}.jpg",
+"arm": "security_camera_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "security_camera_01_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "security_camera_01_diff_{res}.jpg",
+"n": "security_camera_01_nor_gl_{res}.jpg",
+"arm": "security_camera_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"old_drill_press": {
+"shift": [
+0.0954,
+-0.1227,
+0.0
+],
+"min": [
+-0.264,
+-0.305,
+0.0
+],
+"max": [
+0.264,
+0.305,
+1.05
+],
+"tris": 21842,
+"loose": false,
+"count": 1,
+"slots": [
+"old_drill_press"
+],
+"mats": [
+{
+"name": "old_drill_press",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "old_drill_press_diff_{res}.jpg",
+"n": "old_drill_press_nor_gl_{res}.jpg",
+"arm": "old_drill_press_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"metal_toolbox": {
+"shift": [
+0.0,
+-0.0215,
+0.0
+],
+"min": [
+-0.2,
+-0.135,
+0.0
+],
+"max": [
+0.2,
+0.135,
+0.305
+],
+"tris": 14228,
+"loose": true,
+"count": 2,
+"slots": [
+"metal_toolbox"
+],
+"mats": [
+{
+"name": "metal_toolbox",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_toolbox_diff_{res}.jpg",
+"n": "metal_toolbox_nor_gl_{res}.jpg",
+"arm": "metal_toolbox_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"small_oil_can_01": {
+"shift": [
+-0.0423,
+0.0,
+0.0
+],
+"min": [
+-0.133,
+-0.052,
+0.0
+],
+"max": [
+0.133,
+0.052,
+0.237
+],
+"tris": 16746,
+"loose": true,
+"count": 2,
+"slots": [
+"small_oil_can_01"
+],
+"mats": [
+{
+"name": "small_oil_can_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "small_oil_can_01_diff_{res}.jpg",
+"n": "small_oil_can_01_nor_gl_{res}.jpg",
+"arm": "small_oil_can_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"portable_welding_cart": {
+"shift": [
+0.0036,
+-0.0598,
+0.0
+],
+"min": [
+-0.419,
+-0.327,
+-0.002
+],
+"max": [
+0.419,
+0.327,
+1.561
+],
+"tris": 29418,
+"loose": false,
+"count": 2,
+"slots": [
+"portable_welding_cart",
+"portable_welding_cart_glass"
+],
+"mats": [
+{
+"name": "portable_welding_cart",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "portable_welding_cart_diff_{res}.jpg",
+"n": "portable_welding_cart_nor_gl_{res}.jpg",
+"arm": "portable_welding_cart_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "portable_welding_cart_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "portable_welding_cart_diff_{res}.jpg",
+"n": "portable_welding_cart_nor_gl_{res}.jpg",
+"arm": "portable_welding_cart_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"rusted_spade_01": {
+"shift": [
+0.0,
+0.0,
+-0.0473
+],
+"min": [
+-0.084,
+-0.023,
+-0.55
+],
+"max": [
+0.084,
+0.023,
+0.55
+],
+"tris": 11436,
+"loose": false,
+"count": 1,
+"slots": [
+"rusted_spade_01"
+],
+"mats": [
+{
+"name": "rusted_spade_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "rusted_spade_01_diff_{res}.jpg",
+"n": "rusted_spade_01_nor_gl_{res}.jpg",
+"arm": "rusted_spade_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"fern_02": {
+"shift": [
+-0.4581,
+0.4401,
+0.0305
+],
+"min": [
+-0.986,
+-0.862,
+0.0
+],
+"max": [
+0.986,
+0.862,
+0.428
+],
+"tris": 6232,
+"loose": false,
+"count": 3,
+"slots": [
+"fern_02"
+],
+"mats": [
+{
+"name": "fern_02",
+"alpha": "MASK",
+"two": true,
+"glass": false,
+"d": "fern_02_diff_{res}.jpg",
+"n": "fern_02_nor_gl_{res}.jpg",
+"arm": "fern_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"industrial_pastic_container": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.226,
+-0.315,
+0.0
+],
+"max": [
+0.232,
+0.316,
+0.419
+],
+"tris": 7118,
+"loose": true,
+"count": 5,
+"slots": [
+"industrial_pastic_container"
+],
+"mats": [
+{
+"name": "industrial_pastic_container",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "industrial_pastic_container_diff_{res}.jpg",
+"n": "industrial_pastic_container_nor_gl_{res}.jpg",
+"arm": "industrial_pastic_container_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"plastic_broom": {
+"shift": [
+0.0,
+-0.2447,
+0.0
+],
+"min": [
+-0.208,
+-0.283,
+-0.0
+],
+"max": [
+0.208,
+0.283,
+1.197
+],
+"tris": 18736,
+"loose": true,
+"count": 2,
+"slots": [
+"plastic_broom",
+"plastic_broom_bristles"
+],
+"mats": [
+{
+"name": "plastic_broom",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "plastic_broom_diff_{res}.jpg",
+"n": "plastic_broom_nor_gl_{res}.jpg",
+"arm": "plastic_broom_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "plastic_broom_bristles",
+"alpha": "BLEND",
+"two": true,
+"glass": false,
+"d": "plastic_broom_diff_{res}.jpg",
+"n": "plastic_broom_nor_gl_{res}.jpg",
+"arm": "plastic_broom_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"Television_01": {
+"shift": [
+0.0,
+-0.023,
+0.0
+],
+"min": [
+-0.3,
+-0.235,
+-0.0
+],
+"max": [
+0.3,
+0.235,
+0.457
+],
+"tris": 1918,
+"loose": false,
+"count": 1,
+"slots": [
+"Television_01"
+],
+"mats": [
+{
+"name": "Television_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "Television_01_diff_{res}.jpg",
+"n": "Television_01_nor_gl_{res}.jpg",
+"arm": "Television_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"standing_chalkboard_01": {
+"shift": [
+-0.0136,
+0.0,
+0.0
+],
+"min": [
+-0.46,
+-0.379,
+-0.0
+],
+"max": [
+0.46,
+0.379,
+1.509
+],
+"tris": 2372,
+"loose": false,
+"count": 1,
+"slots": [
+"standing_chalkboard_01_frame",
+"standing_chalkboard_01_board"
+],
+"mats": [
+{
+"name": "standing_chalkboard_01_frame",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "standing_chalkboard_01_frame_diff_{res}.jpg",
+"n": "standing_chalkboard_01_frame_nor_gl_{res}.jpg",
+"arm": "standing_chalkboard_01_frame_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "standing_chalkboard_01_board",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "standing_chalkboard_01_board_diff_{res}.jpg",
+"n": "standing_chalkboard_01_board_nor_gl_{res}.jpg",
+"arm": "standing_chalkboard_01_board_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"rubber_boots": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.445,
+-0.132,
+0.0
+],
+"max": [
+0.445,
+0.134,
+0.373
+],
+"tris": 56128,
+"loose": false,
+"count": 1,
+"slots": [
+"rubber_boots_dirty",
+"rubber_boots"
+],
+"mats": [
+{
+"name": "rubber_boots",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "rubber_boots_diff_{res}.jpg",
+"n": "rubber_boots_nor_gl_{res}.jpg",
+"arm": "rubber_boots_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "rubber_boots_dirty",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "rubber_boots_dirty_diff_{res}.jpg",
+"n": "rubber_boots_dirty_nor_gl_{res}.jpg",
+"arm": "rubber_boots_dirty_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"metal_stool_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.176,
+-0.177,
+0.0
+],
+"max": [
+0.176,
+0.177,
+0.883
+],
+"tris": 8334,
+"loose": true,
+"count": 3,
+"slots": [
+"metal_stool_01"
+],
+"mats": [
+{
+"name": "metal_stool_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_stool_01_diff_{res}.jpg",
+"n": "metal_stool_01_nor_gl_{res}.jpg",
+"arm": "metal_stool_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"cardboard_box_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.193,
+-0.291,
+-0.007
+],
+"max": [
+0.195,
+0.225,
+0.335
+],
+"tris": 16952,
+"loose": true,
+"count": 7,
+"slots": [
+"cardboard_box_01"
+],
+"mats": [
+{
+"name": "cardboard_box_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "cardboard_box_01_diff_{res}.jpg",
+"n": "cardboard_box_01_nor_gl_{res}.jpg",
+"arm": "cardboard_box_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"fire_alarm": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.05,
+-0.027,
+-0.077
+],
+"max": [
+0.05,
+-0.0,
+0.066
+],
+"tris": 2705,
+"loose": false,
+"count": 1,
+"slots": [
+"fire_alarm"
+],
+"mats": [
+{
+"name": "fire_alarm",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "fire_alarm_diff_{res}.jpg",
+"n": "fire_alarm_nor_gl_{res}.jpg",
+"arm": "fire_alarm_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"vintage_wooden_drawer_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.858,
+-0.567,
+-0.001
+],
+"max": [
+0.858,
+0.44,
+1.09
+],
+"tris": 5184,
+"loose": false,
+"count": 1,
+"slots": [
+"vintage_wooden_drawer_01"
+],
+"mats": [
+{
+"name": "vintage_wooden_drawer_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "vintage_wooden_drawer_01_diff_{res}.jpg",
+"n": "vintage_wooden_drawer_01_nor_gl_{res}.jpg",
+"arm": "vintage_wooden_drawer_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"worn_metal_rack": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.46,
+-0.3,
+-0.0
+],
+"max": [
+0.455,
+0.3,
+1.9
+],
+"tris": 6372,
+"loose": false,
+"count": 3,
+"slots": [
+"worn_metal_rack"
+],
+"mats": [
+{
+"name": "worn_metal_rack",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "worn_metal_rack_diff_{res}.jpg",
+"n": "worn_metal_rack_nor_gl_{res}.jpg",
+"arm": "worn_metal_rack_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"old_military_crate": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.413,
+-0.465,
+-0.123
+],
+"max": [
+0.531,
+0.402,
+0.463
+],
+"tris": 20952,
+"loose": false,
+"count": 4,
+"slots": [
+"military_crate_m_01"
+],
+"mats": [
+{
+"name": "military_crate_m_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "old_military_crate_diff_{res}.jpg",
+"n": "old_military_crate_nor_gl_{res}.jpg",
+"arm": "old_military_crate_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wheelchair_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.414,
+-0.605,
+0.006
+],
+"max": [
+0.41,
+0.486,
+1.109
+],
+"tris": 40252,
+"loose": false,
+"count": 2,
+"slots": [
+"lambert1"
+],
+"mats": [
+{
+"name": "lambert1",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wheelchair_01_diff_{res}.jpg",
+"n": "wheelchair_01_nor_gl_{res}.jpg",
+"arm": "wheelchair_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"hand_truck": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.297,
+-0.597,
+-0.0
+],
+"max": [
+0.297,
+0.096,
+1.402
+],
+"tris": 13220,
+"loose": false,
+"count": 3,
+"slots": [
+"hand_truck"
+],
+"mats": [
+{
+"name": "hand_truck",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "hand_truck_diff_{res}.jpg",
+"n": "hand_truck_nor_gl_{res}.jpg",
+"arm": "hand_truck_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"industrial_storage_cart": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.802,
+-0.551,
+0.002
+],
+"max": [
+0.802,
+0.551,
+1.38
+],
+"tris": 18902,
+"loose": false,
+"count": 2,
+"slots": [
+"industrial_storage_cart"
+],
+"mats": [
+{
+"name": "industrial_storage_cart",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "industrial_storage_cart_diff_{res}.jpg",
+"n": "industrial_storage_cart_nor_gl_{res}.jpg",
+"arm": "industrial_storage_cart_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wooden_crate_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.413,
+-0.213,
+-0.008
+],
+"max": [
+0.413,
+0.196,
+0.342
+],
+"tris": 6576,
+"loose": false,
+"count": 1,
+"slots": [
+"wooden_crate_01"
+],
+"mats": [
+{
+"name": "wooden_crate_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wooden_crate_01_diff_{res}.jpg",
+"n": "wooden_crate_01_nor_gl_{res}.jpg",
+"arm": "wooden_crate_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"Barrel_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.244,
+-0.242,
+0.005
+],
+"max": [
+0.244,
+0.242,
+0.885
+],
+"tris": 2688,
+"loose": false,
+"count": 4,
+"slots": [
+"Barrel_02"
+],
+"mats": [
+{
+"name": "Barrel_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "Barrel_02_diff_{res}.jpg",
+"n": "Barrel_02_nor_gl_{res}.jpg",
+"arm": "Barrel_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"tool_cart": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.658,
+-0.369,
+-0.004
+],
+"max": [
+0.616,
+0.385,
+0.961
+],
+"tris": 29394,
+"loose": false,
+"count": 1,
+"slots": [
+"tool_cart"
+],
+"mats": [
+{
+"name": "tool_cart",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "tool_cart_diff_{res}.jpg",
+"n": "tool_cart_nor_gl_{res}.jpg",
+"arm": "tool_cart_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"metal_trash_can": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.953,
+-0.278,
+0.0
+],
+"max": [
+0.825,
+0.278,
+0.906
+],
+"tris": 13960,
+"loose": false,
+"count": 1,
+"slots": [
+"metal_trash_can",
+"metal_trash_can_rust"
+],
+"mats": [
+{
+"name": "metal_trash_can",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_trash_can_diff_{res}.jpg",
+"n": "metal_trash_can_nor_gl_{res}.jpg",
+"arm": "metal_trash_can_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "metal_trash_can_rust",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_trash_can_rust_diff_{res}.jpg",
+"n": "metal_trash_can_rust_nor_gl_{res}.jpg",
+"arm": "metal_trash_can_rust_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"utility_box_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.46,
+-0.222,
+0.0
+],
+"max": [
+0.46,
+0.21,
+1.12
+],
+"tris": 6268,
+"loose": false,
+"count": 1,
+"slots": [
+"utility_box_02"
+],
+"mats": [
+{
+"name": "utility_box_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "utility_box_02_diff_{res}.jpg",
+"n": "utility_box_02_nor_gl_{res}.jpg",
+"arm": "utility_box_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"covered_car": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.847,
+-2.214,
+0.0
+],
+"max": [
+0.942,
+2.166,
+1.411
+],
+"tris": 12592,
+"loose": false,
+"count": 1,
+"slots": [
+"covered_car"
+],
+"mats": [
+{
+"name": "covered_car",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "covered_car_diff_{res}.jpg",
+"n": "covered_car_nor_gl_{res}.jpg",
+"arm": "covered_car_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"oil_tin": {
+"shift": [
+0.0094,
+0.0,
+0.0
+],
+"min": [
+-0.057,
+-0.076,
+-0.001
+],
+"max": [
+0.057,
+0.078,
+0.205
+],
+"tris": 2834,
+"loose": true,
+"count": 2,
+"slots": [
+"oil_tin"
+],
+"mats": [
+{
+"name": "oil_tin",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "oil_tin_diff_{res}.jpg",
+"n": "oil_tin_nor_gl_{res}.jpg",
+"arm": "oil_tin_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"can_rusted": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.062,
+-0.063,
+-0.001
+],
+"max": [
+0.063,
+0.061,
+0.15
+],
+"tris": 3520,
+"loose": true,
+"count": 9,
+"slots": [
+"can_rusted"
+],
+"mats": [
+{
+"name": "can_rusted",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "can_rusted_diff_{res}.jpg",
+"n": "can_rusted_nor_gl_{res}.jpg",
+"arm": "can_rusted_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wooden_bucket_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.308,
+-0.308,
+0.0
+],
+"max": [
+0.308,
+0.309,
+0.351
+],
+"tris": 7252,
+"loose": true,
+"count": 2,
+"slots": [
+"wooden_bucket_02"
+],
+"mats": [
+{
+"name": "wooden_bucket_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wooden_bucket_02_diff_{res}.jpg",
+"n": "wooden_bucket_02_nor_gl_{res}.jpg",
+"arm": "wooden_bucket_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"sledgehammer_01": {
+"shift": [
+0.0,
+0.0,
+0.2437
+],
+"min": [
+-0.104,
+-0.045,
+-0.503
+],
+"max": [
+0.104,
+0.045,
+0.503
+],
+"tris": 2596,
+"loose": false,
+"count": 1,
+"slots": [
+"sledgehammer_01"
+],
+"mats": [
+{
+"name": "sledgehammer_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "sledgehammer_01_diff_{res}.jpg",
+"n": "sledgehammer_01_nor_gl_{res}.jpg",
+"arm": "sledgehammer_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"rusted_wheel_rim_01": {
+"shift": [
+0.0,
+0.0,
+0.2025
+],
+"min": [
+-0.202,
+-0.075,
+0.0
+],
+"max": [
+0.202,
+0.075,
+0.405
+],
+"tris": 16440,
+"loose": true,
+"count": 3,
+"slots": [
+"rusted_wheel_rim_01"
+],
+"mats": [
+{
+"name": "rusted_wheel_rim_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "rusted_wheel_rim_01_diff_{res}.jpg",
+"n": "rusted_wheel_rim_01_nor_gl_{res}.jpg",
+"arm": "rusted_wheel_rim_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"metal_jerrycan_green": {
+"shift": [
+0.0079,
+0.0,
+0.0
+],
+"min": [
+-0.18,
+-0.085,
+0.0
+],
+"max": [
+0.18,
+0.085,
+0.5
+],
+"tris": 9636,
+"loose": true,
+"count": 2,
+"slots": [
+"metal_jerrycan_green"
+],
+"mats": [
+{
+"name": "metal_jerrycan_green",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "metal_jerrycan_green_diff_{res}.jpg",
+"n": "metal_jerrycan_green_nor_gl_{res}.jpg",
+"arm": "metal_jerrycan_green_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"plastic_container": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.448,
+-0.313,
+-0.0
+],
+"max": [
+0.448,
+0.313,
+0.43
+],
+"tris": 4070,
+"loose": false,
+"count": 2,
+"slots": [
+"plastic_container"
+],
+"mats": [
+{
+"name": "plastic_container",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "plastic_container_diff_{res}.jpg",
+"n": "plastic_container_nor_gl_{res}.jpg",
+"arm": "plastic_container_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"industrial_wall_lamp": {
+"shift": [
+0.0,
+0.0702,
+0.0
+],
+"min": [
+-0.137,
+-0.07,
+-0.215
+],
+"max": [
+0.137,
+0.07,
+0.215
+],
+"tris": 4446,
+"loose": false,
+"count": 5,
+"slots": [
+"industrial_wall_lamp",
+"industrial_wall_lamp_glass"
+],
+"mats": [
+{
+"name": "industrial_wall_lamp",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "industrial_wall_lamp_diff_{res}.jpg",
+"n": "industrial_wall_lamp_nor_gl_{res}.jpg",
+"arm": "industrial_wall_lamp_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "industrial_wall_lamp_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "industrial_wall_lamp_glass_diff_{res}.jpg",
+"n": "industrial_wall_lamp_glass_nor_gl_{res}.jpg",
+"arm": "industrial_wall_lamp_glass_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"desk_lamp_arm_01": {
+"shift": [
+0.0176,
+0.0103,
+0.088
+],
+"min": [
+-0.101,
+-0.307,
+0.0
+],
+"max": [
+0.101,
+0.307,
+0.893
+],
+"tris": 24102,
+"loose": false,
+"count": 1,
+"slots": [
+"desk_lamp_arm_01",
+"desk_lamp_arm_01_light"
+],
+"mats": [
+{
+"name": "desk_lamp_arm_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "desk_lamp_arm_01_diff_{res}.jpg",
+"n": "desk_lamp_arm_01_nor_gl_{res}.jpg",
+"arm": "desk_lamp_arm_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "desk_lamp_arm_01_light",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "desk_lamp_arm_01_diff_{res}.jpg",
+"n": "desk_lamp_arm_01_nor_gl_{res}.jpg",
+"arm": "desk_lamp_arm_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wall_clock": {
+"shift": [
+0.0,
+0.0236,
+0.0
+],
+"min": [
+-0.16,
+-0.024,
+-0.16
+],
+"max": [
+0.16,
+0.024,
+0.16
+],
+"tris": 3658,
+"loose": false,
+"count": 2,
+"slots": [
+"wall_clock",
+"wall_clock_glass"
+],
+"mats": [
+{
+"name": "wall_clock",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wall_clock_diff_{res}.jpg",
+"n": "wall_clock_nor_gl_{res}.jpg",
+"arm": "wall_clock_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "wall_clock_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": null,
+"n": null,
+"arm": "wall_clock_glass_arm_{res}.jpg",
+"col": [
+0.800000011920929,
+0.800000011920929,
+0.800000011920929,
+0.4000000059604645
+]
+}
+]
+},
+"multi_cleaner_5_litre": {
+"shift": [
+0.005,
+0.0,
+0.0
+],
+"min": [
+-0.11,
+-0.053,
+-0.0
+],
+"max": [
+0.11,
+0.053,
+0.3
+],
+"tris": 4332,
+"loose": true,
+"count": 2,
+"slots": [
+"multi_cleaner_5_litre"
+],
+"mats": [
+{
+"name": "multi_cleaner_5_litre",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "multi_cleaner_5_litre_diff_{res}.jpg",
+"n": "multi_cleaner_5_litre_nor_gl_{res}.jpg",
+"arm": "multi_cleaner_5_litre_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"WetFloorSign_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.15,
+-0.165,
+0.002
+],
+"max": [
+0.15,
+0.193,
+0.632
+],
+"tris": 228,
+"loose": true,
+"count": 2,
+"slots": [
+"WetFloorSign_01"
+],
+"mats": [
+{
+"name": "WetFloorSign_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "WetFloorSign_01_diff_{res}.jpg",
+"n": "WetFloorSign_01_nor_gl_{res}.jpg",
+"arm": "WetFloorSign_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"korean_fire_extinguisher_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.14,
+-0.244,
+-0.0
+],
+"max": [
+0.14,
+0.123,
+0.659
+],
+"tris": 9913,
+"loose": true,
+"count": 2,
+"slots": [
+"korean_fire_extinguisher_01_body",
+"korean_fire_extinguisher_01_glass",
+"korean_fire_extinguisher_01_paper"
+],
+"mats": [
+{
+"name": "korean_fire_extinguisher_01_body",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "korean_fire_extinguisher_01_body_diff_{res}.jpg",
+"n": "korean_fire_extinguisher_01_body_nor_gl_{res}.jpg",
+"arm": "korean_fire_extinguisher_01_body_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "korean_fire_extinguisher_01_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "korean_fire_extinguisher_01_glass_diff_{res}.jpg",
+"n": "korean_fire_extinguisher_01_glass_nor_gl_{res}.jpg",
+"arm": "korean_fire_extinguisher_01_glass_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+0.30000001192092896
+]
+},
+{
+"name": "korean_fire_extinguisher_01_paper",
+"alpha": "BLEND",
+"two": false,
+"glass": false,
+"d": "korean_fire_extinguisher_01_paper_diff_{res}.jpg",
+"n": "korean_fire_extinguisher_01_paper_nor_gl_{res}.jpg",
+"arm": "korean_fire_extinguisher_01_paper_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"SchoolChair_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.283,
+-0.338,
+-0.002
+],
+"max": [
+0.283,
+0.338,
+1.004
+],
+"tris": 5072,
+"loose": true,
+"count": 3,
+"slots": [
+"SchoolChair_01"
+],
+"mats": [
+{
+"name": "SchoolChair_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "SchoolChair_01_diff_{res}.jpg",
+"n": "SchoolChair_01_nor_gl_{res}.jpg",
+"arm": "SchoolChair_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"old_bed_frame": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.448,
+-1.003,
+0.0
+],
+"max": [
+0.457,
+0.998,
+1.201
+],
+"tris": 49990,
+"loose": false,
+"count": 1,
+"slots": [
+"old_bed_frame"
+],
+"mats": [
+{
+"name": "old_bed_frame",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "old_bed_frame_diff_{res}.jpg",
+"n": "old_bed_frame_nor_gl_{res}.jpg",
+"arm": "old_bed_frame_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"steel_frame_shelves_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.297,
+-0.251,
+-0.001
+],
+"max": [
+0.297,
+0.251,
+2.141
+],
+"tris": 4348,
+"loose": false,
+"count": 4,
+"slots": [
+"steel_frame_shelves_02"
+],
+"mats": [
+{
+"name": "steel_frame_shelves_02",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "steel_frame_shelves_02_diff_{res}.jpg",
+"n": "steel_frame_shelves_02_nor_gl_{res}.jpg",
+"arm": "steel_frame_shelves_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"old_tyre": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.3,
+-0.082,
+-0.3
+],
+"max": [
+0.3,
+0.083,
+0.3
+],
+"tris": 2880,
+"loose": true,
+"count": 6,
+"slots": [
+"old_tyre"
+],
+"mats": [
+{
+"name": "old_tyre",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "old_tyre_diff_{res}.jpg",
+"n": "old_tyre_nor_gl_{res}.jpg",
+"arm": "old_tyre_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"power_box_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.286,
+-0.352,
+-0.252
+],
+"max": [
+0.175,
+0.047,
+0.252
+],
+"tris": 21272,
+"loose": false,
+"count": 1,
+"slots": [
+"power_box_01"
+],
+"mats": [
+{
+"name": "power_box_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "power_box_01_diff_{res}.jpg",
+"n": "power_box_01_nor_gl_{res}.jpg",
+"arm": "power_box_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"utility_box_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.26,
+-0.222,
+0.0
+],
+"max": [
+0.26,
+0.21,
+1.12
+],
+"tris": 4404,
+"loose": false,
+"count": 2,
+"slots": [
+"utility_box_01"
+],
+"mats": [
+{
+"name": "utility_box_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "utility_box_01_diff_{res}.jpg",
+"n": "utility_box_01_nor_gl_{res}.jpg",
+"arm": "utility_box_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"concrete_road_barrier": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.775,
+-0.344,
+-0.008
+],
+"max": [
+0.771,
+0.295,
+0.823
+],
+"tris": 60928,
+"loose": false,
+"count": 5,
+"slots": [
+"concrete_road_barrier"
+],
+"mats": [
+{
+"name": "concrete_road_barrier",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "concrete_road_barrier_diff_{res}.jpg",
+"n": "concrete_road_barrier_nor_gl_{res}.jpg",
+"arm": "concrete_road_barrier_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"Barrel_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.282,
+-0.282,
+-0.007
+],
+"max": [
+0.282,
+0.282,
+0.873
+],
+"tris": 2682,
+"loose": false,
+"count": 4,
+"slots": [
+"Barrel_01"
+],
+"mats": [
+{
+"name": "Barrel_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "Barrel_01_explosive_diff_{res}.jpg",
+"n": "Barrel_01_explosive_nor_gl_{res}.jpg",
+"arm": "Barrel_01_explosive_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"portable_generator": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.415,
+-0.282,
+0.0
+],
+"max": [
+0.404,
+0.282,
+0.577
+],
+"tris": 26419,
+"loose": false,
+"count": 1,
+"slots": [
+"portable_generator",
+"portable_generator_glass"
+],
+"mats": [
+{
+"name": "portable_generator",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "portable_generator_diff_{res}.jpg",
+"n": "portable_generator_nor_gl_{res}.jpg",
+"arm": "portable_generator_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "portable_generator_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "portable_generator_diff_{res}.jpg",
+"n": "portable_generator_nor_gl_{res}.jpg",
+"arm": "portable_generator_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"propane_tank": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.169,
+-0.169,
+0.0
+],
+"max": [
+0.169,
+0.169,
+0.554
+],
+"tris": 5238,
+"loose": true,
+"count": 3,
+"slots": [
+"propane_tank"
+],
+"mats": [
+{
+"name": "propane_tank",
+"alpha": "OPAQUE",
+"two": false,
+"glass": false,
+"d": "propane_tank_diff_{res}.jpg",
+"n": "propane_tank_nor_gl_{res}.jpg",
+"arm": "propane_tank_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"weed_plant_02": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.086,
+-0.18,
+-0.009
+],
+"max": [
+2.04,
+0.111,
+0.067
+],
+"tris": 11116,
+"loose": false,
+"count": 3,
+"slots": [
+"weed_plant_02"
+],
+"mats": [
+{
+"name": "weed_plant_02",
+"alpha": "MASK",
+"two": true,
+"glass": false,
+"d": "weed_plant_02_diff_{res}.jpg",
+"n": "weed_plant_02_nor_gl_{res}.jpg",
+"arm": "weed_plant_02_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"hanging_industrial_lamp": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.275,
+-0.275,
+-1.34
+],
+"max": [
+0.275,
+0.275,
+0.015
+],
+"tris": 9530,
+"loose": false,
+"count": 4,
+"slots": [
+"hanging_industrial_lamp",
+"hanging_industrial_lamp_glass"
+],
+"mats": [
+{
+"name": "hanging_industrial_lamp",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "hanging_industrial_lamp_diff_{res}.jpg",
+"n": "hanging_industrial_lamp_nor_gl_{res}.jpg",
+"arm": "hanging_industrial_lamp_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "hanging_industrial_lamp_glass",
+"alpha": "OPAQUE",
+"two": true,
+"glass": true,
+"d": null,
+"n": "hanging_industrial_lamp_glass_nor_gl_{res}.jpg",
+"arm": null,
+"col": [
+0.800000011920929,
+0.800000011920929,
+0.800000011920929,
+1
+]
+}
+]
+},
+"bench_vice_01": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.1,
+-0.214,
+-0.086
+],
+"max": [
+0.1,
+0.181,
+0.2
+],
+"tris": 2863,
+"loose": false,
+"count": 2,
+"slots": [
+"bench_vice_01"
+],
+"mats": [
+{
+"name": "bench_vice_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "bench_vice_01_diff_{res}.jpg",
+"n": "bench_vice_01_nor_gl_{res}.jpg",
+"arm": "bench_vice_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"pipe_wrench": {
+"shift": [
+0.0196,
+0.0,
+0.0
+],
+"min": [
+-0.042,
+-0.017,
+-0.201
+],
+"max": [
+0.042,
+0.017,
+0.204
+],
+"tris": 10746,
+"loose": true,
+"count": 2,
+"slots": [
+"pipe_wrench"
+],
+"mats": [
+{
+"name": "pipe_wrench",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "pipe_wrench_diff_{res}.jpg",
+"n": "pipe_wrench_nor_gl_{res}.jpg",
+"arm": "pipe_wrench_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"garden_gloves_01": {
+"shift": [
+-0.0045,
+0.022,
+0.0
+],
+"min": [
+-0.113,
+-0.15,
+-0.0
+],
+"max": [
+0.113,
+0.15,
+0.076
+],
+"tris": 6822,
+"loose": false,
+"count": 1,
+"slots": [
+"garden_gloves_01"
+],
+"mats": [
+{
+"name": "garden_gloves_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "garden_gloves_01_diff_{res}.jpg",
+"n": "garden_gloves_01_nor_gl_{res}.jpg",
+"arm": "garden_gloves_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"old_military_compressor": {
+"shift": [
+0.422,
+-4.2188,
+0.0
+],
+"min": [
+-0.299,
+-0.838,
+-0.002
+],
+"max": [
+0.299,
+0.838,
+1.177
+],
+"tris": 79042,
+"loose": false,
+"count": 1,
+"slots": [
+"old_military_compressor",
+"old_military_compressor_glass"
+],
+"mats": [
+{
+"name": "old_military_compressor",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "old_military_compressor_diff_{res}.jpg",
+"n": "old_military_compressor_nor_gl_{res}.jpg",
+"arm": "old_military_compressor_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "old_military_compressor_glass",
+"alpha": "BLEND",
+"two": true,
+"glass": true,
+"d": "old_military_compressor_diff_{res}.jpg",
+"n": "old_military_compressor_nor_gl_{res}.jpg",
+"arm": "old_military_compressor_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"crowbar_01": {
+"shift": [
+-0.0047,
+0.0309,
+0.0182
+],
+"min": [
+-0.02,
+-0.064,
+-0.278
+],
+"max": [
+0.02,
+0.064,
+0.278
+],
+"tris": 2300,
+"loose": false,
+"count": 1,
+"slots": [
+"crowbar_01"
+],
+"mats": [
+{
+"name": "crowbar_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "crowbar_01_diff_{res}.jpg",
+"n": "crowbar_01_nor_gl_{res}.jpg",
+"arm": "crowbar_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"dry_branches_medium_01": {
+"shift": [
+0.0177,
+-0.0403,
+0.0165
+],
+"min": [
+-0.53,
+-0.65,
+0.0
+],
+"max": [
+0.53,
+0.65,
+0.341
+],
+"tris": 16803,
+"loose": false,
+"count": 2,
+"slots": [
+"dry_branches_medium_01"
+],
+"mats": [
+{
+"name": "dry_branches_medium_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "dry_branches_medium_01_diff_{res}.jpg",
+"n": "dry_branches_medium_01_nor_gl_{res}.jpg",
+"arm": "dry_branches_medium_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"plastic_jerrycan": {
+"shift": [
+0.0,
+0.0038,
+0.0
+],
+"min": [
+-0.135,
+-0.17,
+-0.0
+],
+"max": [
+0.133,
+0.17,
+0.318
+],
+"tris": 7348,
+"loose": true,
+"count": 2,
+"slots": [
+"plastic_jerrycan"
+],
+"mats": [
+{
+"name": "plastic_jerrycan",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "plastic_jerrycan_diff_{res}.jpg",
+"n": "plastic_jerrycan_nor_gl_{res}.jpg",
+"arm": "plastic_jerrycan_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"spray_paint_bottles": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.079,
+-0.033,
+0.0
+],
+"max": [
+0.079,
+0.033,
+0.229
+],
+"tris": 5040,
+"loose": true,
+"count": 1,
+"slots": [
+"spray_paint_bottles",
+"spray_paint_bottles_dirty"
+],
+"mats": [
+{
+"name": "spray_paint_bottles",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "spray_paint_bottles_diff_{res}.jpg",
+"n": "spray_paint_bottles_nor_gl_{res}.jpg",
+"arm": "spray_paint_bottles_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+},
+{
+"name": "spray_paint_bottles_dirty",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "spray_paint_bottles_dirty_diff_{res}.jpg",
+"n": "spray_paint_bottles_dirty_nor_gl_{res}.jpg",
+"arm": "spray_paint_bottles_dirty_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"wooden_military_crate": {
+"shift": [
+0.0,
+0.0,
+0.0
+],
+"min": [
+-0.621,
+-0.26,
+0.0
+],
+"max": [
+0.621,
+0.26,
+0.465
+],
+"tris": 22986,
+"loose": false,
+"count": 3,
+"slots": [
+"wooden_military_crate"
+],
+"mats": [
+{
+"name": "wooden_military_crate",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "wooden_military_crate_diff_{res}.jpg",
+"n": "wooden_military_crate_nor_gl_{res}.jpg",
+"arm": "wooden_military_crate_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"binder_notebook": {
+"shift": [
+-0.1352,
+0.0,
+0.0
+],
+"min": [
+-0.292,
+-0.1,
+-0.002
+],
+"max": [
+0.292,
+0.1,
+0.023
+],
+"tris": 18077,
+"loose": true,
+"count": 4,
+"slots": [
+"binder_notebook"
+],
+"mats": [
+{
+"name": "binder_notebook",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "binder_notebook_diff_{res}.jpg",
+"n": "binder_notebook_nor_gl_{res}.jpg",
+"arm": "binder_notebook_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+},
+"ArmChair_01": {
+"shift": [
+0.0,
+-0.0344,
+0.0
+],
+"min": [
+-0.424,
+-0.383,
+-0.0
+],
+"max": [
+0.424,
+0.383,
+1.065
+],
+"tris": 5626,
+"loose": false,
+"count": 1,
+"slots": [
+"Armchair_01"
+],
+"mats": [
+{
+"name": "Armchair_01",
+"alpha": "OPAQUE",
+"two": true,
+"glass": false,
+"d": "Armchair_01_diff_{res}.jpg",
+"n": "Armchair_01_nor_gl_{res}.jpg",
+"arm": "Armchair_01_arm_{res}.jpg",
+"col": [
+1,
+1,
+1,
+1
+]
+}
+]
+}
+}
