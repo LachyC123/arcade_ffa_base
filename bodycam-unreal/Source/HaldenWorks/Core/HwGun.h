@@ -30,10 +30,10 @@ struct Reach { V3 p; Q4 q; double k = 0; bool poled = false; V3 pole; };
 /** How far the wrist is bent after an arm has been laid out, in radians: between the forearm and the back of the hand, in line with the fingers. */
 inline double wristBend(Rig& rig, int side) { const V3 F(1, 0, 0), E = rig.fore[side]->at(), W = rig.hand[side]->at(); const Q4 q = Q4::rot(rig.hand[side]->w) * rig.handQuat(side, F, V3(0, 0, 1)).inv(); return std::acos(clamp(normV(W - E).dot(q * F), -1, 1)); }
 /** The knitted cuff of the glove, which runs up inside the sleeve: two egg shapes, one that goes with the hand and one with the forearm, long axis along x. Without them a bent wrist looks into two hollow tubes. */
-inline constexpr V3 CUFF[2] = {{0.027, 0.0205, 0.0245}, {0.040, 0.0215, 0.0225}}; // half their length, thickness and width, in metres
+inline constexpr V3 CUFF[2] = {{0.021, 0.0185, 0.0225}, {0.040, 0.0205, 0.0205}}; // half their length, thickness and width, in metres
 inline M4 cuff(Rig& rig, int side, int i) {
 	const V3 X(1, 0, 0), W = rig.hand[side]->at(); const Q4 h = Q4::rot(rig.hand[side]->w) * rig.handQuat(side, X, V3(0, 0, 1)).inv(); const V3 f = i ? normV(W - rig.fore[side]->at()) : h * X; V3 s = h * V3(0, 0, 1); s.addK(f, -s.dot(f)); if (s.len() < 0.2) s = f.cross(h * V3(0, 1, 0));
-	return M4::comp(W.with(f, i ? -0.034 : -0.010), basisQ(f, normV(s)));
+	return M4::comp(W.with(f, i ? -0.034 : -0.007), basisQ(f, normV(s)));
 }
 /** Nobody bends a wrist like a door hinge: before it gets there the elbow leaves its place and swings round the line from shoulder to hand. `ease` to `most` is where it gives way, `swing` how far it goes at the most, in radians. */
 inline void easeWrist(Rig& rig, int side, const V3& pole, double swing, double ease = 0.62, double most = 1.35) {

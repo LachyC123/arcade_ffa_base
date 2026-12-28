@@ -46,7 +46,7 @@ def arms(bones):
     for me, V, J, Wt in skins: H = np.concatenate([V, np.ones((len(V), 1))], 1); P = np.einsum('vk,vkij,vj->vi', Wt, M[J], H)[:, :3]; me.vertices.foreach_set('co', np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1).ravel()); me.update()
 CUFFS = []; KNIT = plain('knit', (.045, .045, .046), .9) # the glove's cuff, as in CUFF of HwGun.h
 for i in range(4):
-    a, b, c = ((.027, .0205, .0245), (.040, .0215, .0225))[i % 2]; bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1); o = bpy.context.object; o.data.transform(Matrix.Diagonal((a, c, b, 1))); o.data.shade_smooth(); o.data.materials.append(KNIT); CUFFS.append(o)
+    a, b, c = ((.021, .0185, .0225), (.040, .0205, .0205))[i % 2]; bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1); o = bpy.context.object; o.data.transform(Matrix.Diagonal((a, c, b, 1))); o.data.shade_smooth(); o.data.materials.append(KNIT); CUFFS.append(o)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.62, .68, .75, 1); bg.inputs[1].default_value = .9
 su = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); su.data.energy = 3; su.data.angle = .3; su.rotation_euler = (.7, .3, .5); sc.collection.objects.link(su)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(80 if WHO == 'arms' else 46)
